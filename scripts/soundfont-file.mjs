@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 // SoundFont file helpers for the build scripts (Big win 32), and the manifest writer:
 //
 //   node scripts/soundfont-file.mjs public/audio/GeneralUser-GS.sf3 [--keep]

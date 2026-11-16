@@ -15,7 +15,6 @@
 0.0000 preload t1 s0 f71
 0.0000 preload t1 s0 f72
 0.0000 preload t1 s0 f73
-0.0000 sequencer 0:-1
 0.0000 bar@pos 0,1,0,32,0
 0.0000 ui started
 0.0000 position 1:0 32
@@ -43,12 +42,66 @@
 1.1750 note t1v0 s0 f71 vol=1 at=1.55 dur=0.5 guitar next=72 plain
 1.2000 -- changeTrack
 1.2160 sequencer 1:2
+1.2160 bar@pos 1,2,0,4.8,0
+1.2320 bar@pos 1,2,0,5.6,0
+1.2480 bar@pos 1,2,0,5.6,0
+1.2640 bar@pos 1,2,0,6.4,0
+1.2800 bar@pos 1,2,0,7.2,0
+1.2960 bar@pos 1,2,0,7.2,0
+1.3120 bar@pos 1,2,0,8,0
+1.3280 bar@pos 1,2,0,8.8,0
+1.3440 bar@pos 1,2,0,8.8,0
+1.3600 bar@pos 1,2,0,9.6,0
+1.3760 bar@pos 1,2,0,10.4,0
+1.3920 bar@pos 1,2,0,10.4,0
+1.4080 bar@pos 1,2,0,11.2,0
+1.4240 bar@pos 1,2,0,11.2,0
+1.4400 bar@pos 1,2,0,12,0
+1.4560 bar@pos 1,2,0,12.8,0
+1.4720 bar@pos 1,2,0,12.8,0
+1.4880 bar@pos 1,2,0,13.6,0
+1.5040 bar@pos 1,2,0,14.4,0
+1.5200 bar@pos 1,2,0,14.4,0
+1.5360 bar@pos 1,2,0,15.2,0
+1.5520 bar@pos 1,2,0,16,0
+1.5680 bar@pos 1,2,0,16,0
+1.5840 bar@pos 1,2,0,16.8,0
+1.6000 bar@pos 1,2,0,17.6,0
+1.6160 bar@pos 1,2,0,17.6,0
+1.6320 bar@pos 1,2,0,18.4,0
+1.6480 bar@pos 1,2,0,18.4,0
+1.6640 bar@pos 1,2,0,19.2,0
 1.6750 note t0v0 s0 f22 vol=1 at=2.05 dur=0.5 guitar next=23 plain
 1.6750 note t1v0 s0 f72 vol=1 at=2.05 dur=0.5 guitar next=73 plain
+1.6800 bar@pos 1,2,0,20,0
+1.6960 bar@pos 1,2,0,20,0
+1.7120 bar@pos 1,2,0,20.8,0
+1.7280 bar@pos 1,2,0,21.6,0
+1.7440 bar@pos 1,2,0,21.6,0
+1.7600 bar@pos 1,2,0,22.4,0
+1.7760 bar@pos 1,2,0,23.2,0
+1.7920 bar@pos 1,2,0,23.2,0
+1.8080 bar@pos 1,2,0,24,0
+1.8240 bar@pos 1,2,0,24,0
+1.8400 bar@pos 1,2,0,24.8,0
+1.8560 bar@pos 1,2,0,25.6,0
+1.8720 bar@pos 1,2,0,25.6,0
+1.8880 bar@pos 1,2,0,26.4,0
+1.9040 bar@pos 1,2,0,27.2,0
+1.9200 bar@pos 1,2,0,27.2,0
+1.9360 bar@pos 1,2,0,28,0
+1.9520 bar@pos 1,2,0,28.8,0
+1.9680 bar@pos 1,2,0,28.8,0
+1.9840 bar@pos 1,2,0,29.6,0
+2.0000 bar@pos 1,2,0,30.4,0
+2.0160 bar@pos 1,2,0,30.4,0
+2.0320 bar@pos 1,2,0,31.2,0
+2.0480 bar@pos 1,2,0,31.2,0
 2.0640 position 2:2 32
 2.0640 sounding 72
 2.0640 scroll 1,0,1,2
-2.0640 bar->pos 1,2,0,3,486,1.2,2,2
+2.0640 bar@beat 1,2,0,2,0
+2.0800 bar->pos 1,2,0,3,486,1.2,2,2
 2.1750 note t0v0 s0 f23 vol=1 at=2.55 dur=0.5 guitar next=null plain
 2.1750 note t1v0 s0 f73 vol=1 at=2.55 dur=0.5 guitar next=null plain
 2.5600 position 2:3 32

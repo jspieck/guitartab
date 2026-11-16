@@ -63,6 +63,8 @@ export function startUp(): void {
   }
   // After an update: the newest CHANGELOG entry, once (not on a first visit).
   showWhatsNewAfterUpdate(firstVisit)
+  // Offers a reload when a newer version is deployed (Big win 33); its own small chunk.
+  void import('./versionCheck').then(({ startVersionCheck }) => startVersionCheck()).catch(() => {})
   // Play waits for the instruments from now on; the reader is its own chunk (Big win 32)
   setSoundFontLoading(0, 0)
   void import('./audio/soundFont/loader')

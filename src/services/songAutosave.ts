@@ -5,7 +5,9 @@ import {
   compressGtContent,
   decompressGtContent,
   hasSongContent,
+  packGtText,
   serializeSongContent,
+  unpackGtText,
   withPracticePart,
 } from '../utils/gtSerialization'
 import { currentPracticeMemory } from './practiceMemory'
@@ -354,6 +356,54 @@ export function setupAutosaveListeners(): void {
   typedEventBus.on('song-data-changed', scheduleAutosave)
   window.addEventListener('beforeunload', handleBeforeUnload)
   window.addEventListener('pagehide', handlePageHide)
+}
+
+const ACROSS_RELOAD_KEY = 'guitartab:songAcrossReload'
+
+/**
+ * Reloads the page and brings the open song back as it was, saved or not, without the
+ * leave-page question (for "A new version is available" and a chunk that failed to load,
+ * Big win 33). Unsaved changes also go to the drafts first, in case the session storage is
+ * full or blocked; then the reload asks as usual and the drafts offer them.
+ */
+export async function reloadKeepingSong(
+  reload: () => void = () => window.location.reload(),
+  storage: Storage = sessionStorage,
+): Promise<void> {
+  const dirty = isSongDirty()
+  if (dirty) await flushAutosave().catch(reportAutosaveError)
+  try {
+    const song = packGtText(withPracticePart(dependencies().readContent(), currentPracticeMemory()))
+    storage.setItem(ACROSS_RELOAD_KEY, JSON.stringify({ dirty, song }))
+    window.removeEventListener('beforeunload', handleBeforeUnload)
+  } catch {
+    // Too big or blocked: fall back to the drafts.
+  }
+  reload()
+}
+
+/** After `reloadKeepingSong`: loads the song it carried (once). True when it did. */
+export function restoreSongAcrossReload(storage: Storage = sessionStorage): boolean {
+  let saved: { dirty?: boolean; song?: string } | null
+  try {
+    const raw = storage.getItem(ACROSS_RELOAD_KEY)
+    storage.removeItem(ACROSS_RELOAD_KEY)
+    saved = raw == null ? null : JSON.parse(raw)
+  } catch {
+    return false
+  }
+  const text = typeof saved?.song === 'string' ? unpackGtText(saved.song) : null
+  if (text == null) return false
+  const bytes = compressGtContent(text)
+  // Unsaved changes stay unsaved; a saved song is loaded as clean as it was.
+  if (saved?.dirty) return restoreAutosave({ bytes })
+  try {
+    loadGtBytes(bytes)
+    return true
+  } catch (error) {
+    console.error('Song could not be brought back after the reload', error)
+    return false
+  }
 }
 
 export function teardownAutosaveListeners(): void {

@@ -191,7 +191,6 @@
   --seq-muted: color-mix(in srgb, var(--gray-0) 80%, transparent);
   --seq-indicator-cell: color-mix(in srgb, var(--gray-700) 22%, transparent);
   --seq-meter: var(--green-400); /* track level bars, drawn on canvas: plain colours only */
-  --seq-edit-off: color-mix(in srgb, var(--gray-550) 22%, transparent);
 
   /* Graph editors in dialogs (bend, tremolo bar, chord) */
   --editor-bg: var(--gray-0);

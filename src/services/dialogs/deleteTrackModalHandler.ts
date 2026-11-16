@@ -6,6 +6,8 @@ import { undoHistory } from '../editor/editCommands'
 import { requestTrackDeleteRender } from '../editor/renderCommands'
 import { notifySongDataChanged } from '../appEvents'
 import { switchTrack } from '../editor/trackLoading'
+import { adaptRangeToTrackRemove } from '../editor/rangeSelection'
+import { sequencerState, setSequencerIndicator } from '../../stores/sequencerState'
 import { DIALOGS } from './dialogs'
 
 export class DeleteTrackModalHandler extends BaseModalHandler {
@@ -38,22 +40,28 @@ export class DeleteTrackModalHandler extends BaseModalHandler {
     resetScoreTracks()
     requestTrackDeleteRender(trackId)
 
+    // everything that holds a track number moves down with the tracks after the deleted one
+    adaptRangeToTrackRemove(trackId)
     this.updateMarkedNote(trackId)
     this.updateCurrentTrack(trackId)
+    setSequencerIndicator(Song.currentTrackId, sequencerState.indicator.blockId)
     notifySongDataChanged()
   }
 
   private updateMarkedNote(trackId: number) {
-    if (selectionState.cursor.trackId >= trackId) {
+    // the cursor on the deleted track is moved by switchTrack below
+    if (selectionState.cursor.trackId > trackId) {
       selectionState.cursor.trackId = Math.max(0, selectionState.cursor.trackId - 1)
     }
   }
 
   private updateCurrentTrack(trackId: number) {
     if (Song.currentTrackId === trackId) {
-      switchTrack(Math.max(0, trackId - 1), 0, true, null)
-    }
-    if (Song.currentTrackId > trackId) {
+      const target = Math.max(0, trackId - 1)
+      // the old track's bars are gone: switchTrack reads the cursor's bar on the new track
+      selectionState.cursor.trackId = Math.min(selectionState.cursor.trackId, Song.measures.length - 1)
+      switchTrack(target, 0, true, null)
+    } else if (Song.currentTrackId > trackId) {
       Song.currentTrackId -= 1
     }
   }

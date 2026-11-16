@@ -1,5 +1,5 @@
 // Writes a tiny but valid SoundFont 2 file: one looped sine sample, one instrument and
-// presets 0â€“127 in bank 0 (melodic) and bank 128 (drums), all pointing at it.
+// presets 0-127 in bank 0 (melodic) and bank 128 (drums), all pointing at it.
 // CI uses it in place of the real SF2, which is not in the repository (public/audio/README.txt),
 // so the e2e tests that wait for `data-soundfont-ready` can run.
 //
@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url'
 
 const SAMPLE_RATE = 44100
 const ROOT_KEY = 69 // A4 = 440 Hz
-const SAMPLE_FRAMES = 100 // exactly 440 Hz periods of a 44.1 kHz sine: 100.2 frames â‰ˆ one loop
+const SAMPLE_FRAMES = 100 // exactly 440 Hz periods of a 44.1 kHz sine: 100.2 frames ~ one loop
 const PAD_FRAMES = 46 // the spec asks for 46 zero frames after each sample
 
 // Generator operators (SoundFont 2.04, section 8.1.2)
@@ -95,7 +95,7 @@ function buildPdta(sampleRate) {
     for (let program = 0; program < 128; program += 1) presets.push({ bank, program })
   }
 
-  // One preset zone per preset: keyRange 0â€“127, instrument 0.
+  // One preset zone per preset: keyRange 0-127, instrument 0.
   const phdr = new Bytes()
   const pbag = new Bytes()
   const pgen = new Bytes()

@@ -2,6 +2,18 @@
 # Ignored where nginx serves the files directly. If the site ever answers "500 Internal Server
 # Error" after a deploy, this file is the first suspect: delete it on the server.
 
+# http -> https and www -> bare domain (Big win 33). Plesk's own "redirect to HTTPS" may already
+# do the first; then this rule never fires. Behind Plesk's nginx, Apache still sees HTTPS=on for
+# https requests, so this can't loop.
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteCond %{HTTPS} !=on
+  RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+  RewriteCond %{HTTP_HOST} ^www\.(.+)$ [NC]
+  RewriteRule ^ https://%1%{REQUEST_URI} [L,R=301]
+</IfModule>
+
 <IfModule mod_headers.c>
   # Build files carry a content hash in their name and never change.
   <If "%{REQUEST_URI} =~ m#/assets/#">
@@ -16,13 +28,27 @@
     Header set Cache-Control "public, max-age=2592000"
   </ElseIf>
   # index.html and the legal pages: always ask for the newest version (it names the new assets).
-  <ElseIf "%{REQUEST_URI} =~ m#(/|\.html)$#">
+  <ElseIf "%{REQUEST_URI} =~ m#(/|\.html|/version\.json|/assets\.json)$#">
     Header set Cache-Control "no-cache"
   </ElseIf>
 
   Header always set X-Content-Type-Options "nosniff"
   Header always set Referrer-Policy "strict-origin-when-cross-origin"
   Header always set X-Frame-Options "SAMEORIGIN"
+  # Browser features: the tuner needs the microphone, MIDI input the Web MIDI API; nothing else.
+  Header always set Permissions-Policy "microphone=(self), midi=(self), camera=(), geolocation=(), payment=(), usb=()"
+  # Browsers remember to use https only (a year; not for subdomains, staging may differ).
+  <If "%{HTTPS} == 'on'">
+    Header always set Strict-Transport-Security "max-age=31536000"
+  </If>
+  # Report-only first (Big win 33): violations appear in the browser console, nothing breaks.
+  # Enforce it (drop "-Report-Only") once the live smoke test has stayed clean for a while.
+  # Why each source: 'unsafe-inline' styles = Vue :style bindings and the colour picker;
+  # blob: workers = the playback timer; 'wasm-unsafe-eval' = the Ogg Vorbis decoder fallback;
+  # data:/blob: images and fonts = SVG/PDF export and the notation font. vite.config.ts reads this
+  # line and enforces it in `vite preview`, so the production-build tests see violations.
+  # Add "frame-ancestors 'self'" when enforcing (report-only policies ignore it, with a warning).
+  Header always set Content-Security-Policy-Report-Only "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self' data: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'"
 </IfModule>
 
 <IfModule mod_deflate.c>

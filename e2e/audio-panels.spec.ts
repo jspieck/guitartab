@@ -192,21 +192,26 @@ test.describe('mixer', () => {
 
     // the second track's channel EQ: a band's gain puts the filters into its bus
     const name = names[1]
-    await page.getByRole('button', { name: `EQ: equalizer of ${name}` }).click()
+    await page
+      .locator('#mixerModal')
+      .getByRole('button', { name: `EQ: equalizer of ${name}` })
+      .click()
     await expect(page.locator('#equalizerModal')).toHaveClass(/active/)
     await expect(page.locator('#equalizerModal .modalTopBarLabel')).toContainText(name)
     const gainKnob = page.locator('#equalizerModal .eq-band').nth(1).getByRole('slider', { name: /Gain/ })
     await gainKnob.focus()
     await page.keyboard.press('PageUp')
-    await expect(page.getByRole('button', { name: `EQ: equalizer of ${name}` })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    )
+    await expect(
+      page.locator('#mixerModal').getByRole('button', { name: `EQ: equalizer of ${name}` }),
+    ).toHaveAttribute('aria-pressed', 'true')
     // the panels open over the mixer
     await page.keyboard.press('Escape')
     await expect(page.locator('#equalizerModal')).not.toHaveClass(/active/)
 
-    await page.getByRole('button', { name: `Comp: compressor of ${name}` }).click()
+    await page
+      .locator('#mixerModal')
+      .getByRole('button', { name: `Comp: compressor of ${name}` })
+      .click()
     await expect(page.locator('#compressorModal .modalTopBarLabel')).toContainText(name)
     await page.getByRole('switch', { name: 'Compressor on' }).click()
     await page.keyboard.press('Escape')

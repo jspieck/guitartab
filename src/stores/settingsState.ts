@@ -12,6 +12,10 @@ export interface AppSettings {
   masterVolume: number
   scrollingEnabled: boolean
   sequencerTrackColor: boolean
+  /** Sequencer rows show pan, reverb, chorus and the Amp/EQ/Comp inserts as extra columns. */
+  sequencerShowEffects: boolean
+  /** Height of the sequencer's rows area in px (dragged at its top edge). */
+  sequencerHeight: number
   /** Phone note pad: enter frets on the fretboard instead of the number grid. */
   touchFretboard: boolean
   /** Tab: a tied note shows its fret in parentheses (Guitar Pro style) instead of only the tie arc. */
@@ -31,6 +35,9 @@ export interface AppSettings {
 
 type PersistedSettingKey = Exclude<keyof AppSettings, 'songPlaying'>
 
+/** Seven 30 px rows: the master and six tracks; more tracks scroll. */
+export const DEFAULT_SEQUENCER_HEIGHT = 210
+
 const DEFAULTS: AppSettings = {
   darkMode: false,
   vexFlowIsActive: false,
@@ -39,6 +46,8 @@ const DEFAULTS: AppSettings = {
   masterVolume: 0.8,
   scrollingEnabled: true,
   sequencerTrackColor: false,
+  sequencerShowEffects: false,
+  sequencerHeight: DEFAULT_SEQUENCER_HEIGHT,
   touchFretboard: false,
   tiedNotesInParentheses: false,
   tabRhythmOnStems: false,
@@ -55,6 +64,8 @@ const PERSISTED_KEYS: PersistedSettingKey[] = [
   'masterVolume',
   'scrollingEnabled',
   'sequencerTrackColor',
+  'sequencerShowEffects',
+  'sequencerHeight',
   'touchFretboard',
   'tiedNotesInParentheses',
   'tabRhythmOnStems',

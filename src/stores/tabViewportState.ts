@@ -33,7 +33,10 @@ export function syncViewportZoom(zoom: number, previousZoom: number): void {
   }
 
   const scrollPosBefore = parent.scrollTop
-  parent.scrollLeft = (parent.scrollWidth - parent.clientWidth) / 2
+  // after the sheet's box has its new (scaled) width
+  requestAnimationFrame(() => {
+    parent.scrollLeft = (parent.scrollWidth - parent.clientWidth) / 2
+  })
   const scrollTopPos = scrollPosBefore * (zoom / previousZoom)
   parent.scrollTop = scrollTopPos
   setScrollTop(scrollTopPos)
@@ -50,10 +53,14 @@ export function recomputeViewportWidthFromContainer(): number | null {
   return TAB_SHEET.completeWidth
 }
 
-export function applyViewportPageMode(pageMode: boolean, sheetWidthPx: number): void {
+/**
+ * `persist = false` for sizes the layout imposes (the phone/tablet fit): they must not overwrite
+ * the user's desktop page-mode choice, or the next desktop start shows a left-aligned sheet.
+ */
+export function applyViewportPageMode(pageMode: boolean, sheetWidthPx: number, persist = true): void {
   tabViewportState.pageMode = pageMode
   tabViewportState.sheetWidthPx = sheetWidthPx
-  Settings.pageMode = pageMode
+  if (persist) Settings.pageMode = pageMode
   TAB_SHEET.completeWidth = sheetWidthPx
 
   if (!pageMode) {

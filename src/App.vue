@@ -108,6 +108,7 @@ import {
   dismissRecoverableDraft,
   getRecoverableDraft,
   restoreAutosave,
+  restoreSongAcrossReload,
   setupAutosaveListeners,
   teardownAutosaveListeners,
 } from './services/songAutosave'
@@ -219,7 +220,8 @@ onMounted(() => {
   // After startUp, so the initial (empty or demo) song is the clean baseline.
   setupAutosaveListeners()
   watchPracticeMemory()
-  void checkForAutosaveDraft()
+  // After "Reload" for a new version the open song comes straight back; otherwise offer a draft.
+  if (!restoreSongAcrossReload()) void checkForAutosaveDraft()
   // Shared links (?song=…); the loader is only fetched when there is one.
   if (CLOUD_ENABLED && new URLSearchParams(window.location.search).has('song')) {
     void import('./services/cloudSongLoader').then(async ({ getCloudSongIdFromUrl, loadCloudSongById }) => {

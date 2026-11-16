@@ -1,7 +1,6 @@
 0.0000 click 0.05 accent
 0.0000 click 0.55
 0.0000 click 1.05
-0.0000 sequencer 0:-1
 0.0000 bar@pos 0,0,0,0,0
 0.0000 ui started
 0.0000 position 0:0 0

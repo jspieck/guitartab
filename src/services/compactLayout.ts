@@ -85,7 +85,7 @@ export function fitCompactSheet(container: HTMLElement, requestedZoom = readComp
   ) {
     return false
   }
-  applyViewportPageMode(false, width)
+  applyViewportPageMode(false, width, false)
   setZoom(zoom)
   redraw()
   return true

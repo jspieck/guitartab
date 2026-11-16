@@ -230,7 +230,10 @@ useAnimationLoop(isOpen, () => {
     --group-color: var(--strip-color);
     flex: 0 0 84px;
     width: 84px;
-    border-top: 3px solid var(--strip-color);
+    /* the colour bar runs straight across: square top corners, not a bar bent round the card's */
+    border-top: 4px solid var(--strip-color);
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
 }
 /* the track being edited; border only: a raised background would dim the fader scale's contrast */
 .tm-strip-current {

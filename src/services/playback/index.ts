@@ -116,7 +116,7 @@ export const playback = {
 
   /** The shown track changed while playing. */
   followTrackChange(): void {
-    playhead.followTrackChange()
+    playhead.followTrackChange(() => scheduler.songPosition())
   },
 
   /**

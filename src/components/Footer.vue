@@ -28,6 +28,9 @@
             @click="toggleDialog(DIALOGS.MIDI, {})" @keydown.enter.prevent="toggleDialog(DIALOGS.MIDI, {})">MIDI
             <span id="isMidiActive" :class="{ activated: midiConnected }" aria-hidden="true"></span>
         </div>
+        <!-- The build's version (Big win 33); opens About, which says it in full. -->
+        <div id="footerVersion" class="footerBlock" role="button" tabindex="0" :title="`Version ${APP_VERSION_LABEL}: about, credits and legal`"
+            @click="toggleDialog(DIALOGS.COPYRIGHT, {})" @keydown.enter.prevent="toggleDialog(DIALOGS.COPYRIGHT, {})">v{{ appRelease }}</div>
         <!-- Legal pages (static files in public/), reachable from every screen. -->
         <a id="footerImprint" class="footerBlock footerLink" href="impressum.html" target="_blank" rel="noopener">Impressum</a>
         <a id="footerPrivacy" class="footerBlock footerLink" href="datenschutz.html" target="_blank" rel="noopener">Datenschutz</a>
@@ -43,6 +46,10 @@ import { toggleTheme } from '../services/theme';
 import { bringDialogToFront, dialogState } from '../stores/dialogState';
 import { useSongData } from '../composables/useSongData';
 import { footerHintState } from '../stores/footerHintState';
+import { APP_VERSION_LABEL } from '../utils/appVersion';
+
+// The release number only; the commit is in the title and the About dialog.
+const appRelease = __APP_VERSION__.split('+')[0];
 
 const midiConnected = computed(() => midiState.devices.some((device) => device.connected));
 

@@ -1,36 +1,102 @@
 name: Deploy branch
 
-# Builds the app and force-pushes the finished dist/ to the `deploy` branch, which the
-# netcup webhosting (Plesk Git, automatic deployment via webhook) pulls into the
-# document root. Runs only after CI passed on main, so only green builds go live.
-# The SoundFont is not in the repository: it is uploaded once to <document root>/audio/.
+# Builds the app and pushes the finished dist/ to a branch the netcup webhosting (Plesk Git,
+# automatic deployment via webhook) pulls into a document root (Big win 33, DEPLOYMENT.md):
+#
+#   deploy          production: from a tag v*, by hand, or (while the repository variable
+#                   PRODUCTION_ON_MAIN isn't "false") from every green push to main
+#   deploy-staging  staging.<domain>: every green push to main, or by hand; not indexed
+#
+# Each deploy keeps the hashed files of earlier deploys for 30 days (open tabs still load
+# their lazy chunks; scripts/deploy/keep-old-assets.mjs), and the branches keep their history.
+# Roll back: Actions → Deploy branch → Run workflow with an older commit or tag as "ref"
+# (or let Plesk pull an older commit of the branch). The live smoke test runs afterwards.
+# The SoundFont is not in the repository: it is uploaded by hand to <document root>/audio/.
 
 on:
   workflow_run:
     workflows: [CI]
     types: [completed]
     branches: [main]
+  push:
+    tags: ['v*']
   workflow_dispatch:
-
-concurrency:
-  group: deploy
-  cancel-in-progress: true
+    inputs:
+      target:
+        description: Where to deploy
+        type: choice
+        options: [production, staging]
+        default: production
+      ref:
+        description: Commit, tag or branch to deploy (an older one rolls back)
+        default: main
 
 env:
   HUSKY: 0
 
 jobs:
-  deploy:
-    name: Build and publish deploy branch
-    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+  plan:
+    name: Decide what to deploy
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: read
+      actions: read
+    outputs:
+      sha: ${{ steps.plan.outputs.sha }}
+      version: ${{ steps.plan.outputs.version }}
+      targets: ${{ steps.plan.outputs.targets }}
     steps:
       - uses: actions/checkout@v4
         with:
-          # The commit CI tested, not whatever main points at now.
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          # The commit CI tested, the tag, or the commit asked for by hand.
+          ref: ${{ inputs.ref || github.event.workflow_run.head_sha || github.sha }}
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          INPUT_TARGET: ${{ inputs.target }}
+          PRODUCTION_ON_MAIN: ${{ vars.PRODUCTION_ON_MAIN }}
+        run: |
+          sha=$(git rev-parse HEAD)
+          version="$(node -p "require('./package.json').version")+${sha:0:7}"
+          case "$EVENT" in
+            workflow_run)
+              if [ "$PRODUCTION_ON_MAIN" = "false" ]; then targets='["staging"]'; else targets='["staging","production"]'; fi ;;
+            push)
+              # A tag goes live only if CI passed on its commit.
+              passed=$(gh run list --workflow ci.yml --commit "$sha" --status success --json databaseId --jq length)
+              if [ "$passed" = "0" ]; then echo "::error::CI has not passed on $sha; push the commit to main first."; exit 1; fi
+              targets='["production"]' ;;
+            *)
+              targets="[\"$INPUT_TARGET\"]" ;;
+          esac
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "targets=$targets" >> "$GITHUB_OUTPUT"
+          echo "Deploying $version to $targets" >> "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    name: Publish ${{ matrix.target }}
+    needs: plan
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJson(needs.plan.outputs.targets) }}
+    concurrency:
+      group: deploy-${{ matrix.target }}
+      cancel-in-progress: false
+    permissions:
+      contents: write
+    env:
+      BRANCH: ${{ matrix.target == 'production' && 'deploy' || 'deploy-staging' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -38,19 +104,49 @@ jobs:
       - run: npm ci
       - run: npx vite build
         env:
+          APP_COMMIT: ${{ needs.plan.outputs.sha }}
           # The public address (repository variable, e.g. https://serenetab.example): canonical
-          # links, og:url and sitemap.xml need it. Without it the build leaves them out.
-          SITE_URL: ${{ vars.SITE_URL }}
+          # links, og:url and sitemap.xml need it. Staging keeps search engines out instead.
+          SITE_URL: ${{ matrix.target == 'production' && vars.SITE_URL || '' }}
+          SITE_NOINDEX: ${{ matrix.target == 'staging' && '1' || '' }}
 
       # Never ship audio from the build: the hosted copy in /audio/ is managed by hand.
       - name: Drop audio from the build
         run: rm -rf dist/audio
 
-      - name: Publish dist/ to the deploy branch
+      - name: Keep the previous deploys' files
+        run: |
+          mkdir -p previous
+          if git ls-remote --exit-code --heads origin "$BRANCH" > /dev/null; then
+            git fetch --depth=1 origin "$BRANCH"
+            git archive FETCH_HEAD | tar -x -C previous
+          fi
+          node scripts/deploy/keep-old-assets.mjs previous dist 30
+
+      - name: Check the version
+        run: test "$(node -p "require('./dist/version.json').version")" = "${{ needs.plan.outputs.version }}"
+
+      - name: Publish dist/ to the ${{ env.BRANCH }} branch
         uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_branch: deploy
+          publish_branch: ${{ env.BRANCH }}
           publish_dir: ./dist
-          force_orphan: true
-          full_commit_message: Deploy ${{ github.event.workflow_run.head_sha || github.sha }}
+          # dist/ already holds the old files worth keeping; the branch keeps its history.
+          keep_files: false
+          full_commit_message: Deploy ${{ needs.plan.outputs.version }} (${{ needs.plan.outputs.sha }})
+
+  smoke:
+    name: Live smoke test ${{ matrix.target }}
+    needs: [plan, deploy]
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJson(needs.plan.outputs.targets) }}
+    permissions:
+      contents: read
+      issues: write
+    uses: ./.github/workflows/live-smoke.yml
+    with:
+      target: ${{ matrix.target }}
+      expected_version: ${{ needs.plan.outputs.version }}

@@ -84,6 +84,58 @@ export function applyRangeAsLoop(): void {
   }
 }
 
+/** The beat of a bar that sounds at `ratio` (whole notes into the bar); `atEnd`: the beat ending there. */
+function beatAtRatio(beats: readonly Beat[], ratio: number, atEnd: boolean): number {
+  const ticks = ratio * WHOLE
+  let start = 0
+  for (let beatId = 0; beatId < beats.length; beatId += 1) {
+    start += Duration.getDurationOfNote(beats[beatId], false)
+    if (atEnd ? ticks <= start + 1e-6 : ticks < start - 1e-6) return beatId
+  }
+  return Math.max(0, beats.length - 1)
+}
+
+/**
+ * The shown track or voice changed: the loop is a stretch of song time, so it stays and its
+ * ends move to the new voice's beats at the same times (their beat numbers differ per track).
+ * A range that isn't a loop yet (just a start click) is dropped.
+ */
+export function moveRangeToTrack(trackId: number, voiceId: number): void {
+  const loop = currentLoopInterval()
+  const bars = Song.measures[trackId]
+  if (loop == null || bars?.[loop.startBlock]?.[voiceId] == null || bars[loop.endBlock]?.[voiceId] == null) {
+    clearRange()
+    return
+  }
+  const startBeat = beatAtRatio(bars[loop.startBlock][voiceId], loop.startRatio, false)
+  const endBeat = beatAtRatio(bars[loop.endBlock][voiceId], loop.endRatio, true)
+  selectionState.rangeStart = endpoint(trackId, loop.startBlock, voiceId, startBeat, false)
+  selectionState.rangeEnd = endpoint(trackId, loop.endBlock, voiceId, endBeat, true)
+  // same times, so playback keeps looping exactly where it did
+  setLoop({ ...loop, trackId, startBeat, endBeat })
+}
+
+/**
+ * Track `deleted` was removed: the range and loop on a later track move down one. A loop on
+ * the deleted (shown) track stays: `switchTrack` re-anchors it on the track shown next.
+ */
+export function adaptRangeToTrackRemove(deleted: number): void {
+  const { rangeStart, rangeEnd } = selectionState
+  const loopOnDeleted = loopInterval?.trackId === deleted
+  if (
+    (loopOnDeleted && Song.currentTrackId !== deleted) ||
+    (rangeStart?.trackId === deleted && !loopOnDeleted)
+  ) {
+    clearRange()
+    return
+  }
+  if (rangeStart != null && rangeStart.trackId > deleted) rangeStart.trackId -= 1
+  if (rangeEnd != null && rangeEnd.trackId > deleted) rangeEnd.trackId -= 1
+  if (loopInterval != null && loopInterval.trackId > deleted) {
+    setLoop({ ...loopInterval, trackId: loopInterval.trackId - 1 })
+  }
+}
+
 /** The interval playback loops over, or null without a finished range. */
 export function currentLoopInterval(): Interval | null {
   return rangeComplete ? loopInterval : null

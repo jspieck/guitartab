@@ -62,6 +62,9 @@ body{
     display: flex;
     flex-direction: column;
     height:100%;
+    /* The app frame never scrolls itself: fractional row heights (toolbar, bottom bars, footer)
+       added up to 1 px over the window and gave the whole page a scrollbar. */
+    overflow: hidden;
 }
 .entry-content{
     overflow: hidden;
@@ -90,11 +93,15 @@ body{
     flex-shrink: 0;
     display: block;
     width: 100%;
-    max-height: 250px;
+    /* The sequencer's height is the user's (dragged); this only keeps the tab visible. */
+    max-height: 75vh;
     overflow: hidden;
 }
 .mainWrapper{
     overflow: auto;
+    /* The width stays the same when the vertical scrollbar appears, so a sheet fitted to it on
+       startup (before the song is drawn) doesn't end up wider than the window. */
+    scrollbar-gutter: stable;
     will-change: transform;
 	flex: 1;
     background: var(--color-bg);
@@ -320,22 +327,28 @@ body {
     z-index: 1100;
     right: 84px;
     top: 108px;
+    /* A row: long text wraps instead of being clipped, so the action button always shows. */
+    display: flex;
+    align-items: center;
+    gap: 4px;
     padding: 3px 6px;
     font-size: 13px;
-    vertical-align: middle;
-    height: 25px;
-    line-height: 25px;
-    text-align: center;
+    min-height: 25px;
+    box-sizing: border-box;
+    line-height: 19px;
+    text-align: left;
     background: var(--green-400);
     border-radius: 6px;
     color: var(--gray-0);
     max-width: min(420px, calc(100vw - 120px));
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+}
+#notificationLabel{
+    min-width: 0;
 }
 #notificationAction{
-    margin-left: 10px;
+    flex: none;
+    align-self: center;
+    margin-left: 6px;
     padding: 0 8px;
     height: 21px;
     line-height: 19px;
@@ -364,6 +377,7 @@ body {
     opacity: 0;
 }
 #infoNotification{
+    flex: none;
     width: 15px;
 }
 .wrapper {
@@ -1502,10 +1516,6 @@ html select:not([multiple]):not([size]):not(.ap-select) {
     border-top: 1px solid var(--gray-150);
     box-shadow: 2px 1px 2px color-mix(in srgb, var(--gray-200) 30%, transparent), 0 0 20px color-mix(in srgb, var(--gray-300) 10%, transparent) inset;
 }
-#sequencerSideBar #masterVolume{
-    width: 90px;
-    background: color-mix(in srgb, var(--gray-0) 6%, transparent)
-}
 #masterVolume .volume .ui-slider-range{
     background: var(--red-500);
     background: var(--red-400);
@@ -1878,26 +1888,6 @@ transform-origin: 11px center 0px;
 
 @include meta.load-css('sequencer');
 
-#sequencerEdit{
-    width: 30px;
-    height: 30px;
-    float: right;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    &:hover .app-icon{
-        transition-duration: 1s;
-        transform: rotate(90deg);
-    }
-}
-#sequencerAddInstrument,
-#sequencerMixerOpen{
-	width: 30px;
-    float: right;
-    padding: 5px;
-    cursor: pointer;
-}
 #measureBox{
     margin-top: 15px;
 }
@@ -2086,7 +2076,7 @@ document, img {
     user-drag: none;
 }
 
-.unselectable, #sequencerSideBar .label, #sequencerPanInstrument, #sequencerRevInstrument, #sequencerChoInstrument, #sequencerAmpInstrument {
+.unselectable {
   -webkit-user-select: none;
   -moz-user-select: none;
   -ms-user-select: none;
@@ -2095,21 +2085,6 @@ document, img {
   cursor:default;
 }
 
-/* Column titles over the track rows' knobs (icon 30 px + name 78 px, then 30 px per knob). */
-#sequencerPanInstrument, #sequencerRevInstrument, #sequencerChoInstrument, #sequencerAmpInstrument{
-    position: absolute;
-    top: 0;
-    width: 30px;
-    height: 30px;
-    color: var(--color-text-muted);
-    text-align: center;
-    font-size: 10px;
-    line-height: 30px;
-}
-#sequencerPanInstrument{ left: 108px; }
-#sequencerRevInstrument{ left: 138px; }
-#sequencerChoInstrument{ left: 168px; }
-#sequencerAmpInstrument{ left: 198px; }
 #chordOverviewContainer{
     /*height: 150px;*/
     min-height: 150px;

@@ -4,11 +4,11 @@ import { redrawTrack } from './layoutInvalidation'
 import { tupletState } from '../../stores/tupletState'
 import { selectionState } from '../../stores/selectionState'
 import Song, { type PlayBackInstrument } from '../../stores/song'
-import { clearRange } from './rangeSelection'
+import { clearRange, moveRangeToTrack } from './rangeSelection'
 import playback from '../playback'
 import { numToInstr } from '../../data/instrumentData'
 import { audioGraph } from '../audio/audioGraph'
-import { setSequencerIndicator } from '../../stores/sequencerState'
+import { sequencerState, setSequencerIndicator } from '../../stores/sequencerState'
 import { hideAllDialogs } from '../../stores/dialogState'
 import { notifySongDataChanged } from '../appEvents'
 import { typedEventBus } from '../../utils/typedEventBus'
@@ -101,9 +101,9 @@ export function loadSongIntoEditor(trackId: number): void {
     initTrackPlayback(track)
   }
 
-  selectionState.cursor = { trackId: 0, blockId: 0, beatId: 0, voiceId: 0, string: 0 }
+  selectionState.cursor = { trackId, blockId: 0, beatId: 0, voiceId: 0, string: 0 }
   redrawTrack(trackId, 0)
-  setSequencerIndicator(0, 0)
+  setSequencerIndicator(trackId, 0)
   hideAllDialogs()
   notifySongDataChanged()
 }
@@ -127,13 +127,16 @@ export function switchTrack(
   const to = Song.measures[trackId]?.[cursor.blockId]?.[voiceId]
   Song.currentTrackId = trackId
   Song.currentVoiceId = voiceId
-  clearRange()
+  // the loop stays on (it is song time), re-anchored on the new track's beats
+  moveRangeToTrack(trackId, voiceId)
   playback.followTrackChange()
   // The cursor keeps its time in the bar; its string may not exist on another track.
   cursor.beatId = from != null && to != null ? beatAtSameTime(from, cursor.beatId, to) : 0
   if (cursor.trackId !== trackId) cursor.string = 0
   cursor.trackId = trackId
   cursor.voiceId = voiceId
+  // the sequencer marks the shown track's row (playback moves it along the bars)
+  setSequencerIndicator(trackId, sequencerState.indicator.blockId)
   redrawTrack(trackId, voiceId, callback)
   notifySongDataChanged()
   // the tab view draws the cursor in the voice it is in

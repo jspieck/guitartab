@@ -1,7 +1,8 @@
 import { defineConfig } from 'vitest/config'
 import vue from '@vitejs/plugin-vue'
 import { existsSync, readFileSync } from 'node:fs'
-import { sitePlugin } from './site/vitePlugin'
+import { changelogLatest, sitePlugin } from './site/vitePlugin'
+import { versionPlugin } from './site/appVersion'
 
 /**
  * The streamed SoundFont (Big win 32): `public/audio/manifest.json` (tracked; written by
@@ -17,6 +18,16 @@ function soundFontManifest(): unknown {
   if (existsSync('public/audio/GeneralUser-GS.sf2') && !existsSync(`public/audio/${manifest.soundFont}`))
     console.warn(`public/audio/${manifest.soundFont} is missing: the app will fall back to the SF2.`)
   return manifest
+}
+
+/**
+ * The Content-Security-Policy that public/.htaccess sends (report-only there, Big win 33).
+ * `vite preview` enforces it, so tests of the production build fail on what it would block.
+ */
+export function htaccessContentSecurityPolicy(htaccess = readFileSync('public/.htaccess', 'utf8')): string {
+  const match = /Header always set Content-Security-Policy(?:-Report-Only)? "([^"]+)"/.exec(htaccess)
+  if (!match) throw new Error('public/.htaccess has no Content-Security-Policy header')
+  return match[1]
 }
 
 const MODULE_CHUNKS: Record<string, string[]> = {
@@ -247,6 +258,9 @@ export default defineConfig({
       },
     },
   },
+  preview: {
+    headers: { 'Content-Security-Policy': htaccessContentSecurityPolicy() },
+  },
   define: {
     __VUE_OPTIONS_API__: true,
     __VUE_PROD_DEVTOOLS__: false,
@@ -254,7 +268,8 @@ export default defineConfig({
     __SOUND_FONT_MANIFEST__: JSON.stringify(soundFontManifest()),
   },
   // sitePlugin: help and search pages, robots.txt, sitemap.xml, index.html's absolute URLs from SITE_URL.
-  plugins: [vue(), sitePlugin()],
+  // versionPlugin: __APP_VERSION__, version.json (polled by open tabs) and assets.json (Big win 33).
+  plugins: [vue(), sitePlugin(), versionPlugin(changelogLatest)],
   test: {
     globals: true,
     environment: 'node',

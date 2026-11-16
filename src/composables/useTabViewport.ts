@@ -1,6 +1,7 @@
 import Settings from '../stores/settingsState'
 import { computed, onMounted, onUnmounted, type ComputedRef, type Ref } from 'vue'
 import {
+  applyViewportPageMode,
   DIN_A4_WIDTH_CM,
   registerMainContentElement,
   syncViewportZoom,
@@ -24,16 +25,20 @@ export function useTabViewport(mainContentRef?: Ref<HTMLElement | null>): TabVie
     dinA4Size: tabViewportState.pageMode,
   }))
 
+  // The sheet is drawn at zoom 1 and scaled with a transform, which layout doesn't see. The box
+  // around it takes the scaled width, so `margin: auto` centres what is on screen (a zoom other
+  // than 100 % used to leave the sheet off-centre until page mode was toggled, which resets it).
   const completeTabStyle = computed(() => {
+    const zoom = tabViewportState.zoom || 1
     if (!tabViewportState.pageMode) {
       return {
-        width: `${tabViewportState.sheetWidthPx}px`,
+        width: `${tabViewportState.sheetWidthPx * zoom}px`,
         minHeight: 'auto',
       }
     }
 
     return {
-      width: `${DIN_A4_WIDTH_CM}cm`,
+      width: `${DIN_A4_WIDTH_CM * zoom}cm`,
       minHeight: '44.55cm',
     }
   })
@@ -44,6 +49,8 @@ export function useTabViewport(mainContentRef?: Ref<HTMLElement | null>): TabVie
   }))
 
   const tabViewStyle = computed(() => ({
+    // unscaled width, as the box around it is the scaled one
+    width: `${tabViewportState.sheetWidthPx}px`,
     transform: `scale(${tabViewportState.zoom})`,
     transformOrigin: '0 0',
   }))
@@ -63,6 +70,11 @@ export function useTabViewport(mainContentRef?: Ref<HTMLElement | null>): TabVie
   onMounted(() => {
     if (mainContentRef?.value) {
       registerMainContent(mainContentRef.value)
+      // Without page mode the sheet fills the window; the default width is the A4 page's, which
+      // left the sheet narrow and against the left edge. Runs before startUp() lays the song out.
+      if (!tabViewportState.pageMode && mainContentRef.value.clientWidth > 0) {
+        applyViewportPageMode(false, mainContentRef.value.clientWidth, false)
+      }
     }
 
     tabViewportState.zoom = Settings.currentZoom

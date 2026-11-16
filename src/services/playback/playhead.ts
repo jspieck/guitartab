@@ -50,8 +50,12 @@ class Playhead {
 
   private trackChanged = false
 
-  /** the track shown changed while playing: start over with the new track's beats */
-  private pendingTrackChange = false
+  /**
+   * After a track switch while playing: where the song is now. Until the first beat of the new
+   * track is reached, the playhead is put there every frame (its beats already scheduled were
+   * queued for the old track, and its rows may still be laid out).
+   */
+  private followPosition: (() => { blockId: number; positionInBlock: number }) | null = null
 
   queueBeat(entry: QueuedBeat): void {
     this.queue.push(entry)
@@ -73,14 +77,22 @@ class Playhead {
     this.moves.push({ type: 'ToBeat', params: [trackId, blockId, voiceId, beatId, 0] })
   }
 
-  followTrackChange(): void {
-    this.pendingTrackChange = true
+  /** The shown track changed: drop the old track's beats and moves at once (not next frame,
+   * or beats the scheduler queues for the new track in between would be lost too). */
+  followTrackChange(position: () => { blockId: number; positionInBlock: number }): void {
+    this.queue.length = 0
+    this.moves.length = 0
+    this.beat = 0
+    this.trackChanged = true
+    this.followPosition = Settings.songPlaying ? position : null
+    playbackController.setJumped()
   }
 
   reset(): void {
     this.lastRow = -1
     this.block = -1
     this.trackChanged = false
+    this.followPosition = null
   }
 
   /** Shows a bar as the playing one (a click in the sequencer). */
@@ -101,12 +113,6 @@ class Playhead {
       resetBeatClock()
       return
     }
-    if (this.pendingTrackChange) {
-      this.queue.length = 0
-      this.beat = 0
-      this.pendingTrackChange = false
-      this.trackChanged = true
-    }
     const now = audioGraph.getCurrentTime()
     advanceBeatClock(now)
     let reached: QueuedBeat | null = null
@@ -115,13 +121,17 @@ class Playhead {
       this.block = reached.block
       this.beat = reached.beat
     }
-    setSequencerIndicator(Song.currentTrackId, this.block)
-    if (reached != null && !this.showBeat(reached)) return
-    this.moveNext()
+    // before the first beat (count-in, just after a switch) `block` is -1: off the grid
+    if (this.block >= 0) setSequencerIndicator(Song.currentTrackId, this.block)
+    if (reached != null && this.showBeat(reached)) this.followPosition = null
+    if (this.followPosition != null) this.showSongPosition(this.followPosition())
+    else this.moveNext()
+    // Keep going even when a beat could not be shown: after a track switch the new track's
+    // rows may not be laid out yet, and stopping here left playback without a playhead.
     window.requestAnimationFrame(this.frame)
   }
 
-  /** A beat started sounding; false stops the loop (no layout yet, as the original did). */
+  /** A beat started sounding; false when its row has no layout (yet), so nothing moved. */
   private showBeat(reached: QueuedBeat): boolean {
     const trackId = Song.currentTrackId
     const { voiceId } = reached
@@ -156,6 +166,18 @@ class Playhead {
       ],
     })
     return true
+  }
+
+  /** Puts the playhead where the song is (whole notes into a bar), without a glide. */
+  private showSongPosition({ blockId, positionInBlock }: { blockId: number; positionInBlock: number }): void {
+    if (blockId < 0) return
+    playbackController.movePlayBackBarToPosInBlock(
+      Song.currentTrackId,
+      blockId,
+      Song.currentVoiceId,
+      positionInBlock * 64,
+      0,
+    )
   }
 
   /** One playhead move per frame. */

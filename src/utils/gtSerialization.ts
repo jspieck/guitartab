@@ -34,6 +34,19 @@ export function compressGtContent(content: string): Uint8Array {
   return new Uint8Array(LZString.compressToUint8Array(content))
 }
 
+/** The .gt text compressed into a string (for Web Storage, which only holds strings). */
+export function packGtText(content: string): string {
+  return LZString.compressToUTF16(content)
+}
+
+export function unpackGtText(packed: string): string | null {
+  try {
+    return LZString.decompressFromUTF16(packed) || null
+  } catch {
+    return null
+  }
+}
+
 export function decompressGtContent(bytes: Uint8Array): string | null {
   try {
     return LZString.decompressFromUint8Array(bytes)

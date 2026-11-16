@@ -37,11 +37,15 @@ export function reportUnexpectedError(error: unknown, now = Date.now()): void {
   lastBannerAt = now
   if (isChunkLoadFailure(error)) {
     showNotification(
-      'Part of the app could not be loaded (it may have been updated). Reload to continue; your song is autosaved.',
+      'Part of the app could not be loaded (it may have been updated). Reload to continue; your song stays open.',
       'error',
       {
         label: 'Reload',
-        run: () => window.location.reload(),
+        // Keeps the song open across the reload (lazy: songAutosave pulls in the importers).
+        run: () =>
+          void import('./songAutosave')
+            .then(({ reloadKeepingSong }) => reloadKeepingSong())
+            .catch(() => window.location.reload()),
       },
     )
     return

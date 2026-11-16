@@ -10,18 +10,29 @@
     background-color: var(--seq-indicator-cell);
     position: absolute;
     width: 30px;
-    height: 30px;
+    height: var(--sequencer-row-height);
     top: 30px;
     pointer-events: none;
 }
 #indicatorCellHeader{
     top:0px;
+    height: 30px;
 }
 /* The track column follows the grid's vertical scroll (Sequencer.vue syncs scrollTop). Its bottom
    padding is the grid's horizontal scrollbar, so both can scroll to the last row. */
 #sequencerMenuBody{
     overflow: hidden;
     box-sizing: border-box;
+    /* One grid for all rows (each row is a subgrid), so every column lines up. The name column is
+       as wide as the longest name, at most 120 px. */
+    display: grid;
+    grid-template-columns: 4px 30px fit-content(120px) auto 90px 28px;
+    grid-auto-rows: 30px;
+    column-gap: 3px;
+    &.seqGrid--fx{
+        /* sends (pan, reverb, chorus) and inserts (Amp, EQ, Comp) before the menu */
+        grid-template-columns: 4px 30px fit-content(120px) auto 90px auto auto 28px;
+    }
     max-height: var(--sequencer-body-max-height);
     padding-bottom: var(--sequencer-scrollbar-gap, 0px);
 }
@@ -75,8 +86,9 @@
 }
 /* Only the grid scrolls sideways; the track column on the left stays put. */
 #sequencerWrapper{
-    /* Seven rows; more tracks scroll (the bottom bars are at most 250 px high). */
+    /* The rows area's height is set inline from Settings.sequencerHeight (drag the top edge). */
     --sequencer-body-max-height: 210px;
+    --sequencer-row-height: 30px;
     display: flex;
     width: fit-content;
     max-width: 100%;
@@ -101,12 +113,14 @@
     max-width: 120px;
     white-space: nowrap;
     text-overflow: ellipsis;
+    /* Starts at its bar's left edge (it sat at the cell's centre, the static position of
+       centred text). Near the end, fitMarkerLabels (Sequencer.vue) moves it left to fit. */
     position: absolute;
-    padding: 0px;
+    left: 0;
+    top: 0;
     z-index: 2;
     background: var(--viz-indigo);
-    padding-left: 10px;
-    padding-right: 10px;
+    padding: 0 6px;
     color: var(--gray-0);
     border: none;
     font-family: inherit;
@@ -128,10 +142,6 @@
 .beatText--looped{
     box-shadow: inset 0 -3px 0 var(--gray-0);
     font-weight: 700;
-}
-/* Markers on the last bars grow leftwards instead of out of the sequencer. */
-.beatText--end{
-    right: 0;
 }
 
 #intervalMarkerBody, #intervalMarkerHeader{
@@ -189,6 +199,12 @@
             }
         }
 
+        &.seqGridRow{
+            height: var(--sequencer-row-height);
+            .beat{
+                height: var(--sequencer-row-height);
+            }
+        }
         .beat.bar:first-child, .beat:first-child, .header .pattern .bar .beats .beat.bar:first-child, .header .pattern .bar .beats .beat:first-child {
             border-left: none;
         }
@@ -216,6 +232,7 @@
 }
 
 #sequencerBar{
+    position: relative;
     background: var(--color-chrome);
     width: fit-content;
     max-width: 100%;
@@ -223,244 +240,300 @@
     -webkit-transform: translateZ(0);
     transform: translateZ(0);
 }
-#sequencerToggle{
-	cursor: pointer;
+/* Drag handle on the sequencer's top edge (a few px over the border; the line shows on hover). */
+.seqResizeHandle{
+    position: absolute;
+    z-index: 5;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 5px;
+    cursor: ns-resize;
+    touch-action: none;
+    &:hover, &:focus-visible, &:active{
+        background: var(--color-accent);
+        outline: none;
+    }
 }
-/*For mute button and co*/
+/* The track column, one row per track: stripe, icon, name, M/S, volume, [pan/reverb/chorus,
+   Amp/EQ/Comp], menu. Its width follows the columns. */
 #sequencerSideBar{
-    font-weight: 300;
-    font-size: 13px;
+    font-size: 12px;
     display: flex;
     flex-direction: column;
     flex: 0 0 auto;
-    min-width: 288px;
+    width: max-content;
     border-bottom: 1px solid var(--seq-row-divider);
     background: var(--seq-header);
     overflow: hidden;
-
-    .instrumentLabel{
-    	cursor:pointer;
+}
+.seqHeader{
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    height: 30px;
+    /* lines the last button up with the rows' menu buttons */
+    padding-right: 7px;
+    box-sizing: border-box;
+    border-bottom: 1px solid var(--seq-row-divider);
+}
+.seqHeader__toggle{
+    width: 30px;
+    height: 30px;
+    padding: 6px;
+}
+.seqHeader__title{
+    font-weight: 600;
+    color: var(--color-text);
+}
+.seqHeader__spacer{
+    flex: 1;
+}
+.seqHeaderBtn{
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    height: 24px;
+    padding: 0 6px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    background: none;
+    color: var(--color-text-secondary);
+    font: inherit;
+    cursor: pointer;
+    .app-icon{
+        width: 16px;
+        height: 16px;
     }
-    .label.activeInstrument{
-    	width:78px;
-    	box-sizing: border-box;
-    }
-    .labelDiv.activeInstrument{
-        background: var(--seq-active-row);
-    }
-    .labelDiv {
-        height: 30px;
-        clear: both;
-        width: 288px;
-        background: var(--seq-header);
-        border-bottom: 1px solid var(--seq-row-divider);
-        box-sizing: border-box;
-
-        .knob-root {
-            float: left;
-        }
-        .labelImg{
-            float: left;
-            width: 30px;
-            height: 30px;
-            padding: 2px;
-                background:none;
-            /*background: var(--gray-700)*/
-        	cursor:pointer;
-        }
-        .muteBtn, .soloBtn{
-            float: left;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            width: 30px;
-            height: 30px;
-            padding: 0;
-            border: 0;
-            box-sizing: border-box;
-            font: inherit;
-        	cursor:pointer;
-            background:none;
-            color: var(--green-400);
-
-            &:hover .muteBtnCircle{
-                box-shadow: inset 0 0 0 1px currentColor;
-            }
-            &:hover .muteBtnCircle:not(.muted){
-                background: color-mix(in srgb, currentColor 16%, transparent);
-            }
-            &:focus-visible{
-                outline: 2px solid var(--color-focus);
-                outline-offset: -2px;
-            }
-        }
-        .soloBtn{
-            color: var(--red-400);
-        }
-        .volumeFader{
-        	float: left;
-            width: 90px;
-            height: 30px;
-            box-sizing: border-box;
-            text-align: center;
-            color: var(--gray-0);
-            vertical-align: middle;
-        	position: relative;
-        	overflow: hidden;
-            will-change: transform;
-        	cursor:pointer;
-            background: none;
-
-            #player {
-                margin-top: 0;
-                height: 30px;
-                position: relative;
-                overflow: visible;
-            }
-
-            .volume {
-                position: relative;
-                left: auto;
-                right: auto;
-                /* Inset, so the thumb at full volume isn't clipped by the fader's edge. */
-                width: auto;
-                top: auto;
-                transform: none;
-                height: 4px;
-                background: var(--gray-600);
-                border-radius: 15px;
-                margin: 13px 8px 0 4px;
-                box-sizing: border-box;
-
-                input[type=range] {
-                    position: absolute;
-                    top: 50%;
-                    left: 0;
-                    transform: translateY(-50%);
-                    width: 100%;
-                    height: 20px;
-                    margin: 0;
-                    padding: 0;
-                    display: block;
-                    -webkit-appearance: none;
-                    appearance: none;
-                    background: transparent;
-
-                    &::-webkit-slider-thumb {
-                        -webkit-appearance: none;
-                        width: 12px;
-                        height: 12px;
-                        border-radius: 50%;
-                        background: var(--gray-100);
-                        cursor: pointer;
-                        box-shadow: 0 1px 3px color-mix(in srgb, var(--gray-1000) 40%, transparent);
-                        margin-top: -5px;
-                    }
-
-                    &::-webkit-slider-runnable-track {
-                        height: 4px;
-                        border-radius: 2px;
-                        background: transparent;
-                    }
-
-                    &::-moz-range-thumb {
-                        width: 12px;
-                        height: 12px;
-                        border-radius: 50%;
-                        border: none;
-                        background: var(--gray-100);
-                        cursor: pointer;
-                        box-shadow: 0 1px 3px color-mix(in srgb, var(--gray-1000) 40%, transparent);
-                    }
-
-                    &::-moz-range-track {
-                        height: 4px;
-                        border-radius: 2px;
-                        background: transparent;
-                    }
-                }
-            }
-        }
-        .labelImg.sequencerHeaderImg{
-            padding: 4px;
-        }
-    }
-    .label{
-    	float: left;
-        width: 70px;
-        padding-right: 8px;
-        height: 30px;
-        line-height: 30px;
+    &:hover{
+        background: var(--color-hover);
         color: var(--color-text);
-        text-transform: uppercase;
-        font-size: 0.8em;
-        text-align: right;
-        /*-webkit-transform: translateZ(0);
-        transform: translateZ(0);*/
-        overflow: hidden;
     }
-    .headerLabel {
-        background-color: var(--teal-600);
-        width:100px;
-        background-color: var(--teal-800);
+    &[aria-pressed="true"]{
+        border-color: var(--color-border-strong);
+        background: var(--color-surface-raised);
+        color: var(--color-text);
     }
-    #masterVolume {
-         background: none;
+    &:focus-visible{
+        outline: 2px solid var(--color-focus);
+        outline-offset: -2px;
     }
 }
-.instrumentLabel, .panKnob, .instrumentChange{
-	cursor:pointer;
+/* "FX": a small text toggle (an icon for pan/reverb/chorus/inserts didn't read well) */
+.seqHeaderBtn--text{
+    min-width: 30px;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
 }
-/* The track menu button: always in the row's last column (under the header's settings button),
-   in both the fader and the knob view. */
-.labelDiv{
+.seqRow{
     position: relative;
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    align-items: center;
+    /* the same room on the right as the stripe and icon padding leave on the left */
+    padding-right: 6px;
+    height: var(--sequencer-row-height);
+    box-sizing: border-box;
+    border-bottom: 1px solid var(--seq-row-divider);
+    background: var(--seq-header);
+    cursor: pointer;
+    &:hover{
+        background: color-mix(in srgb, var(--seq-active-row) 45%, var(--seq-header));
+    }
+}
+.seqRow--master{
+    height: 30px;
+    cursor: default;
+    &:hover{
+        background: var(--seq-header);
+    }
+}
+.seqRow--active, .seqRow--active:hover{
+    background: var(--seq-active-row);
+    .seqRow__name{
+        font-weight: 600;
+        color: var(--color-text);
+    }
+}
+.seqRow__stripe{
+    align-self: stretch;
+    grid-row: 1 / -1;
+}
+.seqRow__iconBtn{
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    padding: 2px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    box-sizing: border-box;
+    background: none;
+    cursor: pointer;
+    &:hover{
+        background: var(--color-hover);
+    }
+    &:focus-visible{
+        outline: 2px solid var(--color-focus);
+        outline-offset: -2px;
+    }
+}
+/* The master's speaker, drawn small and quiet next to the instrument pictures */
+.seqRow__masterIcon{
+    color: var(--color-text-muted);
+}
+span.seqRow__iconBtn{
+    cursor: default;
+    &:hover{
+        background: none;
+    }
+}
+.seqRow__icon{
+    width: 26px;
+    height: 26px;
+}
+.seqRow__name{
+    min-width: 0;
+    height: 30px;
+    padding: 0 2px;
+    border: 0;
+    background: none;
+    font: inherit;
+    line-height: 30px;
+    text-align: left;
+    color: var(--color-text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+    &:focus-visible{
+        outline: 2px solid var(--color-focus);
+        outline-offset: -2px;
+    }
+}
+span.seqRow__name{
+    font-weight: 600;
+    color: var(--color-text);
+    cursor: default;
+}
+.seqRow__ms{
+    display: flex;
+}
+.seqRow__inserts{
+    display: flex;
+    justify-content: flex-end;
+    gap: 3px;
+    padding: 0 2px 0 6px;
+}
+.seqRow__menu{
+    justify-self: center;
+    box-sizing: border-box;
+    width: 26px;
+    height: 26px;
+    padding: 4px;
+    border-radius: var(--radius-sm);
+    &[aria-expanded="true"], &.seq-icon-button:hover{
+        background: var(--color-hover);
+        color: var(--color-text);
+    }
+}
+/* Pan, reverb and chorus: one 24 px cell each; the master row holds their titles. */
+.seqRow__sends{
+    display: flex;
+    padding-left: 6px;
+}
+.seqSend{
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+}
+.seqRow__sendTitles{
+    color: var(--color-text-muted);
+    font-size: 10px;
+}
+/* RotaryKnob in the effect columns (pan / reverb / chorus) */
+#sequencerSideBar .seqKnob{
+    --ap-knob-track: var(--color-border-strong);
+    --ap-knob-body: var(--color-surface);
+    --ap-knob-edge: var(--color-text-faint);
+    --ap-knob-pointer: var(--color-text-secondary);
+    --ap-accent: var(--color-accent);
+    width: 20px;
+    height: 20px;
+    justify-content: center;
+}
+.muteBtn, .soloBtn{
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 23px;
+    height: 30px;
+    padding: 0;
+    border: 0;
+    box-sizing: border-box;
+    font: inherit;
+    cursor: pointer;
+    background: none;
+    color: var(--green-400);
+
+    &:hover .muteBtnCircle{
+        box-shadow: inset 0 0 0 1px currentColor;
+    }
+    &:hover .muteBtnCircle:not(.muted){
+        background: color-mix(in srgb, currentColor 16%, transparent);
+    }
+    &:focus-visible{
+        outline: 2px solid var(--color-focus);
+        outline-offset: -2px;
+    }
+}
+.soloBtn{
+    color: var(--red-400);
+}
+.muteBtnCircle{
+    box-sizing: border-box;
+    display: block;
+    width: 20px;
+    height: 20px;
+    line-height: 20px;
+    border-radius: 20px;
+    text-align: center;
+    font-weight: 600;
+    transition: background-color 0.12s ease, box-shadow 0.12s ease;
+
+    &.muted{
+        background: var(--seq-muted);
+    }
 }
 /* "Loading sound…" under a track's name while its instrument streams in (Big win 32) */
 .soundLoadingBadge{
     position: absolute;
-    left: 34px;
-    bottom: 0;
+    left: 38px;
+    top: 19px;
     font-size: 9px;
     line-height: 11px;
     color: var(--color-text-muted);
     pointer-events: none;
 }
-.instrumentChange{
-    position: absolute;
-    top: 50%;
-    right: 2px;
-    width: 26px;
-    height: 26px;
-    padding: 4px;
-    border-radius: var(--radius-sm);
-    transform: translateY(-50%);
-    color: var(--color-text-muted);
-    &:hover, &[aria-expanded="true"]{
-        background: var(--color-hover);
-        color: var(--color-text);
-    }
-}
-
-#player{
-	margin-top: 10px;
-}
-/* Master-row shortcuts to the studio panels; lit while the effect changes the sound */
-.masterFxBtn{
-    float: left;
-    width: 24px;
-    height: 20px;
-    margin: 5px 1px 0;
-    padding: 0;
-    text-align: center;
+/* Insert buttons: lit while the effect changes the sound; a click opens its panel */
+.seqFx{
+    height: 18px;
+    padding: 0 5px;
     border: 1px solid var(--color-border-strong);
     border-radius: 5px;
     background: var(--color-surface-raised);
     color: var(--color-text-muted);
+    font: inherit;
     font-size: 10px;
     font-weight: 600;
-    line-height: 18px;
+    line-height: 16px;
     letter-spacing: 0.03em;
+    text-align: center;
     box-sizing: border-box;
     cursor: pointer;
     transition: border-color 0.12s ease, color 0.12s ease, background-color 0.12s ease;
@@ -473,62 +546,99 @@
         outline: 2px solid var(--color-focus);
         outline-offset: 1px;
     }
-    & + &{
-        width: 32px;
-    }
     &.fxActive{
         border-color: var(--color-accent);
         background: var(--color-accent-soft);
         color: var(--color-on-accent-soft);
     }
 }
-/* With the knobs shown the master row leaves the Pan/Rev/Cho/Amp columns (108–228 px) empty. */
-#masterRowMenu.labelDiv--knobs .instrumentLabel + .masterFxBtn{
-    margin-left: 121px;
-}
-/* A track's amp (sequencer knob view): lit while the amp is on; opens TrackAmpPanel */
-#sequencerSideBar .seqAmpBtn{
-    width: 28px;
-    font-family: inherit;
-}
-/* RotaryKnob in the track rows (pan / reverb / chorus) */
-#sequencerSideBar .seqKnob{
-    --ap-knob-track: var(--color-border-strong);
-    --ap-knob-body: var(--color-surface);
-    --ap-knob-edge: var(--color-text-faint);
-    --ap-knob-pointer: var(--color-text-secondary);
-    --ap-accent: var(--color-accent);
-    float: left;
-    width: 30px;
+/* The volume slider with the level meter (canvas) behind it */
+.volumeFader{
+    width: 90px;
     height: 30px;
-    justify-content: center;
-}
-.muteBtnCircle{
-	box-sizing: border-box;
-    display: block;
-    width: 20px;
-    height: 20px;
-    line-height: 20px;
-    border-radius: 20px;
-    text-align: center;
-    transition: background-color 0.12s ease, box-shadow 0.12s ease;
+    box-sizing: border-box;
+    position: relative;
+    overflow: hidden;
+    will-change: transform;
+    cursor: pointer;
 
-    &.muted{
-        background: var(--seq-muted);
+    #player {
+        margin-top: 0;
+        height: 30px;
+        position: relative;
+        overflow: visible;
+    }
+
+    .volume {
+        position: relative;
+        left: auto;
+        right: auto;
+        width: auto;
+        top: auto;
+        transform: none;
+        height: 4px;
+        background: var(--gray-600);
+        border-radius: 15px;
+        /* Inset, so the thumb at full volume isn't clipped by the fader's edge. */
+        margin: 13px 8px 0 4px;
+        box-sizing: border-box;
+
+        input[type=range] {
+            position: absolute;
+            top: 50%;
+            left: 0;
+            transform: translateY(-50%);
+            width: 100%;
+            height: 20px;
+            margin: 0;
+            padding: 0;
+            display: block;
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+
+            &::-webkit-slider-thumb {
+                -webkit-appearance: none;
+                width: 12px;
+                height: 12px;
+                border-radius: 50%;
+                background: var(--gray-100);
+                cursor: pointer;
+                box-shadow: 0 1px 3px color-mix(in srgb, var(--gray-1000) 40%, transparent);
+                margin-top: -5px;
+            }
+
+            &::-webkit-slider-runnable-track {
+                height: 4px;
+                border-radius: 2px;
+                background: transparent;
+            }
+
+            &::-moz-range-thumb {
+                width: 12px;
+                height: 12px;
+                border-radius: 50%;
+                border: none;
+                background: var(--gray-100);
+                cursor: pointer;
+                box-shadow: 0 1px 3px color-mix(in srgb, var(--gray-1000) 40%, transparent);
+            }
+
+            &::-moz-range-track {
+                height: 4px;
+                border-radius: 2px;
+                background: transparent;
+            }
+        }
     }
 }
 .volumeControl{
-	position: absolute;
+    position: absolute;
     top: 0;
-    left:0;
+    left: 0;
     height: 30px;
     box-sizing: border-box;
     background: transparent;
-    /*
-    background: color-mix(in srgb, var(--gray-0) 27%, transparent);
-    width: 90px;
-    transform-origin: left;
-    transform: scaleX(0);*/
 }
 /* Icon buttons in the sequencer header and track rows (AppIcon inside). */
 .seq-icon-button{

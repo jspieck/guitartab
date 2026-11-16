@@ -1,0 +1,96 @@
+name: Live smoke test
+
+# Checks the deployed site (Big win 33): after each deploy (called by deploy.yml with the
+# version it expects), every morning, or by hand. HTTP checks (headers, every build file,
+# static pages, redirects; scripts/deploy/live-smoke.mjs), the SoundFont the manifest names
+# (scripts/check-soundfont.mjs), and a browser run (playwright.live.config.ts: console errors
+# incl. CSP reports, editor and sound start, Play schedules notes, About shows the version).
+# A failure opens a GitHub issue labelled live-smoke, or comments on the open one.
+#
+# Needs the repository variables SITE_URL (production) and STAGING_URL (staging); without
+# them the job only notes that it was skipped.
+
+on:
+  workflow_call:
+    inputs:
+      target:
+        type: string
+        default: production
+      expected_version:
+        type: string
+        default: ''
+  schedule:
+    - cron: '17 5 * * *'
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Which site
+        type: choice
+        options: [production, staging]
+        default: production
+
+permissions:
+  contents: read
+  issues: write
+
+env:
+  HUSKY: 0
+
+jobs:
+  smoke:
+    name: Check ${{ inputs.target || 'production' }}
+    runs-on: ubuntu-latest
+    env:
+      TARGET: ${{ inputs.target || 'production' }}
+      SITE: ${{ (inputs.target || 'production') == 'production' && vars.SITE_URL || vars.STAGING_URL }}
+    steps:
+      - name: Site address
+        id: site
+        run: |
+          if [ -z "$SITE" ]; then
+            echo "::notice::No address for $TARGET (repository variable SITE_URL / STAGING_URL); skipped."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.site.outputs.skip != 'true'
+      - uses: actions/setup-node@v4
+        if: steps.site.outputs.skip != 'true'
+        with:
+          node-version: 22
+          cache: npm
+      - if: steps.site.outputs.skip != 'true'
+        run: npm ci
+      - if: steps.site.outputs.skip != 'true'
+        run: npx playwright install --with-deps chromium
+
+      - name: HTTP checks
+        id: http
+        if: steps.site.outputs.skip != 'true'
+        # Waits up to 10 minutes for the host to pull the new deploy.
+        run: node scripts/deploy/live-smoke.mjs "$SITE" ${{ inputs.expected_version && format('--expect-version {0} --wait 600', inputs.expected_version) || '' }}
+      - name: SoundFont
+        if: steps.site.outputs.skip != 'true' && !cancelled()
+        run: node scripts/check-soundfont.mjs "$SITE"
+      - name: Browser checks
+        if: steps.site.outputs.skip != 'true' && !cancelled()
+        run: npx playwright test -c playwright.live.config.ts
+        env:
+          LIVE_URL: ${{ env.SITE }}
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: live-smoke-report-${{ env.TARGET }}
+          path: playwright-report/
+          retention-days: 14
+
+      - name: Report the failure as an issue
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh label create live-smoke --color B60205 --description "The live site failed its smoke test" --force
+          body="The live smoke test of $TARGET ($SITE) failed: $RUN_URL"
+          open=$(gh issue list --label live-smoke --state open --json number --jq '.[0].number // empty')
+          if [ -n "$open" ]; then gh issue comment "$open" --body "$body"
+          else gh issue create --title "Live site check failed ($TARGET)" --label live-smoke --body "$body"; fi

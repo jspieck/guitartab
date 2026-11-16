@@ -6,6 +6,7 @@
         SereneTab is a free guitar tab editor and player that runs entirely in your browser: your songs and files
         stay on your device. Copyright 2018–{{ currentYear }} Jan Spieck, released under the MIT licence.
       </p>
+      <p id="aboutVersion" class="copyright-version">Version {{ APP_VERSION_LABEL }}</p>
       <p class="copyright-links">
         <a href="impressum.html" target="_blank" rel="noopener">Impressum</a>
         <a href="datenschutz.html" target="_blank" rel="noopener">Datenschutz</a>
@@ -41,6 +42,7 @@
 <script setup lang="ts">
 import BaseModal from "./BaseModal.vue";
 import { DIALOGS } from "../services/dialogs/dialogs"
+import { APP_VERSION_LABEL } from "../utils/appVersion"
 
 // Read when the dialog mounts, so the range always ends at the current year.
 const currentYear = new Date().getFullYear();
@@ -87,6 +89,12 @@ const CREDITS = [
   margin: 0;
   font-size: 13px;
   line-height: 1.5;
+}
+
+.copyright-version {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 12px;
 }
 
 .copyright-use {

@@ -15,3 +15,6 @@ declare const __CHANGELOG_LATEST__: string
  * SoundFont to stream, or null to load the SF2 whole.
  */
 declare const __SOUND_FONT_MANIFEST__: import('./services/audio/soundFont/streaming').SoundFontManifest | null
+
+/** `package.json` version + short commit (`0.0.0+d314e4b`; `+dev` on the dev server), site/appVersion.ts (Big win 33). */
+declare const __APP_VERSION__: string

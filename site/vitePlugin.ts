@@ -16,15 +16,24 @@ const HEAD_MARKER = '<!-- site:head -->'
  * server serves the same from memory. It also tells the app the newest CHANGELOG.md entry
  * (`__CHANGELOG_LATEST__`), so the startup check needn't load the changelog.
  */
-export function sitePlugin(siteUrlSetting = process.env.SITE_URL): Plugin {
-  const siteUrl = normalizeSiteUrl(siteUrlSetting)
+/** The newest CHANGELOG.md heading, "" without one. */
+export function changelogLatest(): string {
+  return latestChangelogTitle(read('../CHANGELOG.md')) ?? ''
+}
+
+export function sitePlugin(
+  siteUrlSetting = process.env.SITE_URL,
+  // Staging (Big win 33): robots.txt keeps search engines out, no sitemap.
+  noIndex = process.env.SITE_NOINDEX === '1',
+): Plugin {
+  const siteUrl = noIndex ? null : normalizeSiteUrl(siteUrlSetting)
 
   const files = (): Map<string, string> => {
     const out = new Map<string, string>()
     for (const page of SITE_PAGES) {
       out.set(`${page.slug}.html`, renderSitePage(page, read(`./pages/${page.slug}.html`), siteUrl))
     }
-    out.set('robots.txt', robotsTxt(siteUrl))
+    out.set('robots.txt', noIndex ? 'User-agent: *\nDisallow: /\n' : robotsTxt(siteUrl))
     if (siteUrl) out.set('sitemap.xml', sitemapXml(siteUrl, new Date().toISOString().slice(0, 10)))
     return out
   }
@@ -33,7 +42,7 @@ export function sitePlugin(siteUrlSetting = process.env.SITE_URL): Plugin {
     name: 'serenetab-site',
     config() {
       return {
-        define: { __CHANGELOG_LATEST__: JSON.stringify(latestChangelogTitle(read('../CHANGELOG.md')) ?? '') },
+        define: { __CHANGELOG_LATEST__: JSON.stringify(changelogLatest()) },
       }
     },
     transformIndexHtml(html) {
