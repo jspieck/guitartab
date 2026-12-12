@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './test'
 import { waitForEditorShell } from './helpers'
 
 test('undoing the removal of beat text and a repeat sign brings their data back', async ({ page }) => {

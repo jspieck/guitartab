@@ -1,4 +1,4 @@
-import Song, { type Beat, type Interval, type Note } from '../../stores/song'
+import Song, { type Beat, type BeatRef, type Interval, type Note } from '../../stores/song'
 import playback from '../playback'
 import Settings from '../../stores/settingsState'
 import { clearSequencerRange } from '../../stores/sequencerState'
@@ -134,6 +134,42 @@ export function adaptRangeToTrackRemove(deleted: number): void {
   if (loopInterval != null && loopInterval.trackId > deleted) {
     setLoop({ ...loopInterval, trackId: loopInterval.trackId - 1 })
   }
+}
+
+/**
+ * After an edit, undo or redo: a range or loop whose ends point at bars or beats that no longer
+ * exist is re-anchored at the same times (as on a track switch), or dropped when its bars are
+ * gone. Pasting over a range, splitting rests and undoing new bars used to leave them stale,
+ * and the next Delete threw on the missing beat (found by tests/editSequences.property.test.ts).
+ */
+export function repairRangeAfterEdit(): void {
+  if (selectionState.rangeStart == null && selectionState.rangeEnd == null && loopInterval == null) return
+  if (rangeOutsideBars()) clearRange()
+  else if (rangeOnMissingBeats()) {
+    const loop = loopInterval
+    if (rangeComplete && loop != null) moveRangeToTrack(loop.trackId, rangeVoice())
+    else clearRange()
+  }
+}
+
+const rangeVoice = () => selectionState.rangeStart?.voiceId ?? Song.currentVoiceId
+
+function rangeOutsideBars(): boolean {
+  const { rangeStart, rangeEnd } = selectionState
+  const blocks = [rangeStart?.blockId, rangeEnd?.blockId, loopInterval?.startBlock, loopInterval?.endBlock]
+  return blocks.some((blockId) => blockId != null && blockId >= Song.measureMeta.length)
+}
+
+function rangeOnMissingBeats(): boolean {
+  const ends: BeatRef[] = []
+  for (const end of [selectionState.rangeStart, selectionState.rangeEnd]) if (end != null) ends.push(end)
+  const loop = loopInterval
+  if (loop != null) {
+    const voiceId = rangeVoice()
+    ends.push({ trackId: loop.trackId, blockId: loop.startBlock, voiceId, beatId: loop.startBeat })
+    ends.push({ trackId: loop.trackId, blockId: loop.endBlock, voiceId, beatId: loop.endBeat })
+  }
+  return ends.some((end) => Song.findBeat(end) == null)
 }
 
 /** The interval playback loops over, or null without a finished range. */

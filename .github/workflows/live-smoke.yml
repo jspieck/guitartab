@@ -43,6 +43,8 @@ jobs:
     env:
       TARGET: ${{ inputs.target || 'production' }}
       SITE: ${{ (inputs.target || 'production') == 'production' && vars.SITE_URL || vars.STAGING_URL }}
+      # Set once the target runs the backend (deploy.yml): /api/health must then answer ok.
+      BACKEND: ${{ (inputs.target || 'production') == 'production' && vars.BACKEND_URL || vars.STAGING_BACKEND_URL }}
     steps:
       - name: Site address
         id: site
@@ -67,7 +69,7 @@ jobs:
         id: http
         if: steps.site.outputs.skip != 'true'
         # Waits up to 10 minutes for the host to pull the new deploy.
-        run: node scripts/deploy/live-smoke.mjs "$SITE" ${{ inputs.expected_version && format('--expect-version {0} --wait 600', inputs.expected_version) || '' }}
+        run: node scripts/deploy/live-smoke.mjs "$SITE" ${BACKEND:+--backend} ${{ inputs.expected_version && format('--expect-version {0} --wait 600', inputs.expected_version) || '' }}
       - name: SoundFont
         if: steps.site.outputs.skip != 'true' && !cancelled()
         run: node scripts/check-soundfont.mjs "$SITE"

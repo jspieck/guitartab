@@ -185,8 +185,10 @@ export function setTuplet(
     // dont keep dot if tuplet is eliminated
     nextBeat.dotted = false
     nextBeat.doubleDotted = false
-    nextBeat.tuplet = -1
-    nextBeat.tupletId = -1
+    // No tuplet = null, as in a new beat. (It was -1, which Duration counts as an unknown
+    // tuplet of negative length.)
+    nextBeat.tuplet = null
+    nextBeat.tupletId = 0
 
     // TODO fix Mark of false position
     // delete all beats with same tupletId
@@ -200,7 +202,8 @@ export function setTuplet(
         i -= 1
       }
     }
-    tupletState.groups[nextBeat.tupletId] = { originalDuration: '' }
+    // The removed group's own id (the beat's id was reset above; this used to write groups[-1]).
+    tupletState.groups[tupletIdToSearchFor] = { originalDuration: '' }
     selectionState.cursor.beatId = beatId
   }
   // New notes take the length of the beat the cursor lands on.
@@ -487,7 +490,9 @@ export function changeBeatDuration(
       }
     }
     if (reachedSpace >= diff) {
-      blockObj[beatId].duration = noteInputState.noteLength
+      // The requested length, like the other branches; the input state still held the old one
+      // here, so the rests were taken but the note kept its length (incomplete tuplet).
+      blockObj[beatId].duration = noteLength
       deleteRestForTuplet(trackId, blockId, voiceId, beatId, diff)
       rescaleNecessary = true
     } else {

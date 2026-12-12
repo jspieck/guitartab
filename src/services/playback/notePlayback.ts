@@ -3,6 +3,7 @@ import Duration from '../../utils/duration'
 import { samplePlayer, type SamplePlayer } from '../audio/samplePlayer'
 import { nextBeatRef } from './songCursor'
 import { spw } from './tempo'
+import { listeningHooks } from '../../stores/listeningMarksState'
 
 /**
  * How a scheduled beat sounds: which of its notes play (mute/solo, ties), how long (a tie
@@ -33,7 +34,8 @@ function isAudible(trackId: number): boolean {
   const instruments = Song.playBackInstrument
   const anySolo = instruments.some((instrument) => instrument.solo)
   const own = instruments[trackId]
-  return !own.mute && (!anySolo || own.solo) && own.volume >= 5
+  // (the track a player plays along on is left out: listeningHooks.mutedTrack)
+  return !own.mute && (!anySolo || own.solo) && own.volume >= 5 && trackId !== listeningHooks.mutedTrack
 }
 
 /**

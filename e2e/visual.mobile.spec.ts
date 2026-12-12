@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './test'
 import { waitForEditorShell, waitForSoundFont } from './helpers'
 
 /** Phone layout baselines (`mobile` project, Pixel 7). Refresh: npx playwright test visual --update-snapshots */

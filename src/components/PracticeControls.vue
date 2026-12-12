@@ -76,7 +76,7 @@
         :style="popoverStyle"
         @keydown.esc="trainerOpen = false"
       >
-        <PracticeOptions :count-in="folded" />
+        <PracticeOptions :count-in="folded" @listen="trainerOpen = false" />
       </div>
     </Teleport>
   </div>

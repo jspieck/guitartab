@@ -1,5 +1,8 @@
 <template>
   <div class="practice-options">
+    <button id="openListen" type="button" class="practice-options__listen" @click="openListen">
+      Play along: the app listens and scores you…
+    </button>
     <template v-if="transport">
       <label class="practice-options__row">
         Speed
@@ -88,14 +91,22 @@ import { sectionPracticeState } from '../../stores/sectionPracticeState'
 import { songState } from '../../stores/songState'
 import { clearRange } from '../../services/editor/rangeSelection'
 import { loopBars } from '../../services/sectionLoops'
+import { DIALOGS, openDialog } from '../../services/dialogs/dialogs'
 import { sectionAt } from '../../utils/markerSections'
 
 /**
- * The practice options: count-in, big beat counter, speed trainer (with a start speed per
+ * The practice options: play along (the app listens, Big win 37), count-in, big beat counter, speed trainer (with a start speed per
  * section, Big win 28), the loop by bar numbers and the fretboard/keyboard under the tab.
  * In the toolbar's practice popover; on phones a sheet with speed and metronome as well.
  */
 withDefaults(defineProps<{ transport?: boolean; countIn?: boolean }>(), { transport: false, countIn: true })
+const emit = defineEmits<{ listen: [] }>()
+
+// the toolbar popover closes, so the Play along window is not hidden behind it
+function openListen(): void {
+  emit('listen')
+  void openDialog(DIALOGS.LISTEN)
+}
 
 const BASE_SPEEDS = [0.25, 0.4, 0.5, 0.6, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95, 1, 1.1, 1.25, 1.5]
 const stepOptions = [0.02, 0.05, 0.1]
@@ -143,6 +154,20 @@ const sectionSpeeds = computed(() =>
 </script>
 
 <style scoped>
+.practice-options__listen {
+  width: 100%;
+  margin-bottom: 6px;
+  padding: 6px 10px;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  border: 1px solid var(--color-accent);
+  border-radius: 6px;
+  background: var(--color-accent-soft);
+  color: var(--color-on-accent-soft);
+  cursor: pointer;
+}
+
 .practice-options__row {
   display: flex;
   align-items: center;

@@ -1,4 +1,4 @@
-import { vi } from 'vitest'
+import { afterEach, vi } from 'vitest'
 
 /**
  * Shared Vitest setup for GuitarTabVue.
@@ -57,3 +57,12 @@ vi.mock('vanilla-picker', () => ({
 
 // Legacy app singletons are no longer mocked for every test; files that need that opt in
 // with tests/helpers/legacyMocks.ts.
+
+// Every command, undo and redo runs the song invariants in tests
+// (services/editor/songInvariantCheck.ts). A test whose edits broke the song data fails here.
+afterEach(() => {
+  const failures = (globalThis as { __songInvariantFailures?: string[] }).__songInvariantFailures
+  if (failures == null || failures.length === 0) return
+  const reports = failures.splice(0)
+  throw new Error(`Song invariants broken during this test:\n${reports.join('\n')}`)
+})

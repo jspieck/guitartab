@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './test'
 import { waitForEditorShell } from './helpers'
 
 const AUTOSAVE_DEBOUNCE_MS = 3000

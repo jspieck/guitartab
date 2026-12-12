@@ -29,6 +29,11 @@ export interface AppSettings {
   multiBarRests: boolean
   /** Score view: the chosen tracks stacked per system (`services/editor/scoreLayout.ts`). */
   scoreView: boolean
+  /**
+   * Errors nothing else caught are sent to the backend (Big win 47; only in builds that have one,
+   * `services/backend/errorReports.ts`). Switched off in About.
+   */
+  errorReports: boolean
   /** Runtime only, not persisted. */
   songPlaying: boolean
 }
@@ -53,6 +58,7 @@ const DEFAULTS: AppSettings = {
   tabRhythmOnStems: false,
   multiBarRests: false,
   scoreView: false,
+  errorReports: true,
   songPlaying: false,
 }
 
@@ -71,6 +77,7 @@ const PERSISTED_KEYS: PersistedSettingKey[] = [
   'tabRhythmOnStems',
   'multiBarRests',
   'scoreView',
+  'errorReports',
 ]
 
 /** Comparing note positions (in whole notes) with floating-point sums. */

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './test'
 import { waitForEditorShell, waitForSoundFont } from './helpers'
 import { songFingerprintSource } from './fixtures/songFingerprint'
 

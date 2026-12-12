@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './test'
 import { waitForEditorShell } from './helpers'
 
 // Edits that used to skip the undo history: toolbar toggles that remove data

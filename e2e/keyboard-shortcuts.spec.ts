@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './test'
 import { waitForEditorShell, waitForSoundFont } from './helpers'
 
 /** Bar 1, beat 1 of the riff as `duration:frets` (string 0 first), plus the cursor. */

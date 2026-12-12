@@ -7,6 +7,7 @@ import { audioGraph } from '../audio/audioGraph'
 import { drawMeters } from '../audio/meters'
 import { metronome } from '../audio/metronome'
 import { dropBeatPulsesFrom, queueBeatPulse, resetBeatClock } from '../../stores/beatClockState'
+import { listeningHooks } from '../../stores/listeningMarksState'
 import { samplePlayer } from '../audio/samplePlayer'
 import {
   publishPlaybackPosition,
@@ -269,7 +270,8 @@ class PlaybackScheduler {
     const restartsLoop = didCrossLoopBoundary(currentBar, nextBar, loop)
     if (restartsLoop) {
       playbackController.setJumped()
-      if (practiceState.trainer) {
+      // (while listening, the trainer steps after a pass is scored: listeningSession.ts)
+      if (practiceState.trainer && !listeningHooks.trainer) {
         setPlaybackRate(
           nextTrainerRate(practiceState.playbackRate, practiceState.trainerStep, practiceState.trainerTarget),
         )
@@ -429,6 +431,7 @@ class PlaybackScheduler {
         nextBeat: followingBeat,
         nextTime: start + duration,
       })
+      listeningHooks.beat(blockId, beatId, start, next.sequenceIndex)
     }
     this.nextBeats[trackId][voiceId] =
       followingBeat !== -1

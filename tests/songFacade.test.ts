@@ -5,7 +5,7 @@ import { useTempoState } from '../src/stores/tempoState'
 
 const { tempoState } = useTempoState()
 
-vi.mock('fastdom', () => ({
+vi.mock('../src/utils/frameTasks', () => ({
   default: { mutate: (fn: () => void) => fn(), measure: (fn: () => void) => fn() },
 }))
 

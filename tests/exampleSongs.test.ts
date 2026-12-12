@@ -4,7 +4,7 @@ import { toRaw } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { EXAMPLE_SONGS } from '../src/data/exampleSongs'
 
-vi.mock('fastdom', () => ({
+vi.mock('../src/utils/frameTasks', () => ({
   default: { mutate: (fn: () => void) => fn(), measure: (fn: () => void) => fn() },
 }))
 vi.mock('../src/services/audio/audioGraph', () =>

@@ -5,6 +5,11 @@ interface ImportMetaEnv {
   readonly VITE_ENABLE_CLOUD?: string
   /** Where the cloud API lives when it isn't on the same origin. */
   readonly VITE_API_BASE_URL?: string
+  /**
+   * The backend (server/, Big win 47): `/` on the same origin, or a full URL. Unset: no backend,
+   * no error reports, no feedback form (services/backend/backendUrl.ts).
+   */
+  readonly VITE_BACKEND_URL?: string
 }
 
 /** Title of the newest CHANGELOG.md entry, set at build time by site/vitePlugin.ts (Big win 34). */

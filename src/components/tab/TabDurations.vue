@@ -40,20 +40,11 @@
       </g>
     </g>
     
-    <!-- Rest symbols -->
+    <!-- Rest signs: paths, not music-font text (utils/restGlyphs.ts says why) -->
     <g v-if="rests.length > 0" class="rests">
-      <text
-        v-for="(rest, index) in rests"
-        :key="`rest-${index}`"
-        :x="rest.x"
-        :y="rest.y"
-        font-family="Bravura, Sonata, serif"
-        font-size="24px"
-        text-anchor="middle"
-        class="rest-symbol"
-      >
-        {{ rest.symbol }}
-      </text>
+      <g v-for="(rest, index) in rests" :key="`rest-${index}`" class="rest-symbol" :transform="`translate(${rest.x} ${rest.y})`">
+        <path v-for="(part, partIndex) in rest.paths" :key="partIndex" :d="part.d" :transform="part.dx || part.dy ? `translate(${part.dx} ${part.dy})` : undefined" />
+      </g>
     </g>
     
     <!-- Tuplet brackets -->
@@ -85,11 +76,8 @@ import { computed } from 'vue'
 import type { TabBeat } from '../../types/tab'
 import type { RowLanes } from '../../utils/tabRowLanes'
 import { getMeasureBeatNoteX } from '../../utils/measureBeatLayout'
-import {
-  getRestSymbol,
-  getBeamCount,
-  beatShowsRhythm,
-} from '../../utils/durationUtils'
+import { getBeamCount, beatShowsRhythm } from '../../utils/durationUtils'
+import { BAR_REST_HEIGHT, restShape, type RestShape } from '../../utils/restGlyphs'
 import { getBeamedBeatGroups, getBeamedBeatIndices } from '../../utils/tabBeaming'
 import { stringLine } from '../../utils/tabStrings'
 import { STEMS_UP_BEAM_Y } from '../../utils/tabRowLanes'
@@ -115,9 +103,10 @@ interface Flag {
 }
 
 interface Rest {
+  /** Centre of the sign */
   x: number
   y: number
-  symbol: string
+  paths: RestShape['paths']
 }
 
 interface Tuplet {
@@ -362,20 +351,27 @@ const flags = computed((): Flag[] => {
  */
 const rests = computed((): Rest[] => {
   const result: Rest[] = []
-  const centerY = ((props.numStrings - 1) * props.stringSpacing) / 2
-  
+  const spacing = props.stringSpacing
+  const centerY = ((props.numStrings - 1) * spacing) / 2
+  // As in notation: the whole rest hangs from the line at or above the middle, the half rest
+  // sits on the line at or below it, so the two bars stay apart.
+  const lineAbove = Math.floor(centerY / spacing + 1e-6) * spacing
+  const lineBelow = Math.ceil(centerY / spacing - 1e-6) * spacing
+
   props.measureData.forEach((beat, beatIndex) => {
     if (!beat?.duration) return
-    
+
     // Never show a rest over notes or a slash
     if (beatShowsRhythm(beat)) return
-    
-    // Only show rest for beats with no notes
-    result.push({
-      x: getNoteCenterX(beatIndex),
-      y: centerY + 5,
-      symbol: getRestSymbol(beat.duration)
-    })
+
+    const shape = restShape(beat.duration)
+    const y =
+      shape.kind === 'whole'
+        ? lineAbove + BAR_REST_HEIGHT / 2
+        : shape.kind === 'half'
+          ? lineBelow - BAR_REST_HEIGHT / 2
+          : centerY
+    result.push({ x: getNoteCenterX(beatIndex), y, paths: shape.paths })
   })
   
   return result

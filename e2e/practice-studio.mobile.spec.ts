@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './test'
 import { waitForEditorShell } from './helpers'
 
 /** Big win 28 on phones (the `mobile` project): practice options, tuner and print in the ⋯ menu. */

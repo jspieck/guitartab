@@ -557,4 +557,72 @@ describe('playback characterization', () => {
     Song.currentTrackId = 0
     await expect(snapshot()).toMatchFileSnapshot(file('mid-bar'))
   })
+
+  // Big win 39: every jam style and time signature plays all its tracks, the drums as drums,
+  // and the loop over the progression comes round (bar 1 plays again).
+  it('jam styles play every track and loop round', async () => {
+    const { generateJam } = await import('../src/services/jam/jamGenerator')
+    const { JAM_STYLES, styleMeters } = await import('../src/services/jam/jamStyles')
+    const { parseProgression, twelveBarBlues } = await import('../src/services/jam/chordProgression')
+    const results: string[] = []
+    for (const style of JAM_STYLES) {
+      for (const meter of styleMeters(style)) {
+        env.log = []
+        const text = style.twelveBar ? twelveBarBlues(9) : 'Am F'
+        const { song, progressionBars } = generateJam({
+          bars: parseProgression(text).bars,
+          meter,
+          tempo: 200,
+          style: style.id,
+          parts: { guitar: true, keys: true, bass: true, drums: true },
+        })
+        Song.tracks = song.tracks
+        Song.measureMeta = song.measureMeta
+        Song.numMeasures = song.measureMeta.length
+        Song.measures = song.measures
+        Song.chordsMap = song.chords
+        Song.playBackInstrument = song.tracks.map((track) => ({
+          ...Song.playBackInstrument[0],
+          instrument: track.channel.index === 9 ? 'drums' : 'guitar',
+          volume: 100,
+          mute: false,
+          solo: false,
+        }))
+        Song.setTempo(song.bpm)
+        tabLayout.blockToRow = song.tracks.map(() =>
+          [0, 1].map(() => song.measureMeta.map((_, block) => ({ rowId: Math.floor(block / 2) }))),
+        ) as never
+        range.startRange(0, 0, 0, 0)
+        range.extendRange(0, progressionBars - 1, 0, Song.measures[0][progressionBars - 1][0].length - 1)
+        range.applyRangeAsLoop()
+        playback.start()
+        // At 200 quarters a minute two bars of 4/4 last 2.4 s, twelve of 12/8 21.6 s.
+        run(style.twelveBar ? 24000 : 4000)
+        playback.stop()
+        vi.advanceTimersByTime(50)
+        range.clearRange()
+        const notes = env.log.filter((line) => line.includes(' note t'))
+        const perTrack = song.tracks.map(
+          (_, t) => notes.filter((line) => line.includes(` note t${t}v0 `)).length,
+        )
+        const drumsOk = notes
+          .filter((line) => line.includes(' note t3v0 '))
+          .every((line) => line.includes(' drums '))
+        // Bars as playback published them: the last bar of the progression, then bar 1 again.
+        const blocks = env.log.flatMap((line) => /position (\d+):/.exec(line)?.[1] ?? []).map(Number)
+        const lastAt = blocks.indexOf(progressionBars - 1)
+        const looped = lastAt >= 0 && blocks.indexOf(0, lastAt) > lastAt ? 1 : 0
+        results.push(`${style.id} ${meter}: ${perTrack.join('/')} drums=${drumsOk} bar1=${looped}`)
+      }
+    }
+    for (const line of results) {
+      const [, counts, drums, bar1] = /: (\S+) drums=(\w+) bar1=(\d+)/.exec(line)!
+      expect(
+        counts.split('/').every((count) => Number(count) > 0),
+        line,
+      ).toBe(true)
+      expect(drums, line).toBe('true')
+      expect(bar1, `${line}: the loop brings bar 1 back`).toBe('1')
+    }
+  })
 })

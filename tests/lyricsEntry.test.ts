@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 /** Lyric entry at the cursor: start on a note, store and advance, flow a line, undo, the L key. */
 
-vi.mock('fastdom', () => ({
+vi.mock('../src/utils/frameTasks', () => ({
   default: { mutate: (fn: () => void) => fn(), measure: (fn: () => void) => fn() },
 }))
 vi.mock('../src/services/audio/audioGraph', () =>

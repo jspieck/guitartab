@@ -66,8 +66,9 @@ function migrateNoteEffects(beat: LegacyBeat): void {
   }
 }
 
-/** The Guitar Pro 3–5 import stored `tuplet: 0` on plain beats; "no tuplet" is `null`
- * everywhere else (beaming, beat grouping and duration editing took 0 for a tuplet). */
+/** The Guitar Pro 3–5 import stored `tuplet: 0` on plain beats, and removing a tuplet set -1
+ * until 2026-12; "no tuplet" is `null` everywhere else (beaming, beat grouping and duration
+ * editing took 0 for a tuplet, `Duration` gave -1 a negative length). */
 function migrateBeatTuplet(beat: LegacyBeat): void {
   if (beat.tuplet != null && !(beat.tuplet > 1)) beat.tuplet = null
 }

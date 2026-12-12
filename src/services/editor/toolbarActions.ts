@@ -1,4 +1,4 @@
-import type { IconName } from '../../assets/icons/icons'
+﻿import type { IconName } from '../../assets/icons/icons'
 import { displayKeys, SHORTCUTS, type ShortcutId } from '../../utils/keyboardShortcuts'
 import type { NoteLengthCode } from '../../types/tab'
 import Settings from '../../stores/settingsState'
@@ -85,7 +85,7 @@ export const TOOLBAR_GROUPS: readonly ToolbarGroup[] = [
   { id: 'view', label: 'View' },
   { id: 'app', label: 'Help' },
   { id: 'clipboard', label: 'Clipboard' },
-  // Only in the note menu (Beat ▸) and on the keyboard.
+  // Only in the note menu (Beat â–¸) and on the keyboard.
   { id: 'beat', label: 'Beat' },
   { id: 'length', label: 'Note length', tab: 'note' },
   { id: 'dots', label: 'Dots', tab: 'note' },
@@ -113,9 +113,9 @@ export interface ToolbarAction {
   musicFont?: boolean
   /** Its keyboard shortcut, from `SHORTCUTS`; the tooltip shows it. */
   shortcut?: ShortcutId
-  /** Opens a dialog (the label gets "…" in menus). */
+  /** Opens a dialog (the label gets "â€¦" in menus). */
   opensDialog?: boolean
-  /** State that isn't song state (theme, undo availability…); song state comes from useToolbarState. */
+  /** State that isn't song state (theme, undo availabilityâ€¦); song state comes from useToolbarState. */
   pressed?: () => boolean
   disabled?: () => boolean
   /** An icon that follows state (Play/Pause, the theme). */
@@ -192,6 +192,15 @@ export const TOOLBAR_ACTIONS: readonly ToolbarAction[] = [
     icon: 'songs',
     opensDialog: true,
     run: () => openDialog(DIALOGS.EXAMPLE_SONGS),
+  },
+  // Backing tracks from a chord progression (`JamModal.vue`, lazy `jam` chunk).
+  {
+    id: 'jam',
+    label: 'Jam: backing tracks',
+    group: 'file',
+    icon: 'chords',
+    opensDialog: true,
+    run: () => openDialog(DIALOGS.JAM),
   },
   {
     id: 'cloudSongs',
@@ -442,7 +451,7 @@ export const TOOLBAR_ACTIONS: readonly ToolbarAction[] = [
     run: deleteSelectedNotes,
   },
 
-  // Note menu, Beat ▸
+  // Note menu, Beat â–¸
   {
     id: 'selectBar',
     label: 'Select bar (again: track)',

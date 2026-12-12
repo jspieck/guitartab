@@ -22,6 +22,16 @@
       :num-strings="numStrings"
     />
     
+    <!-- Listening: how each beat was played (Big win 37), only while listening marks are shown -->
+    <PerformanceMarks
+      v-if="listeningMarks.shown"
+      :bar="`${trackId}:${voiceId}:${blockId}`"
+      :beats="measureData"
+      :note-x="noteX"
+      :string-spacing="stringSpacing"
+      :num-strings="numStrings"
+    />
+
     <!-- Notes -->
     <g class="notes">
       <TabNote
@@ -91,8 +101,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, defineAsyncComponent } from 'vue'
 import TabNote from './TabNote.vue'
+import { listeningMarks } from '../../stores/listeningMarksState'
 import { drumSymbol } from '../../utils/drumMap'
 import TabEffects from './TabEffects.vue'
 import ChordDiagram from './ChordDiagram.vue'
@@ -111,6 +122,9 @@ import Song from '../../stores/song'
 import { tabStemsGoUp } from '../../utils/otherVoiceNotes'
 import Settings from '../../stores/settingsState'
 import { stringLine } from '../../utils/tabStrings'
+
+// loaded with the first listening session (it reads the marks)
+const PerformanceMarks = defineAsyncComponent(() => import('../practice/PerformanceMarks.vue'))
 
 interface RenderedChordDiagramData {
   name: string
@@ -169,6 +183,10 @@ function getBeatXOffset(beatIndex: number): number {
     props.measureData,
   )
 }
+
+/** x of a beat's notes in the bar (for the listening marks) */
+const noteX = (beatIndex: number): number =>
+  getBeatXOffset(beatIndex) + beatNoteOffset(props.measureData[beatIndex], getBeatWidth(beatIndex))
 
 function getBeatWidth(beatIndex: number): number {
   return getMeasureBeatWidth(

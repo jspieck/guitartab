@@ -42,11 +42,27 @@ export function copyRange(): void {
   const beats: Beat[] = []
   for (let blockId = start.blockId; blockId <= end.blockId; blockId += 1) {
     const bar = Song.measures[trackId][blockId][voiceId]
-    const first = blockId === start.blockId ? start.beatId : 0
-    const last = blockId === end.blockId ? end.beatId : bar.length - 1
+    // Whole tuplet groups only: one note of a triplet pasted alone is an incomplete tuplet.
+    const first = tupletGroupStart(bar, blockId === start.blockId ? start.beatId : 0)
+    const last = tupletGroupEnd(bar, blockId === end.blockId ? end.beatId : bar.length - 1)
     for (let beatId = first; beatId <= last; beatId += 1) beats.push(cloneData(bar[beatId]))
   }
   copiedBeats = beats
+}
+
+const sameTuplet = (a: Beat | undefined, b: Beat | undefined) =>
+  a?.tuplet != null && a.tuplet > 1 && a.tuplet === b?.tuplet && a.tupletId === b.tupletId
+
+function tupletGroupStart(bar: readonly Beat[], beatId: number): number {
+  let first = beatId
+  while (first > 0 && sameTuplet(bar[first], bar[first - 1])) first -= 1
+  return first
+}
+
+function tupletGroupEnd(bar: readonly Beat[], beatId: number): number {
+  let last = beatId
+  while (last < bar.length - 1 && sameTuplet(bar[last], bar[last + 1])) last += 1
+  return last
 }
 
 const ticksOf = (beat: Beat) => Duration.getDurationOfNote(beat, false)
@@ -176,8 +192,9 @@ export function pasteRange(): void {
   recordBarEdit('Paste', { trackId, blockIds }, () => {
     for (const blockId of blockIds) {
       const bar = Song.measures[trackId][blockId][voiceId]
-      const first = blockId === start.blockId ? start.beatId : 0
-      const lastBeat = blockId === last.blockId ? last.beatId : bar.length - 1
+      // Replace whole tuplet groups: the part of a triplet left standing would be incomplete.
+      const first = tupletGroupStart(bar, blockId === start.blockId ? start.beatId : 0)
+      const lastBeat = tupletGroupEnd(bar, blockId === last.blockId ? last.beatId : bar.length - 1)
       let space = 0
       for (let beatId = first; beatId <= lastBeat; beatId += 1) space += ticksOf(bar[beatId])
       bar.splice(first, lastBeat - first + 1)

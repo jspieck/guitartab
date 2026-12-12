@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { beatNotes, nextBeat, upcomingBeats, type DockSong } from '../src/services/practiceDock'
 import type { Beat, Interval, MeasureMetaInfo } from '../src/types/song'
 
-vi.mock('fastdom', () => ({
+vi.mock('../src/utils/frameTasks', () => ({
   default: { mutate: (fn: () => void) => fn(), measure: (fn: () => void) => fn() },
 }))
 vi.mock('../src/services/audio/audioGraph', () =>

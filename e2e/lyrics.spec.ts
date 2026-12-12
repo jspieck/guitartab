@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './test'
 import { waitForEditorShell } from './helpers'
 
 /** Bars 1–2 of the riff's first voice as `syllable` per note beat (`_` none, `.` rest), verses joined by `/`. */

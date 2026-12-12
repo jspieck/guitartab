@@ -93,7 +93,15 @@ export function applyBeatsToMeasures(
 function findMatchingOriginal(originals: Beat[], startFrom: number, beat: DurationBeat): number | null {
   for (let i = startFrom; i < originals.length; i++) {
     const m = originals[i]
-    if (m.duration === beat.duration && m.dotted === beat.dotted && m.doubleDotted === beat.doubleDotted) {
+    // The tuplet too: a new plain rest matched to a triplet rest of the same code split the
+    // triplet after it (found by tests/editSequences.property.test.ts).
+    if (
+      m.duration === beat.duration &&
+      m.dotted === beat.dotted &&
+      m.doubleDotted === beat.doubleDotted &&
+      (m.tuplet ?? null) === (beat.tuplet ?? null) &&
+      (m.tuplet == null || m.tupletId === beat.tupletId)
+    ) {
       return i
     }
   }

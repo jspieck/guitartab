@@ -5,6 +5,16 @@ after an update (File → What's new). Write for players, not developers: one li
 `##` headings, `-` points; `**bold**` and `` `code` `` work inside a line. The heading is what
 "seen" remembers, so give every release a new one.
 
+## December 2026: the app listens
+
+- **Play along and get scored:** play with your guitar into the microphone, or with a MIDI guitar or keyboard, and every note on the tab turns green (on time), amber (early or late, with how many milliseconds) or red (wrong or missed), with a score for each pass and section. In the practice options, or the ⋯ menu on phones. Works for piano and keys parts too.
+- **Wait for me:** the tab waits on each beat until you play its notes, the classic way to learn a new riff.
+- **A speed trainer that listens:** it speeds up only after a pass that reached your target, and slows down after two that didn't.
+
+## December 2026: a band to jam with
+
+- **Jam:** pick a key and click its chords, or type a progression (`Am F C G`, or bars like `| C G | Am | F |`) with chord suggestions as you type; pick a style (rock, pop ballad, shuffle, funk, bossa nova, metal or a 12-bar blues) and a tempo, and drums, bass, guitar and keys play it round and round. They are normal tracks: change any note, mute one and play it yourself, or add the band to the song you are writing. Under File → Example songs → Jam, or the ⋯ menu on phones.
+
 ## November 2026: SereneTab is online
 
 SereneTab is now a public website. Everything still runs in your browser: no account, no

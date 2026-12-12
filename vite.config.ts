@@ -49,6 +49,15 @@ const MODULE_CHUNKS: Record<string, string[]> = {
   'amp-sim': ['/src/services/audio/ampSimulator.ts'],
   // The tuner's microphone input and pitch detection, used only by its dialog.
   tuner: ['/src/services/audio/tuner.ts', '/src/utils/pitchDetection.ts'],
+  // Listening (Big win 37): microphone and MIDI input, note detection, scoring, its settings.
+  // Loaded by the Play along dialog; the tab's marks and the scheduler hooks stay at startup
+  // (stores/listeningMarksState.ts).
+  listening: [
+    '/src/services/listening/',
+    '/src/stores/listeningState.ts',
+    '/src/utils/performanceScore.ts',
+    '/src/utils/noteDetection.ts',
+  ],
   // Print pages and their pagination (with the PDF export).
   print: ['/src/services/printView.ts', '/src/utils/printPagination.ts'],
   // The MIDI file reader: loaded by importSongFile when a .mid file is opened (Big win 23).
@@ -86,6 +95,12 @@ const MODULE_CHUNKS: Record<string, string[]> = {
     '/src/services/audio/soundFont/sf3.ts',
     '/src/services/audio/soundFont/banks.ts',
   ],
+  // Backing tracks from a chord progression (Big win 39): parser, styles, generator, commands.
+  // Loaded by the Jam dialog.
+  jam: ['/src/services/jam/'],
+  // The building blocks of songs written in code: the demo, the example shuffle and the jam
+  // generator share them, so the demo on a first visit doesn't load the jam chunk.
+  'song-builder': ['/src/data/songBuilder.ts'],
   // The example song list and its loader (Big win 23).
   'example-songs': ['/src/data/exampleSongs.ts', '/src/services/exampleSongs.ts'],
   // What the dialogs read and write; services/dialogs/dialogs.ts loads it with the first
@@ -94,6 +109,7 @@ const MODULE_CHUNKS: Record<string, string[]> = {
     '/src/services/dialogs/dialogHandlers.ts',
     '/src/services/dialogs/baseModalHandler.ts',
     '/src/services/dialogs/addChordModalHandler.ts',
+    '/src/services/dialogs/jamModalHandler.ts',
     '/src/services/dialogs/addTrackModalHandler.ts',
     '/src/services/dialogs/bendModalHandler.ts',
     '/src/services/dialogs/deleteTrackModalHandler.ts',
@@ -169,10 +185,6 @@ function manualChunks(id: string): string | undefined {
     // The colour picker: loaded by the track settings dialog, not at startup.
     if (normalizedId.includes('/vanilla-picker/')) {
       return 'color-picker'
-    }
-    if (normalizedId.includes('/fastdom/')) {
-      // Tiny, and used by the stores at startup.
-      return 'editor-core'
     }
     if (normalizedId.includes('/lz-string/')) {
       return 'serialization'
@@ -258,6 +270,11 @@ export default defineConfig({
       },
     },
   },
+  // The backend (server/, Big win 47) during development: `npm run dev -w server` on :3000 and
+  // `npm run dev:backend` (mode "backend": .env.backend sets VITE_BACKEND_URL=/).
+  server: {
+    proxy: { '/api': process.env.GT_API_TARGET ?? 'http://127.0.0.1:3000' },
+  },
   preview: {
     headers: { 'Content-Security-Policy': htaccessContentSecurityPolicy() },
   },
@@ -274,7 +291,8 @@ export default defineConfig({
     globals: true,
     environment: 'node',
     setupFiles: ['./tests/setup.ts'],
-    exclude: ['**/node_modules/**', '**/dist/**', 'e2e/**'],
+    // server/ has its own config (server/vitest.config.ts, npm run test:server).
+    exclude: ['**/node_modules/**', '**/dist/**', 'e2e/**', 'server/**'],
     coverage: {
       provider: 'v8',
       include: ['src/**/*.{ts,vue}'],

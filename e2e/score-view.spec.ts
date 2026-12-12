@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './test'
 import { toggleClassicalNotation, toggleTabView, waitForEditorShell } from './helpers'
 
 // Audit Big win 25: the score view (several tracks per system) and editing both voices.

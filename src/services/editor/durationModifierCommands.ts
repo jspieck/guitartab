@@ -2,7 +2,7 @@ import { isNotePlaceable, setTuplet, changeBeatDuration } from './durationEditin
 import { deleteNote } from './noteCommands'
 import { redrawTrack } from './layoutInvalidation'
 import { selectionState } from '../../stores/selectionState'
-import fastdom from 'fastdom'
+import fastdom from '../../utils/frameTasks'
 import Duration from '../../utils/duration'
 import Song from '../../stores/song'
 import { recordBarEdit } from './editCommands'
@@ -83,10 +83,10 @@ export function finalizeSpecialDurationChange(
   string: number,
   previousDuration: number,
   previousDots?: Dots,
-): void {
+): boolean {
   const newDuration = Duration.getDurationOfNote(beat, true)
   if (previousDuration !== newDuration) {
-    const { rescale: rescaleNecessary } = changeBeatDuration(
+    const { applied, rescale: rescaleNecessary } = changeBeatDuration(
       trackId,
       blockId,
       voiceId,
@@ -97,6 +97,8 @@ export function finalizeSpecialDurationChange(
       beat.duration,
       previousDots,
     )
+    // Refused (no rests right after the beat): the caller rolls the dot back.
+    if (!applied) return false
     requestDurationRender(trackId, blockId, voiceId)
     classicalNotation.updateVexFlowBlock(trackId, voiceId, blockId)
 
@@ -104,6 +106,7 @@ export function finalizeSpecialDurationChange(
       redrawTrack(trackId, voiceId)
     }
   }
+  return true
 }
 
 export function setNotesTied(
@@ -229,7 +232,8 @@ export function processSpecialSelect(
       if (!toggleBeatDotModifier(beat, trackId, blockId, voiceId, beatId, string, previousDuration, id)) {
         return false
       }
-      finalizeSpecialDurationChange(
+      // false rolls back the dot when the bar has no room for it (it used to stay, overfilling the bar).
+      return finalizeSpecialDurationChange(
         beat,
         trackId,
         blockId,
@@ -239,7 +243,6 @@ export function processSpecialSelect(
         previousDuration,
         previousDots,
       )
-      return true
     })
   })
 }

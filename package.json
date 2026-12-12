@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "vite",
     "dev:local": "vite --host 127.0.0.1 --port 4173",
+    "dev:backend": "vite --host 127.0.0.1 --port 4179 --mode backend",
     "dev:e2e": "vite --host 127.0.0.1 --port 4175",
     "typecheck": "vue-tsc --noEmit",
     "build": "npm run typecheck && vite build",
@@ -19,17 +20,22 @@
     "test:e2e:install": "playwright install chromium",
     "check:bundle": "node scripts/check-bundle-budget.mjs",
     "build:check": "npm run build && npm run check:bundle",
-    "lint": "eslint .",
+    "verify": "npm run typecheck && npm run typecheck:server && npm run lint && vitest run && npm run test:server && vite build && npm run check:bundle && npm run build:server && npm run smoke:server",
+    "test:smoke": "playwright test -c playwright.smoke.config.ts",
+    "lint": "eslint . --max-warnings 28",
     "lint:fix": "npm run lint -- --fix",
     "format": "prettier --write \"**/*.{ts,mjs}\"",
     "format:check": "prettier --check \"**/*.{ts,mjs}\"",
     "prepare": "husky",
-    "icons": "node scripts/build-icons.mjs"
+    "icons": "node scripts/build-icons.mjs",
+    "typecheck:server": "tsc -p server/tsconfig.json --noEmit",
+    "test:server": "vitest run --config server/vitest.config.ts",
+    "build:server": "node server/scripts/build.mjs",
+    "smoke:server": "node server/scripts/smoke.mjs"
   },
   "dependencies": {
     "@types/vexflow": "^1.2.42",
     "@wasm-audio-decoders/ogg-vorbis": "^0.1.20",
-    "fastdom": "^1.0.11",
     "fflate": "^0.8.2",
     "lz-string": "^1.5.0",
     "mitt": "^3.0.0",
@@ -71,5 +77,13 @@
       "prettier --write --ignore-unknown"
     ],
     "*.vue": "eslint --fix --no-warn-ignored"
+  },
+  "workspaces": [
+    "server"
+  ],
+  "overrides": {
+    "sequelize": {
+      "uuid": "^11.1.1"
+    }
   }
 }

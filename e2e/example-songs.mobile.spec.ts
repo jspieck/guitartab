@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './test'
 import { waitForEditorShell } from './helpers'
 
 test('phone: the ⋯ menu opens the example songs as a sheet and loads one', async ({ page }) => {

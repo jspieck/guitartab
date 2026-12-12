@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './test'
 import { waitForEditorShell } from './helpers'
 
 test('GP5 export reads back identically, including tempo, strokes, text and chords', async ({ page }) => {

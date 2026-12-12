@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './test'
 import { waitForEditorShell, waitForSoundFont } from './helpers'
 
 /** Runs in the `mobile` project (Pixel 7: 412 px wide, touch). */
@@ -104,6 +104,25 @@ test.describe('phone layout', () => {
 
     await pad.getByRole('button', { name: 'Done' }).tap()
     await expect(pad).toHaveCount(0)
+  })
+
+  test('recent frets sit in one row above the grid, newest first', async ({ page }) => {
+    await openPhoneLayout(page)
+    await page.locator('#compactEditToggle').tap()
+    const pad = page.locator('#touchNotePad')
+    const recent = pad.locator('#touchRecentFrets')
+    await expect(recent).toHaveCount(0)
+    for (let index = 0; index < 5; index += 1) await pad.getByRole('button', { name: 'Higher string' }).tap()
+
+    await pad.locator('[data-fret="5"]').tap()
+    await pad.getByRole('button', { name: 'Show frets 12–24' }).tap()
+    await pad.locator('[data-fret="14"]').tap()
+    await expect(recent.locator('[data-recent-fret]')).toHaveText(['14', '5'])
+
+    // A recent fret places like a grid fret, from whatever page the grid shows.
+    await recent.locator('[data-recent-fret="5"]').tap()
+    await expect.poll(() => firstBeatFrets(page)).toEqual([0, '-', '-', '-', '-', 5])
+    await expect(recent.locator('[data-recent-fret]')).toHaveText(['5', '14'])
   })
 
   test('enters notes on the fretboard and remembers the choice', async ({ page }) => {

@@ -26,6 +26,20 @@ describe('layering', () => {
     expect(offenders).toEqual([])
   })
 
+  it('the server imports only src/types and src/utils from the app', () => {
+    const appImport = /from\s+['"](?:\.\.\/)+src\/([^/'"]+)/
+    const offenders = sourceFiles('server/src').flatMap((file) =>
+      readFileSync(file, 'utf8')
+        .split(/\r?\n/)
+        .filter((line) => {
+          const folder = appImport.exec(line)?.[1]
+          return folder !== undefined && folder !== 'types' && folder !== 'utils'
+        })
+        .map((line) => `${relative('.', file)}: ${line.trim()}`),
+    )
+    expect(offenders).toEqual([])
+  })
+
   it('has no legacy core left in src/assets/js', () => {
     expect(existsSync('src/assets/js')).toBe(false)
   })

@@ -31,8 +31,11 @@ jobs:
         run: npm run test:coverage
       - name: Typecheck
         run: npm run typecheck
+      # --max-warnings: the warning count may only go down (lower it in package.json when it does).
       - name: Lint
         run: npm run lint
+      - name: Security audit (runtime dependencies)
+        run: npm audit --omit=dev --audit-level=high
       # `npm run build:check` without its second typecheck.
       - name: Build and bundle budgets
         run: npx vite build && npm run check:bundle
@@ -41,6 +44,97 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Startup budget
         run: npx playwright test -c playwright.startup.config.ts
+
+  # The backend (server/, Big win 47): typecheck, API tests on SQLite, the esbuild bundle, and
+  # the bundle started once (migrations, /api/health, one report). Lint runs in `checks`.
+  server:
+    name: Server (SQLite)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Typecheck
+        run: npm run typecheck:server
+      - name: API tests
+        run: npm run test:server
+      - name: Bundle
+        run: npm run build:server
+      # Passenger on the host runs Node 20; the bundle targets it.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Start the bundle on Node 20
+        run: npm run smoke:server
+
+  # The same API tests against MySQL, the database the host runs (SQLite differs in types,
+  # grouping and dates).
+  server-mysql:
+    name: Server (MySQL)
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: serenetab_test
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="mysqladmin ping -proot" --health-interval=5s --health-timeout=5s --health-retries=20
+    env:
+      TEST_DB_DIALECT: mysql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_NAME: serenetab_test
+      DB_USER: root
+      DB_PASSWORD: root
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: API tests on MySQL
+        run: npm run test:server
+
+  # The production build as it ships, in three engines (audit Big win 35): a failure only the
+  # bundled app has (a chunk cycle, a lazy chunk that doesn't load, the CSP) shows up here.
+  smoke:
+    name: Smoke on the production build
+    runs-on: ubuntu-latest
+    env:
+      # The generated test SoundFont is an SF2 loaded whole (see the e2e job).
+      SOUNDFONT_MANIFEST: 'off'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Generate test SoundFont
+        run: node scripts/make-test-soundfont.mjs
+      - name: Build
+        run: npx vite build
+      # Firefox and WebKit join once the smoke set has passed in them locally (HANDOVER 3.59):
+      # install them here and drop --project.
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Smoke tests
+        run: npm run test:smoke -- --project=chromium
+      - name: Upload smoke report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-smoke
+          path: |
+            playwright-report-smoke/
+            test-results/
+          retention-days: 14
 
   e2e:
     name: Playwright (desktop + phone)

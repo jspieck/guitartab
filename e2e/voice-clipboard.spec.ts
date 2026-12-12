@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './test'
 import { waitForEditorShell } from './helpers'
 
 // Audit Big win 25: copy and paste work per voice. A beat copied in voice 1 pastes into voice 2

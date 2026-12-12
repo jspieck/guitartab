@@ -199,8 +199,8 @@
 
 <script setup lang="ts">
 import { instrumentIconSrc } from '../data/instrumentData';
-import { computed, ref, onMounted, onUpdated, onBeforeUnmount, watch, nextTick } from 'vue';
-import fastdom from 'fastdom';
+import { computed, defineAsyncComponent, ref, onMounted, onUpdated, onBeforeUnmount, watch, nextTick } from 'vue';
+import fastdom from '../utils/frameTasks';
 import Settings, { DEFAULT_SEQUENCER_HEIGHT } from '../stores/settingsState';
 import { audioGraph } from '../services/audio/audioGraph';
 import { applyRangeAsLoop, clearRange, startRange, extendRange } from '../services/editor/rangeSelection';
@@ -214,7 +214,6 @@ import { masterEqualizer } from '../services/audio/masterEqualizer';
 import { masterCompressor } from '../services/audio/masterCompressor';
 import editorCore from '../services/editor/editorCore';
 import RotaryKnob from './audio/RotaryKnob.vue';
-import TrackAmpPanel from './audio/TrackAmpPanel.vue';
 import { trackAmp } from '../services/audio/ampModel';
 import { trackCompressorActive, trackEqActive } from '../services/audio/trackInserts';
 import SequenceMarker from './SequenceMarker.vue';
@@ -231,6 +230,9 @@ import { playbackLoopState } from '../stores/playbackLoopState';
 import { sectionAt } from '../utils/markerSections';
 import { isPresetLoading, soundFontState } from '../stores/soundFontState';
 import { trackPresetKey } from '../services/audio/samplePlayer';
+
+// On demand: opened from the Amp column; it kept 6 KB in the startup set.
+const TrackAmpPanel = defineAsyncComponent(() => import('./audio/TrackAmpPanel.vue'));
 
 /** A track whose SoundFont preset is still loading (streamed; reads the reactive state). */
 function soundLoading(trackId: number): boolean {

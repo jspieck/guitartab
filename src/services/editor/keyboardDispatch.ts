@@ -1,4 +1,4 @@
-import fastdom from 'fastdom'
+import fastdom from '../../utils/frameTasks'
 import { anyDialogOpen } from '../../stores/dialogState'
 import { toggleShortcutsHelp } from '../../stores/shortcutsHelpState'
 import {

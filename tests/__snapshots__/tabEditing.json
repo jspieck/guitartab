@@ -129,7 +129,7 @@
   "messages": [],
   "bars": [
    [
-    "q/-1#-1",
+    "q",
     "s/5#1 1:4",
     "sr/5#1",
     "sr/5#1",
@@ -274,7 +274,7 @@
   "name": "tuplet bookkeeping",
   "tuplets": [
    {
-    "originalDuration": "q"
+    "originalDuration": ""
    },
    {
     "originalDuration": "q"

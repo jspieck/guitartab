@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './test'
 import { waitForEditorShell } from './helpers'
 import { buildBcfs, buildGpArchive, readShowcaseGpif } from './fixtures/gpFiles'
 import { songFingerprintSource } from './fixtures/songFingerprint'

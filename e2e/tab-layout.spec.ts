@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './test'
 import { growSong, toggleClassicalNotation, waitForEditorShell } from './helpers'
 
 test.describe('tab layout', () => {

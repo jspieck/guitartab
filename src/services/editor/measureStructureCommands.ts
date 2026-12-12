@@ -1,4 +1,4 @@
-import fastdom from 'fastdom'
+import fastdom from '../../utils/frameTasks'
 import { selectionState } from '../../stores/selectionState'
 import Song, { type Beat, type MeasureMetaInfo } from '../../stores/song'
 import { cloneData, executeCommand, undoHistory } from './editCommands'

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './test'
 import { toggleClassicalNotation, toggleTabView, waitForEditorShell } from './helpers'
 
 /** Big win 24 in the app: clef changes, slash beats, rhythm on stems, multi-bar rests, note conventions. */

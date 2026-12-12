@@ -1,7 +1,12 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { planRetiredAssets } from '../scripts/deploy/keep-old-assets.mjs'
-import { REQUIRED_HEADERS, assetProblems, headerProblems } from '../scripts/deploy/live-smoke.mjs'
+import {
+  REQUIRED_HEADERS,
+  assetProblems,
+  headerProblems,
+  healthProblems,
+} from '../scripts/deploy/live-smoke.mjs'
 import { htaccessContentSecurityPolicy } from '../vite.config'
 
 const DAY = 24 * 60 * 60 * 1000
@@ -39,6 +44,25 @@ describe('keeping the files of earlier deploys (Big win 33)', () => {
     expect(plan.keep).toEqual(['b.js'])
     expect(plan.dropped).toEqual(['a.js'])
     expect(plan.record).toEqual({ 'b.js': new Date(now.getTime() - 29 * DAY).toISOString() })
+  })
+})
+
+describe('the live smoke test checks the backend (Big win 47)', () => {
+  const ok = { status: 'ok', db: 'ok', version: '0.0.0+abc1234' }
+
+  it('accepts a static site without a backend unless one is required', () => {
+    expect(healthProblems(404, null, { required: false })).toEqual({ problems: [], present: false })
+    expect(healthProblems(404, null, { required: true }).problems).toHaveLength(1)
+  })
+
+  it('fails on a database error and on an old server version', () => {
+    expect(healthProblems(200, ok, { required: true, expectedVersion: '0.0.0+abc1234' }).problems).toEqual([])
+    expect(
+      healthProblems(503, { ...ok, status: 'error', db: 'error' }, { required: false }).problems[0],
+    ).toMatch(/503/)
+    expect(healthProblems(200, ok, { required: true, expectedVersion: '0.0.0+def5678' }).problems[0]).toMatch(
+      /not restarted/,
+    )
   })
 })
 

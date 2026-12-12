@@ -1,9 +1,13 @@
-import { defineConfig, devices } from '@playwright/test'
+import { existsSync } from 'node:fs'
+import { defineConfig, devices, webkit } from '@playwright/test'
 
 const E2E_PORT = 4175
 const E2E_HOST = '127.0.0.1'
 const E2E_BASE_URL = `http://${E2E_HOST}:${E2E_PORT}`
 const CI = !!process.env.CI
+// iPhone Safari (audit Big win 31) runs the phone specs where WebKit is installed
+// (`npx playwright install webkit`); without it the project is left out instead of failing.
+const HAS_WEBKIT = existsSync(webkit.executablePath())
 
 export default defineConfig({
   testDir: './e2e',
@@ -41,5 +45,8 @@ export default defineConfig({
       use: { ...devices['Pixel 7'] },
       testMatch: /\.mobile\.spec\.ts$/,
     },
+    ...(HAS_WEBKIT
+      ? [{ name: 'mobile-safari', use: { ...devices['iPhone 14'] }, testMatch: /\.mobile\.spec\.ts$/ }]
+      : []),
   ],
 })

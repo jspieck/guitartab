@@ -4,7 +4,7 @@ import { markerSections } from '../src/utils/markerSections'
 import { hasSongContent, practicePartOf, withPracticePart } from '../src/utils/gtSerialization'
 import type { MeasureMetaInfo } from '../src/types/song'
 
-vi.mock('fastdom', () => ({
+vi.mock('../src/utils/frameTasks', () => ({
   default: { mutate: (fn: () => void) => fn(), measure: (fn: () => void) => fn() },
 }))
 vi.mock('../src/services/audio/audioGraph', () =>

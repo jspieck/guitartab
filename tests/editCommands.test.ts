@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { toRaw } from 'vue'
 import Song from '../src/stores/song'
+import { takeSongInvariantFailures } from '../src/services/editor/songInvariantCheck'
 import { typedEventBus } from '../src/utils/typedEventBus'
 import {
   editTransaction,
@@ -187,6 +188,8 @@ describe('edit commands', () => {
       expect([beat(1, 0, 0).text, beat(1, 0, 1).text]).toEqual([undefined, undefined])
       redo()
       expect([beat(1, 0, 0).text, beat(1, 0, 1).text]).toEqual(['t0', 't2'])
+      // The bare numerator change leaves bar 1 overfull (the real command refits it); expected here.
+      expect(takeSongInvariantFailures().join(' ')).toContain('overfull')
     })
 
     it('drops the command when its own track is deleted', () => {

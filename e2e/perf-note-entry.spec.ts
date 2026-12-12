@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs'
-import { expect, test } from '@playwright/test'
-import { toggleClassicalNotation, waitForEditorShell } from './helpers'
+import { expect, test } from './test'
+import { disableInvariantChecks, toggleClassicalNotation, waitForEditorShell } from './helpers'
 
 /**
  * Keystroke-to-paint latency benchmark for note entry on a long song.
@@ -18,6 +18,7 @@ test.describe('perf: note entry latency', () => {
 
   test('keystroke to paint on a long song', async ({ page }) => {
     await waitForEditorShell(page)
+    await disableInvariantChecks(page)
 
     await page
       .locator('input[type="file"][accept*=".gp5"]')

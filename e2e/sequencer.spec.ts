@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './test'
 import { waitForEditorShell } from './helpers'
 
 // The sequencer's track column: one row layout for the master and every track.
@@ -107,6 +107,8 @@ test.describe('sequencer track column', () => {
     expect(parseFloat(maxHeight)).toBeGreaterThan(before)
     await page.reload()
     await page.waitForSelector('html[data-editor-ready]', { state: 'attached' })
+    // The sequencer can mount just after the editor is ready (startup got faster, HANDOVER 3.59).
+    await page.waitForSelector('#sequencerMainBody')
     await expect
       .poll(() =>
         page.evaluate(() => getComputedStyle(document.getElementById('sequencerMainBody')!).maxHeight),

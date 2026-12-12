@@ -5,6 +5,10 @@
       <p class="modal-body-text example-songs-intro">
         Listen to a piece, slow it down, loop a bar or change it. Opening one replaces the current song.
       </p>
+      <div class="example-songs-jam">
+        <span>Or type chords and get a band to play along with.</span>
+        <button id="exampleSongsJam" type="button" class="modal-secondary-button" @click="openJam">Jam…</button>
+      </div>
       <div class="example-songs-list">
         <section v-for="group in groups" :key="group.kind" class="example-songs-group"
           :aria-labelledby="`exampleSongs-${group.kind}`">
@@ -44,7 +48,7 @@ import { DIALOGS } from '../services/dialogs/dialogs'
 import { ref } from 'vue'
 import BaseModal from './BaseModal.vue'
 import { EXAMPLE_KINDS, EXAMPLE_SONGS, type ExampleSong } from '../data/exampleSongs'
-import { closeDialog } from '../services/dialogs/dialogs'
+import { closeDialog, openDialog } from '../services/dialogs/dialogs'
 import { confirmReplaceUnsavedSong } from '../services/songAutosave'
 import playback from '../services/playback'
 
@@ -54,6 +58,11 @@ const groups = EXAMPLE_KINDS.map((group) => ({
 }))
 const busy = ref<string | null>(null)
 const error = ref('')
+
+function openJam(): void {
+  closeDialog(DIALOGS.EXAMPLE_SONGS)
+  void openDialog(DIALOGS.JAM)
+}
 
 async function open(song: ExampleSong, play: boolean): Promise<void> {
   if (!confirmReplaceUnsavedSong(song.title)) return
@@ -83,6 +92,15 @@ async function open(song: ExampleSong, play: boolean): Promise<void> {
 .example-songs-intro {
   margin: 0;
   line-height: 1.4;
+}
+
+.example-songs-jam {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--color-text-muted);
 }
 
 .example-songs-list {

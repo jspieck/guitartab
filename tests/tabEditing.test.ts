@@ -22,7 +22,7 @@ vi.mock('../src/stores/notificationState', () => ({
   showNotification: (text: string) => messages.push(text),
   notificationState: {},
 }))
-vi.mock('fastdom', () => ({
+vi.mock('../src/utils/frameTasks', () => ({
   default: { mutate: (fn: () => void) => fn(), measure: (fn: () => void) => fn() },
 }))
 vi.mock('../src/services/audio/audioGraph', () =>

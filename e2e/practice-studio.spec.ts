@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './test'
 import { waitForEditorShell, waitForSoundFont } from './helpers'
 
 // Big win 28: the fretboard/keyboard under the tab, A/B loop handles, the loop by bar

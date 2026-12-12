@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './test'
 import { waitForEditorShell } from './helpers'
 
 const SHOWCASE_GP5 = 'e2e/fixtures/files/showcase.gp5'

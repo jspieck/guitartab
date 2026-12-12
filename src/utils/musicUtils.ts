@@ -122,18 +122,6 @@ export const NAME_TO_CODE: Record<DurationName, DurationCode> = {
   'one-twenty-eighth': 'o',
 }
 
-/** Rest symbol characters (music font) */
-export const REST_SYMBOLS: Record<string, string> = {
-  w: '𝄻', // whole rest
-  h: '𝄼', // half rest
-  q: '𝄽', // quarter rest
-  e: '𝄾', // eighth rest
-  s: '𝄿', // sixteenth rest
-  t: '𝅀', // thirty-second rest
-  z: '𝅁', // sixty-fourth rest
-  o: '𝅂', // one-twenty-eighth rest
-}
-
 // =============================================================================
 // Duration Functions
 // =============================================================================
@@ -172,14 +160,6 @@ export function getDurationWidth(duration: string): number {
 export function getBeamCount(duration: string): number {
   const baseDuration = getBaseDuration(duration)
   return DURATION_BEAMS[baseDuration] ?? 0
-}
-
-/**
- * Get the rest symbol for a duration
- */
-export function getRestSymbol(duration: string): string {
-  const baseDuration = getBaseDuration(duration)
-  return REST_SYMBOLS[baseDuration] ?? REST_SYMBOLS['q']
 }
 
 /**

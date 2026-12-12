@@ -4,6 +4,9 @@ import { notifySongDataChanged } from '../appEvents'
 import { invalidateBars } from '../../stores/renderVersionState'
 import { RevertStack } from './revertStack'
 import { announce } from '../../stores/announcerState'
+import { withInvariantCheck } from './songInvariantCheck'
+import { selectionState } from '../../stores/selectionState'
+import { repairRangeAfterEdit } from './rangeSelection'
 
 /**
  * One undoable edit. `apply` (re)does it, `invert` undoes it; both must be
@@ -40,8 +43,23 @@ export const undoAvailability = {
   canRedo: computed(() => historyVersion.value >= 0 && stack.canRedo),
 }
 
+/**
+ * After a change the cursor must still be on a beat: undoing a split (a whole rest cut into
+ * 32nds) left it on beat 1 of a one-beat bar, and the next key failed on the missing beat.
+ */
+function keepCursorOnABeat(): void {
+  const { cursor } = selectionState
+  const bars = Song.measures[cursor.trackId]
+  if (bars == null || bars.length === 0) return
+  if (cursor.blockId >= bars.length) cursor.blockId = bars.length - 1
+  const beats = bars[cursor.blockId]?.[cursor.voiceId]
+  if (beats != null && beats.length > 0 && cursor.beatId >= beats.length) cursor.beatId = beats.length - 1
+}
+
 /** Re-render, re-sync the toolbar and mark the song dirty after a change. */
 function commandChanged(command: EditCommand): void {
+  keepCursorOnABeat()
+  repairRangeAfterEdit()
   command.afterChange?.()
   notifySongDataChanged()
 }
@@ -55,8 +73,10 @@ export const undoHistory = {
     const command = stack.stepBack()
     if (command) {
       historyChanged()
-      command.invert()
-      commandChanged(command)
+      withInvariantCheck(`Undo ${command.label}`, () => {
+        command.invert()
+        commandChanged(command)
+      })
       announce(`Undo: ${command.label}`)
     }
   },
@@ -64,8 +84,10 @@ export const undoHistory = {
     const command = stack.stepForward()
     if (command) {
       historyChanged()
-      command.apply()
-      commandChanged(command)
+      withInvariantCheck(`Redo ${command.label}`, () => {
+        command.apply()
+        commandChanged(command)
+      })
       announce(`Redo: ${command.label}`)
     }
   },
@@ -90,12 +112,17 @@ let activeTransaction: BarTransaction | null = null
  * {@link recordBarEdit} it becomes part of that edit's undo step.
  */
 export function executeCommand(command: EditCommand, options: { alreadyApplied?: boolean } = {}): void {
-  if (!options.alreadyApplied) {
-    command.apply()
-  }
   if (activeTransaction) {
+    if (!options.alreadyApplied) command.apply()
     activeTransaction.subCommands.push(command)
     return
+  }
+  withInvariantCheck(command.label, () => executeOutside(command, options))
+}
+
+function executeOutside(command: EditCommand, options: { alreadyApplied?: boolean }): void {
+  if (!options.alreadyApplied) {
+    command.apply()
   }
   stack.push(command)
   historyChanged()
@@ -325,6 +352,15 @@ export function recordBarEdit(
   scope: BarEditScope,
   mutate: () => void | boolean,
 ): EditCommand | null {
+  if (activeTransaction) return recordBars(label, scope, mutate)
+  let command: EditCommand | null = null
+  withInvariantCheck(label, () => {
+    command = recordBars(label, scope, mutate)
+  })
+  return command
+}
+
+function recordBars(label: string, scope: BarEditScope, mutate: () => void | boolean): EditCommand | null {
   const trackIds = scope.allTracks ? Song.measures.map((_, trackId) => trackId) : [scope.trackId]
   const outer = activeTransaction
   const transaction = new BarTransaction(label)

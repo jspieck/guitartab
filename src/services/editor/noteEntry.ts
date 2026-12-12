@@ -1,4 +1,4 @@
-import fastdom from 'fastdom'
+import fastdom from '../../utils/frameTasks'
 import Song from '../../stores/song'
 import { selectionState } from '../../stores/selectionState'
 import { typedEventBus } from '../../utils/typedEventBus'

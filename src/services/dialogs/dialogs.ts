@@ -27,6 +27,7 @@ export const DIALOGS = {
   KEY_SIGNATURE: { id: 'keySignatureModal', name: 'Key signature' },
   CLEF: { id: 'clefModal', name: 'Clef' },
   TUNER: { id: 'tunerModal', name: 'Tuner' },
+  LISTEN: { id: 'listenModal', name: 'Play along' },
   PRACTICE: { id: 'practiceModal', name: 'Practice' },
   ARTIFICIAL: { id: 'artificialModal', name: 'Artificial' },
   BEND: { id: 'bendModal', name: 'Bend' },
@@ -49,6 +50,7 @@ export const DIALOGS = {
   AUDIO_EXPORT: { id: 'audioExportModal', name: 'Export audio' },
   EXAMPLE_SONGS: { id: 'exampleSongsModal', name: 'Example songs' },
   CLOUD_SONGS: { id: 'cloudSongsModal', name: 'Cloud songs' },
+  JAM: { id: 'jamModal', name: 'Jam' },
 } as const satisfies Record<string, DialogDefinition>
 
 type DialogHandlers = typeof import('./dialogHandlers')

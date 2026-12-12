@@ -48,33 +48,6 @@ export const BEAM_COUNTS: Record<string, number> = {
 }
 
 /**
- * Rest symbols for music notation
- */
-export const REST_SYMBOLS: Record<string, string> = {
-  w: '𝄻',
-  wr: '𝄻',
-  whole: '𝄻', // Whole rest
-  h: '𝄼',
-  hr: '𝄼',
-  half: '𝄼', // Half rest
-  q: '𝄽',
-  qr: '𝄽',
-  quarter: '𝄽', // Quarter rest
-  e: '𝄾',
-  er: '𝄾',
-  eighth: '𝄾', // Eighth rest
-  s: '𝄿',
-  sr: '𝄿',
-  sixteenth: '𝄿', // Sixteenth rest
-  t: '𝅀',
-  tr: '𝅀',
-  'thirty-second': '𝅀', // 32nd rest
-  z: '𝅁',
-  zr: '𝅁',
-  'sixty-fourth': '𝅁', // 64th rest
-}
-
-/**
  * Check if a duration string represents a rest
  */
 export function isRestDuration(duration: string | undefined): boolean {
@@ -106,14 +79,6 @@ export function getBaseDuration(duration: string): string {
 export function getDurationBeats(duration: string | undefined): number {
   if (!duration) return 1 // default to quarter
   return DURATION_BEATS[duration] ?? DURATION_BEATS[getBaseDuration(duration)] ?? 1
-}
-
-/**
- * Get the rest symbol for a duration
- */
-export function getRestSymbol(duration: string | undefined): string {
-  if (!duration) return REST_SYMBOLS['q']
-  return REST_SYMBOLS[duration] ?? REST_SYMBOLS[getBaseDuration(duration)] ?? REST_SYMBOLS['q']
 }
 
 /**

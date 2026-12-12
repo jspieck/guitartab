@@ -30,6 +30,7 @@ const DIALOG_COMPONENTS: Record<string, Component> = {
   [DIALOGS.KEY_SIGNATURE.id]: lazy(() => import('./KeySignatureModal.vue')),
   [DIALOGS.CLEF.id]: lazy(() => import('./ClefModal.vue')),
   [DIALOGS.TUNER.id]: lazy(() => import('./TunerModal.vue')),
+  [DIALOGS.LISTEN.id]: lazy(() => import('./ListenModal.vue')),
   [DIALOGS.PRACTICE.id]: lazy(() => import('./PracticeModal.vue')),
   [DIALOGS.STROKE.id]: lazy(() => import('./StrokeModal.vue')),
   [DIALOGS.TEXT.id]: lazy(() => import('./AddTextModal.vue')),
@@ -50,6 +51,7 @@ const DIALOG_COMPONENTS: Record<string, Component> = {
   [DIALOGS.INSTRUMENT_SETTINGS.id]: lazy(() => import('./InstrumentSettingModal.vue')),
   [DIALOGS.CLOUD_SONGS.id]: lazy(() => import('./CloudSongsModal.vue')),
   [DIALOGS.EXAMPLE_SONGS.id]: lazy(() => import('./ExampleSongsModal.vue')),
+  [DIALOGS.JAM.id]: lazy(() => import('./JamModal.vue')),
 }
 
 const mountedDialogs = computed(() => dialogState.mounted.filter((id) => DIALOG_COMPONENTS[id] != null))

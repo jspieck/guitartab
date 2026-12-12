@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './test'
 
 /**
  * The deployed site in a browser (Big win 33; playwright.live.config.ts, LIVE_URL). No access

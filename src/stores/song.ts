@@ -1,4 +1,4 @@
-import fastdom from 'fastdom'
+import fastdom from '../utils/frameTasks'
 import { setTempoState } from './tempoState'
 import { songState } from './songState'
 import type { Beat, BeatEffects, BeatRef, Chord, MeasureMetaInfo, Note, NoteRef, Track } from '../types/song'

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './test'
 import { waitForEditorShell } from './helpers'
 
 /** A bar of the riff's voice as `duration[string:fret,…]` per beat. */

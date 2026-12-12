@@ -13,12 +13,15 @@ const lintTargets = [
   'scripts/**/*.mjs',
   'eslint.config.mjs',
   'playwright.config.ts',
+  'server/**/*.ts',
+  'server/scripts/*.mjs',
 ]
 
 export default [
   {
     ignores: [
       'dist/**',
+      'server/dist/**',
       'node_modules/**',
       'public/**',
       'coverage/**',
@@ -101,8 +104,52 @@ export default [
     },
   },
   {
+    // Specs take `test` from e2e/test.ts, which fails a test whose edits broke the song data.
+    files: ['e2e/**/*.spec.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: '@playwright/test',
+              message: "Import from './test' (adds the song invariant check to every test).",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // The backend (Big win 47) shares the app's contract and pure helpers, nothing else:
+    // src/types and src/utils only (no Vue, no stores, no browser services).
+    files: ['server/**/*.ts'],
+    rules: {
+      'no-console': 'off',
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: [
+                '**/src/components/**',
+                '**/src/composables/**',
+                '**/src/stores/**',
+                '**/src/services/**',
+                '**/src/data/**',
+                '**/src/assets/**',
+                '*.vue',
+              ],
+              message: 'The server may import src/types and src/utils only.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     // Command-line scripts and benchmarks report on the console.
-    files: ['scripts/**/*.mjs', 'e2e/perf-*.spec.ts'],
+    files: ['scripts/**/*.mjs', 'server/scripts/*.mjs', 'e2e/perf-*.spec.ts'],
     rules: {
       'no-console': 'off',
     },

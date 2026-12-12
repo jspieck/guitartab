@@ -1,11 +1,14 @@
 // Checks the deployed site over HTTP (Big win 33), after each deploy and once a day:
 //
-//   node scripts/deploy/live-smoke.mjs https://example.org/ [--expect-version 0.0.0+abc1234] [--wait 300]
+//   node scripts/deploy/live-smoke.mjs https://example.org/ [--expect-version 0.0.0+abc1234] [--wait 300] [--backend]
 //
 // With --expect-version it first waits (up to --wait seconds) until version.json names that
 // version, since the host pulls the deploy branch a little after the push. Then: the start page,
 // headers (cache, security), every file of the build (assets.json) answers 200, the static
-// pages, and the http -> https and www redirects. The browser checks (console errors, the
+// pages, and the http -> https and www redirects. The backend (Big win 47): /api/health must
+// answer ok (with --backend it must exist; without, a 404 just means a static site), and with
+// --expect-version the server must run that version too (it restarts on the deploy's
+// tmp/restart.txt). The browser checks (console errors, the
 // editor and sound starting) are e2e-live/, run by playwright.live.config.ts.
 
 import { fileURLToPath } from 'node:url'
@@ -79,6 +82,54 @@ async function waitForVersion(site, expected, seconds) {
   return `version.json says ${seen ?? 'nothing'} after ${seconds} s, expected ${expected}`
 }
 
+/**
+ * Problems with an /api/health answer (Big win 47).
+ * @param {number} status
+ * @param {unknown} body
+ * @param {{ required: boolean, expectedVersion?: string }} options
+ * @returns {{ problems: string[], present: boolean }}
+ */
+export function healthProblems(status, body, { required, expectedVersion }) {
+  if (status === 404 && !required) return { problems: [], present: false }
+  if (status === 404)
+    return { problems: ['/api/health: 404 (no backend; is the Node.js app running?)'], present: false }
+  const health = /** @type {{ status?: string, db?: string, version?: string }} */ (body ?? {})
+  const problems = []
+  if (status !== 200 || health.status !== 'ok')
+    problems.push(`/api/health: ${status}, ${JSON.stringify(body)}`)
+  if (expectedVersion && health.version !== expectedVersion)
+    problems.push(
+      `/api/health says version ${health.version ?? 'none'}, expected ${expectedVersion} (Node.js app not restarted?)`,
+    )
+  return { problems, present: true }
+}
+
+async function fetchHealth(site) {
+  try {
+    const response = await fetch(new URL(`api/health?t=${Date.now()}`, site), { cache: 'no-store' })
+    const body = (response.headers.get('content-type') ?? '').includes('json') ? await response.json() : null
+    if (body === null) await response.body?.cancel().catch(() => {})
+    // A static site answers its 404 page (HTML) or index.html: no backend there.
+    return { status: body === null && response.status === 200 ? 404 : response.status, body }
+  } catch (error) {
+    return { status: 0, body: error.message }
+  }
+}
+
+async function backendProblems(site, { required, expectedVersion, waitSeconds }) {
+  // The server restarts with the first request after the pull; give it a moment.
+  const deadline = Date.now() + (expectedVersion ? Math.min(waitSeconds, 180) : 0) * 1000
+  for (;;) {
+    const { status, body } = await fetchHealth(site)
+    const result = healthProblems(status, body, { required, expectedVersion })
+    if (result.problems.length === 0 || Date.now() >= deadline) {
+      console.log(result.present ? `backend: ${JSON.stringify(body)}` : 'note: no backend (/api/health 404)')
+      return result.problems
+    }
+    await sleep(10_000)
+  }
+}
+
 async function redirectProblems(site) {
   const problems = []
   const url = new URL(site)
@@ -143,7 +194,7 @@ async function main(args) {
   const siteArg = args[0]
   if (!siteArg || siteArg.startsWith('--')) {
     console.error(
-      'usage: node scripts/deploy/live-smoke.mjs <site URL> [--expect-version v] [--wait seconds]',
+      'usage: node scripts/deploy/live-smoke.mjs <site URL> [--expect-version v] [--wait seconds] [--backend]',
     )
     process.exit(1)
   }
@@ -180,6 +231,13 @@ async function main(args) {
   }
 
   problems.push(...(await redirectProblems(site)))
+  problems.push(
+    ...(await backendProblems(site, {
+      required: args.includes('--backend'),
+      expectedVersion: expected,
+      waitSeconds: Number(option('--wait') ?? 300),
+    })),
+  )
 
   if (problems.length > 0) {
     console.error(`Live smoke test of ${site} failed:`)

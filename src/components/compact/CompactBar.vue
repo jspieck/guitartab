@@ -84,6 +84,7 @@
       <div v-if="moreOpen" id="compactMoreMenu" ref="menuRef" class="compact-menu" role="menu" aria-label="More" @keydown="onMenuKeydown">
         <button type="button" role="menuitem" @click="run(openFile)">Open file…</button>
         <button type="button" role="menuitem" @click="run(() => toolbarAction('exampleSongs').run())">Example songs…</button>
+        <button id="compactJam" type="button" role="menuitem" @click="run(() => toolbarAction('jam').run())">Jam: backing tracks…</button>
         <button type="button" role="menuitem" @click="run(() => toolbarAction('exportAudio').run())">Export audio…</button>
         <button type="button" role="menuitem" @click="run(() => toolbarAction('printTab').run())">Print…</button>
         <div class="compact-menu__tempo" role="group" aria-label="Song tempo">
@@ -94,6 +95,7 @@
         </div>
         <div class="compact-menu__heading" role="presentation">Practice</div>
         <button id="compactPracticeOptions" type="button" role="menuitem" @click="run(() => openDialog(DIALOGS.PRACTICE))">Practice options…</button>
+        <button id="compactListen" type="button" role="menuitem" @click="run(() => openDialog(DIALOGS.LISTEN))">Play along (listens)…</button>
         <button id="compactTuner" type="button" role="menuitem" @click="run(() => toolbarAction('tunerButton').run())">Tuner…</button>
         <button id="compactDockToggle" type="button" role="menuitem" @click="run(toggleDock)">{{ practiceDockState.instrument === 'off' ? 'Fretboard under the tab' : 'Hide the fretboard/keyboard' }}</button>
         <div class="compact-menu__heading" role="presentation">Track</div>

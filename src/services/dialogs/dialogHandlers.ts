@@ -21,6 +21,7 @@ import { InstrumentSettingsModalHandler } from './instrumentSettingsModalHandler
 import { TimeMeterModalHandler } from './timeMeterModalHandler'
 import { TremoloBarModalHandler } from './tremoloBarModalHandler'
 import { AddChordModalHandler } from './addChordModalHandler'
+import { JamModalHandler } from './jamModalHandler'
 import { DIALOGS } from './dialogs'
 
 /**
@@ -42,6 +43,7 @@ const HANDLER_CLASSES: Record<string, new () => BaseModalHandler> = {
   [DIALOGS.KEY_SIGNATURE.id]: KeySignatureModalHandler,
   [DIALOGS.CLEF.id]: ClefModalHandler,
   [DIALOGS.TUNER.id]: definePlainModal(DIALOGS.TUNER),
+  [DIALOGS.LISTEN.id]: definePlainModal(DIALOGS.LISTEN),
   [DIALOGS.PRACTICE.id]: definePlainModal(DIALOGS.PRACTICE),
   [DIALOGS.ARTIFICIAL.id]: ArtificialModalHandler,
   [DIALOGS.BEND.id]: BendModalHandler,
@@ -60,6 +62,7 @@ const HANDLER_CLASSES: Record<string, new () => BaseModalHandler> = {
   [DIALOGS.ADD_CHORD.id]: AddChordModalHandler,
   [DIALOGS.CHORD_MANAGER.id]: definePlainModal<{ trackId: number }>(DIALOGS.CHORD_MANAGER),
   [DIALOGS.COPYRIGHT.id]: definePlainModal(DIALOGS.COPYRIGHT),
+  [DIALOGS.JAM.id]: JamModalHandler,
 }
 
 const handlers = new Map<string, BaseModalHandler>()

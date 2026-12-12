@@ -49,3 +49,11 @@ export async function toggleTabView(page: Page, actionId: string): Promise<void>
   await page.locator('#tabViewMenuButton').click()
   await page.locator(`#${actionId}-menuitem`).click()
 }
+
+/** Benchmarks: the dev server's song invariant check walks the song twice per keystroke. */
+export async function disableInvariantChecks(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    const { setInvariantChecks } = await import('/src/services/editor/songInvariantCheck.ts')
+    setInvariantChecks(false)
+  })
+}

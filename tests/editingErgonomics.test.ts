@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
  * pasting as new bars, and padding short bars on load. Each edit is one undo step.
  */
 
-vi.mock('fastdom', () => ({
+vi.mock('../src/utils/frameTasks', () => ({
   default: { mutate: (fn: () => void) => fn(), measure: (fn: () => void) => fn() },
 }))
 vi.mock('../src/services/audio/audioGraph', () =>
@@ -147,6 +147,63 @@ describe('selection', () => {
     expect(Song.numMeasures).toBe(3)
     expect(bar(1)).toBe('h[2:7] hr')
   })
+
+  it('undo keeps the cursor on a beat that exists', async () => {
+    // Found by tests/editSequences.property.test.ts: T split the whole rest into 32nds, → moved
+    // to beat 1, and undo left the cursor on beat 1 of a one-beat bar.
+    Object.assign(selection.cursor, { blockId: 2, beatId: 0 })
+    await press('t')
+    await press('ArrowRight')
+    expect(selection.cursor.beatId).toBe(1)
+    undo.undo()
+    expect(bar(2)).toBe('wr')
+    expect(selection.cursor).toMatchObject({ blockId: 2, beatId: 0 })
+  })
+
+  it('pasting a shorter clip over a range keeps the range on existing beats', async () => {
+    // Found by tests/editSequences.property.test.ts: the range still ended on beat 3 of a
+    // one-beat bar, and Delete threw "No beat at … beat 1".
+    const { editorStateProblems } = await import('../src/services/editor/editorStateCheck')
+    Object.assign(selection.cursor, { blockId: 2, beatId: 0 })
+    await press('c', { ctrlKey: true })
+    Object.assign(selection.cursor, { blockId: 0, beatId: 0 })
+    await press('a', { ctrlKey: true })
+    await press('v', { ctrlKey: true })
+    expect(bar(0)).toBe('wr')
+    await press('Delete')
+    expect(bar(0)).toBe('wr')
+    expect(editorStateProblems()).toEqual([])
+  })
+
+  it('copy and paste take whole triplets, never a part of one', async () => {
+    // Found by tests/editSequences.property.test.ts: one copied triplet note pasted alone, and a
+    // paste over two notes of a triplet left the third standing alone.
+    await press('3', { altKey: true })
+    await press('c', { ctrlKey: true })
+    const { clipboardBeats } = await import('../src/services/editor/clipboard')
+    expect(clipboardBeats().map((b) => b.tuplet)).toEqual([3, 3, 3])
+    Object.assign(selection.cursor, { blockId: 2, beatId: 0 })
+    await press('c', { ctrlKey: true })
+    Object.assign(selection.cursor, { blockId: 0, beatId: 0 })
+    await press('ArrowRight', { shiftKey: true })
+    await press('v', { ctrlKey: true })
+    // The whole triplet (a quarter) is replaced; pasting over a range fills just the range.
+    expect(bar(0)).toBe('qr q[0:5] qr qr')
+  })
+
+  it('undoing new bars drops a loop that reached into them', async () => {
+    // Found by tests/editSequences.property.test.ts: the loop stayed on bars 0–3 of a 3-bar song.
+    const { currentLoopInterval } = await import('../src/services/editor/rangeSelection')
+    const { editorStateProblems } = await import('../src/services/editor/editorStateCheck')
+    await press('V', { ctrlKey: true, shiftKey: true, code: 'KeyV' } as KeyboardEventInit)
+    await press('a', { ctrlKey: true })
+    await press('a', { ctrlKey: true })
+    expect(currentLoopInterval()?.endBlock).toBe(3)
+    undo.undo()
+    expect(Song.numMeasures).toBe(3)
+    expect(currentLoopInterval()).toBeNull()
+    expect(editorStateProblems()).toEqual([])
+  })
 })
 
 describe('rhythm keys', () => {
@@ -160,11 +217,42 @@ describe('rhythm keys', () => {
     expect(bar(0)).toBe('q[0:3] qr qr qr')
   })
 
+  it('. on a beat followed by a note is refused instead of overfilling the bar', async () => {
+    // Found by tests/editSequences.property.test.ts: the dot stayed although the bar had no
+    // room right after the beat (72 of 64 ticks).
+    await press('.')
+    expect(bar(0)).toBe('q[0:3] q[0:5] qr qr')
+    expect(undo.canUndo()).toBe(false)
+  })
+
   it('Alt+3 makes a triplet, again removes it', async () => {
     await press('3', { altKey: true })
     expect(bar(0)).toBe('e/3[0:3] er/3 er/3 q[0:5] qr qr')
     await press('3', { altKey: true })
     expect(bar(0)).toBe('q[0:3] q[0:5] qr qr')
+    // The beat is plain again: no tuplet (it was -1, which counted as a negative length) and
+    // Alt+3 makes a triplet again instead of "removing" one.
+    expect(Song.measures[0][0][0][0].tuplet).toBeNull()
+    await press('3', { altKey: true })
+    expect(bar(0)).toBe('e/3[0:3] er/3 er/3 q[0:5] qr qr')
+  })
+
+  it('Q on a triplet eighth makes it a triplet quarter, keeping the triplet complete', async () => {
+    // Found by tests/editSequences.property.test.ts: the rest was taken but the note stayed an
+    // eighth (two of three triplet eighths, the bar 5.3 ticks short).
+    await press('3', { altKey: true })
+    await press('q')
+    expect(bar(0)).toBe('q/3[0:3] er/3 q[0:5] qr qr')
+  })
+
+  it('E on a note before a triplet leaves the triplet whole', async () => {
+    // Found by tests/editSequences.property.test.ts: the new eighth rest took the place of a
+    // triplet rest, splitting the triplet.
+    Object.assign(selection.cursor, { beatId: 1 })
+    await press('3', { altKey: true })
+    Object.assign(selection.cursor, { beatId: 0 })
+    await press('e')
+    expect(bar(0)).toBe('e[0:3] er e/3[0:5] er/3 er/3 qr qr')
   })
 
   it('Insert takes room from the rests at the end; refused when the bar ends in notes', async () => {

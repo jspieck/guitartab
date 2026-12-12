@@ -1,5 +1,5 @@
-import { test, type Page } from '@playwright/test'
-import { toggleTabView, waitForEditorShell } from './helpers'
+import { test, type Page } from './test'
+import { disableInvariantChecks, toggleTabView, waitForEditorShell } from './helpers'
 
 /**
  * Score view benchmark (audit Big win 25): the four-track demo grown to 140 bars, keystroke to
@@ -101,6 +101,7 @@ for (const score of [false, true]) {
     await page.setViewportSize({ width: 1400, height: 1000 })
     await waitForEditorShell(page)
     await loadLongSong(page)
+    await disableInvariantChecks(page)
     if (score) await toggleTabView(page, 'scoreViewToggle')
     await page.waitForTimeout(500)
     const rows = await page.locator('.tab-row').count()

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './test'
 import { toggleClassicalNotation, waitForEditorShell } from './helpers'
 import { loadEffectsShowcase } from './fixtures/effectsShowcase'
 import { findLayoutCollisions } from './fixtures/overlapDetector'

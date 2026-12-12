@@ -13,18 +13,8 @@ const MIN_RMS = 0.01
 
 const NOTE_NAMES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B']
 
-/** The fundamental of `samples` in Hz, or null for silence or no clear pitch. */
-export function detectPitch(samples: Float32Array, sampleRate: number): number | null {
-  let sum = 0
-  for (const sample of samples) sum += sample * sample
-  if (Math.sqrt(sum / samples.length) < MIN_RMS) return null
-
-  const minLag = Math.max(2, Math.floor(sampleRate / MAX_FREQUENCY))
-  const maxLag = Math.min(Math.floor(samples.length / 2), Math.ceil(sampleRate / MIN_FREQUENCY))
-  if (maxLag <= minLag) return null
-  const window = samples.length - maxLag
-
-  // d'(τ): the difference function normalised by its running mean
+/** d'(τ) for τ = 0…maxLag: the difference function normalised by its running mean. */
+function normalisedDifference(samples: Float32Array, maxLag: number, window: number): Float32Array {
   const normalised = new Float32Array(maxLag + 1)
   normalised[0] = 1
   let runningSum = 0
@@ -37,6 +27,27 @@ export function detectPitch(samples: Float32Array, sampleRate: number): number |
     runningSum += difference
     normalised[lag] = runningSum > 0 ? (difference * lag) / runningSum : 1
   }
+  return normalised
+}
+
+/**
+ * The fundamental of `samples` in Hz, or null for silence or no clear pitch. `minFrequency`:
+ * the lowest looked for (a guitar track's low string lets short frames work).
+ */
+export function detectPitch(
+  samples: Float32Array,
+  sampleRate: number,
+  minFrequency = MIN_FREQUENCY,
+): number | null {
+  let sum = 0
+  for (const sample of samples) sum += sample * sample
+  if (Math.sqrt(sum / samples.length) < MIN_RMS) return null
+
+  const minLag = Math.max(2, Math.floor(sampleRate / MAX_FREQUENCY))
+  const maxLag = Math.min(Math.floor(samples.length / 2), Math.ceil(sampleRate / minFrequency))
+  if (maxLag <= minLag) return null
+
+  const normalised = normalisedDifference(samples, maxLag, samples.length - maxLag)
 
   let lag = -1
   for (let tau = minLag; tau <= maxLag; tau += 1) {

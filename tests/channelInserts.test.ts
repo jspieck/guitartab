@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { EqBand, TrackCompressor } from '../src/types/song'
 
-vi.mock('fastdom', () => ({
+vi.mock('../src/utils/frameTasks', () => ({
   default: { measure: (fn: () => void) => fn(), mutate: (fn: () => void) => fn(), clear: () => {} },
 }))
 vi.mock('../src/services/audio/audioGraph', () =>

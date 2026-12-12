@@ -21,7 +21,7 @@ vi.mock('../src/services/editor/layoutInvalidation', () => ({
   redrawTrack: vi.fn(),
 }))
 
-vi.mock('fastdom', () => ({
+vi.mock('../src/utils/frameTasks', () => ({
   default: {
     mutate: (fn: () => void) => fn(),
   },

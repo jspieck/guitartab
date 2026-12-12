@@ -30,6 +30,7 @@ coverage/
 # Playwright output
 test-results/
 playwright-report/
+playwright-report-smoke/
 
 # Audio samples and the SoundFont are not in the repository (licence unclear, see
 # public/audio/README.txt). CI generates a stand-in: scripts/make-test-soundfont.mjs
@@ -45,3 +46,9 @@ e2e/playwright-report/
 # Linux screenshot baselines are not committed: CI draws them from the base commit
 # (e2e job in .github/workflows/ci.yml).
 e2e/*-snapshots/*-linux.png
+
+# Backend (server/, Big win 47): local secrets, local SQLite files, dumps. server/dist is built
+# (deploy.yml puts it on the deploy branch).
+server/.env
+server/*.sqlite
+backups/

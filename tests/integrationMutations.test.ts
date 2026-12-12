@@ -20,6 +20,7 @@ vi.mock('../src/services/editor/effectToggles', () => ({
 
 import Song from '../src/stores/song'
 import { undoHistory } from '../src/services/editor/editCommands'
+import { takeSongInvariantFailures } from '../src/services/editor/songInvariantCheck'
 import { clearRange, startRange, extendRange } from '../src/services/editor/rangeSelection'
 import { clipboardBeats, copyRange, pasteRange } from '../src/services/editor/clipboard'
 import { changeNoteDuration } from '../src/services/editor/durationCommands'
@@ -90,6 +91,8 @@ describe('integration mutations', () => {
       expect(undoHistory.canUndo()).toBe(true)
       undoHistory.undo()
       expect(Song.measures[0][0][0][0].duration).toBe('e')
+      // The stubbed changeBeatDuration doesn't refit the bar, so it is overfull; expected here.
+      expect(takeSongInvariantFailures().join(' ')).toContain('overfull')
     })
   })
 

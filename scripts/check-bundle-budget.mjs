@@ -38,6 +38,10 @@ const BUDGETS_KB = {
   // The MIDI file reader and the example song list (audit Big win 23), both loaded on use
   'midi-import-': 12,
   'example-songs-': 10,
+  // Backing tracks from a chord progression (audit Big win 39): parser, styles, generator and
+  // commands, loaded by the Jam dialog (23 KB); the song builder it shares with the demo (2 KB)
+  'jam-': 28,
+  'song-builder-': 4,
   // Dialog handlers, the Guitar Pro readers and fflate (audit Big win 30), all loaded on use
   'dialog-handlers-': 24,
   'gp-import-': 34,
@@ -47,6 +51,8 @@ const BUDGETS_KB = {
   // Reading and streaming the SoundFont (parser, SF3, bank building, loader; Big win 32): 19 KB,
   // loaded right after startup; it took 11 KB out of editor-core
   'soundfont-': 22,
+  // Listening (Big win 37): input, note detection, scoring (22 KB); loaded by the Play along dialog
+  'listening-': 26,
   // The dialog shell; each dialog is its own chunk now
   'ModalsContainer-': 20,
 }
@@ -147,6 +153,9 @@ const LAZY_CHUNKS = [
   'editing-tools-',
   'amp-sim-',
   'tuner-',
+  'listening-',
+  'PerformanceMarks-',
+  'ListenModal-',
   'print-',
   'notation-',
   'classicalNotation-',
@@ -154,6 +163,9 @@ const LAZY_CHUNKS = [
   'musicXmlImport-',
   'midi-import-',
   'example-songs-',
+  'jam-',
+  'JamModal-',
+  'song-builder-',
   'audio-export-',
   'AudioExportModal-',
   'soundfont-',
@@ -189,5 +201,5 @@ if (eagerLazy.length > 0 || startupBytes > STARTUP_BUDGET_KB * 1024) {
 if (process.exitCode === 1) process.exit(1)
 
 console.log(
-  `Bundle budgets passed for ${assets.length} JS assets; startup JS ${Math.round(startupBytes / 1024)} KB of ${STARTUP_BUDGET_KB} KB in ${startup.length} chunks.`,
+  `Bundle budgets passed for ${assets.length} JS assets; startup JS ${Math.round(startupBytes / 1024)} KB of ${STARTUP_BUDGET_KB} KB (${startupBytes} of ${STARTUP_BUDGET_KB * 1024} bytes) in ${startup.length} chunks.`,
 )

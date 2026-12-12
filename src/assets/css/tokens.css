@@ -321,4 +321,11 @@
     0 2px 8px color-mix(in srgb, var(--color-shadow) 6%, transparent);
   --seq-row-divider: color-mix(in srgb, var(--color-text) 11%, transparent);
   --seq-indicator: color-mix(in srgb, var(--color-shadow) 22%, transparent);
+  /* Listening marks on the tab (Big win 37): hit, early or late, wrong or missed */
+  --tab-score-hit: var(--color-success);
+  --tab-score-near: var(--color-warning);
+  --tab-score-miss: var(--color-danger);
+  --tab-score-hit-fill: color-mix(in srgb, var(--color-success) 16%, transparent);
+  --tab-score-near-fill: color-mix(in srgb, var(--color-warning) 18%, transparent);
+  --tab-score-miss-fill: color-mix(in srgb, var(--color-danger) 14%, transparent);
 }

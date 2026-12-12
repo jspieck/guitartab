@@ -23,6 +23,7 @@ vi.mock('../src/services/editor/rangeSelection', () => ({
   clearRange: vi.fn(),
   startRange: vi.fn(),
   extendRange: vi.fn(),
+  repairRangeAfterEdit: vi.fn(),
 }))
 
 import playback from '../src/services/playback'

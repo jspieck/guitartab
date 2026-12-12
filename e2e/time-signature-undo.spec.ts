@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './test'
 import { waitForEditorShell } from './helpers'
 
 test('undoing a shorter time signature brings the cut-off beats back', async ({ page }) => {

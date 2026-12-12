@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './test'
 import { toggleClassicalNotation, toggleTabView, waitForEditorShell } from './helpers'
 
 /** Big wins 13 and 14 in the app: key signatures, tied notes in parentheses, print pages, section loops, tuner. */

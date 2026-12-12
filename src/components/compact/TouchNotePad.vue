@@ -49,6 +49,20 @@
       <button type="button" :class="{ 'is-current': !useFretboard }" :aria-pressed="!useFretboard" @click="Settings.touchFretboard = false">Frets</button>
       <button type="button" :class="{ 'is-current': useFretboard }" :aria-pressed="useFretboard" @click="Settings.touchFretboard = true">Fretboard</button>
     </div>
+    <!-- The last frets entered, newest first; the grid below stays put so buttons never move under the thumb -->
+    <div v-if="!isDrumTrack && recentFrets.length > 0" id="touchRecentFrets" class="note-pad__recent" role="group" aria-label="Recent frets">
+      <span class="note-pad__recent-label" aria-hidden="true">Recent</span>
+      <button
+        v-for="fret in recentFrets"
+        :key="fret"
+        type="button"
+        class="note-pad__fret"
+        :class="{ 'is-current': fret === currentFret }"
+        :aria-label="`Fret ${fret}`"
+        :data-recent-fret="fret"
+        @click="placeFret(fret)"
+      >{{ fret }}</button>
+    </div>
     <Fretboard
       v-if="!isDrumTrack && useFretboard"
       id="touchFretboard"
@@ -105,6 +119,7 @@ import { useTabSelection } from '../../composables/useTabSelection'
 import { applyNoteLengthSelection } from '../../services/menuActionCommands'
 import { noteLengthSpecialSelect } from '../../services/editor/durationModifierCommands'
 import { setCompactEditing } from '../../stores/layoutModeState'
+import { recentFretsState, rememberFret } from '../../stores/recentFretsState'
 import { typedEventBus } from '../../utils/typedEventBus'
 import type { NoteLengthCode } from '../../types/tab'
 import { formatCursorPosition } from '../../utils/positionLabel'
@@ -132,6 +147,7 @@ const { undo, redo } = useUndoRedo()
 const highFrets = ref(false)
 
 const visibleFrets = computed(() => (highFrets.value ? HIGH_FRETS : LOW_FRETS))
+const recentFrets = computed(() => recentFretsState.frets)
 const isDrumTrack = computed(() => {
   const trackId = currentSelection.value?.trackId ?? reactiveSongData.currentTrackId ?? 0
   return reactiveSongData.playBackInstrument?.[trackId]?.instrument === 'drums'
@@ -188,10 +204,11 @@ function placeFret(fret: number): void {
   if (!hasExplicitNoteSelection() || Number.isNaN(fret)) return
   const { trackId, blockId, voiceId, beatId, string } = selectionState.cursor
   placeNote(trackId, blockId, voiceId, beatId, string, fret)
+  rememberFret(fret)
 }
 
 function placeOnString(string: number, fret: number): void {
-  placeNoteOnString(string, fret)
+  if (placeNoteOnString(string, fret)) rememberFret(fret)
 }
 
 function move(direction: 'left' | 'right' | 'up' | 'down'): void {
@@ -303,6 +320,20 @@ onMounted(() => {
   grid-template-columns: repeat(8, 1fr);
   gap: 6px;
   margin-top: 6px;
+}
+
+.note-pad__recent {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 6px;
+  margin-top: 6px;
+  align-items: center;
+}
+
+.note-pad__recent-label {
+  color: var(--color-text-muted);
+  font-size: 12px;
+  text-align: center;
 }
 
 .note-pad__mode {
