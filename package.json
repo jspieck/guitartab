@@ -42,7 +42,7 @@
     "sass": "^1.60.0",
     "tinycolor2": "^1.6.0",
     "vanilla-picker": "^2.12.1",
-    "vexflow": "^4.1.0",
+    "vexflow": "^5.11.0",
     "vue": "^3.2.47"
   },
   "devDependencies": {
