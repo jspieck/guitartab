@@ -4,8 +4,10 @@ import { redrawTrack } from '../editor/layoutInvalidation'
 import { BaseModalHandler } from './baseModalHandler'
 import { Song } from '../../stores/song'
 import { recordTrackEdit } from '../editor/songSettingsCommands'
+import { editTransaction } from '../editor/editCommands'
+import type { ArrangeResult } from '../arrange/arrangeCommands'
 import { notifySongDataChanged } from '../appEvents'
-import { DIALOGS } from './dialogs'
+import { DIALOGS, openDialog } from './dialogs'
 import { isDrumTrack } from '../drumMixer'
 
 export const TUNING_NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
@@ -36,6 +38,8 @@ export interface InstrumentSettingsForm {
   tuning: number[]
   /** A drum track: its lines come from the drum map, so strings, tuning and capo are not shown. */
   drums: boolean
+  /** A new tuning, capo or string count moves the notes so they sound as before (Big win 40). */
+  keepSound: boolean
 }
 
 /** The track settings dialog: name, colour, strings and tuning, capo, let ring. */
@@ -48,7 +52,11 @@ export class InstrumentSettingsModalHandler extends BaseModalHandler {
     letItRing: false,
     tuning: [],
     drums: false,
+    keepSound: true,
   })
+
+  /** Strings, capo and tuning when the dialog opened. */
+  private readonly opened = reactive({ capo: 0, tuning: [] as number[] })
 
   private trackId = 0
 
@@ -67,8 +75,22 @@ export class InstrumentSettingsModalHandler extends BaseModalHandler {
       letItRing: track.letItRing,
       tuning: Array.from({ length: track.numStrings }, (_, string) => track.strings[string] ?? 0),
       drums: isDrumTrack(this.trackId),
+      keepSound: true,
     })
+    Object.assign(this.opened, { capo: this.form.capo, tuning: [...this.form.tuning] })
     this.showModal()
+  }
+
+  /** The tuning, capo or string count differs from the track's. */
+  get tuningChanged(): boolean {
+    const { form, opened } = this
+    return !form.drums && (form.capo !== opened.capo || form.tuning.join() !== opened.tuning.join())
+  }
+
+  /** The Arrange dialog for this track (more ways to fit it to the player). */
+  openArrange(): void {
+    this.closeModal()
+    void openDialog(DIALOGS.ARRANGE, { trackId: this.trackId })
   }
 
   /** A new string count starts from that count's standard tuning. */
@@ -77,7 +99,26 @@ export class InstrumentSettingsModalHandler extends BaseModalHandler {
     this.form.tuning = [...(DEFAULT_TUNINGS[numStrings] ?? DEFAULT_TUNINGS[6])]
   }
 
-  submit(): void {
+  async submit(): Promise<void> {
+    const { trackId, form } = this
+    if (form.keepSound && this.tuningChanged) {
+      // The re-fretting (lazy `arrange` chunk) and the settings are one undo step.
+      const arrange = await import('../arrange/arrangeCommands')
+      const change = { tuning: form.tuning.slice(0, form.numStrings), capo: form.capo }
+      let result: ArrangeResult | undefined
+      editTransaction('Track settings', () => {
+        result = arrange.refretTrackForTuning(trackId, change)
+        this.saveSettings()
+      })
+      if (result && result.moved > 0) arrange.reportResult('Same sound in the new tuning', result)
+      this.closeModal()
+      return
+    }
+    this.saveSettings()
+    this.closeModal()
+  }
+
+  private saveSettings(): void {
     const { trackId, form } = this
     recordTrackEdit(
       'Track settings',
@@ -97,7 +138,6 @@ export class InstrumentSettingsModalHandler extends BaseModalHandler {
       },
       refreshTrackSettings,
     )
-    this.closeModal()
   }
 }
 

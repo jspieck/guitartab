@@ -67,6 +67,22 @@
         </div>
       </div>
 
+      <div v-if="!form.drums" class="modal-section instrument-settings-arrange">
+        <ModalToggle
+          v-if="handler.tuningChanged"
+          input-id="keepSoundCheckbox"
+          label="Keep the sound: move the notes to fit the new tuning and capo"
+          :checked="form.keepSound"
+          @change="form.keepSound = $event"
+        />
+        <p v-if="handler.tuningChanged && !form.keepSound" class="instrument-settings-help">
+          The frets stay as they are, so the part sounds in the new tuning.
+        </p>
+        <button id="openArrangeFromSettings" type="button" class="modal-secondary-button" @click="handler.openArrange()">
+          Arrange for my hands: position, easy version, key…
+        </button>
+      </div>
+
       <div class="modal-submit-row">
         <SubmitButton @submit-info="handler.submit()" />
       </div>
@@ -215,6 +231,12 @@ onBeforeUnmount(() => {
   color: var(--color-text-muted);
   font-size: 13px;
   line-height: 1.4;
+}
+
+.instrument-settings-arrange {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
 }
 
 .instrument-settings-tuning-shell {

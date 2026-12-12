@@ -63,6 +63,7 @@ const HANDLER_CLASSES: Record<string, new () => BaseModalHandler> = {
   [DIALOGS.CHORD_MANAGER.id]: definePlainModal<{ trackId: number }>(DIALOGS.CHORD_MANAGER),
   [DIALOGS.COPYRIGHT.id]: definePlainModal(DIALOGS.COPYRIGHT),
   [DIALOGS.JAM.id]: JamModalHandler,
+  [DIALOGS.ARRANGE.id]: definePlainModal<{ trackId?: number }>(DIALOGS.ARRANGE),
 }
 
 const handlers = new Map<string, BaseModalHandler>()

@@ -5,6 +5,13 @@ after an update (File → What's new). Write for players, not developers: one li
 `##` headings, `-` points; `**bold**` and `` `code` `` work inside a line. The heading is what
 "seen" remembers, so give every release a new one.
 
+## December 2026: arranged for your hands
+
+- **Another tuning, same sound:** switch a part to drop D, half a step down, open G, DADGAD or a capo (⋯ track menu → Arrange for my hands…), or change its strings in the track settings with "Keep the sound" on, and the notes move to the frets and strings that keep every pitch, chosen to be easy to play.
+- **Same sound, other position:** move the selection or the whole part up the neck (say, a riff to 7th position) or to the easiest place to play it.
+- **Easy version:** adds a simpler copy of a part as a new track: the bass note and the top note of each chord, rhythms rounded to eighths or quarters, fast fills left out. The original stays as it was.
+- **The song in another key:** move every part up or down to fit your voice, with a capo suggestion that keeps the open chord shapes. Chord names and diagrams follow.
+
 ## December 2026: the app listens
 
 - **Play along and get scored:** play with your guitar into the microphone, or with a MIDI guitar or keyboard, and every note on the tab turns green (on time), amber (early or late, with how many milliseconds) or red (wrong or missed), with a score for each pass and section. In the practice options, or the ⋯ menu on phones. Works for piano and keys parts too.

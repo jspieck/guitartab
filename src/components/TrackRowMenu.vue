@@ -13,6 +13,10 @@
         <AppIcon name="edit" />
         <span>Track settings and tuning…</span>
       </button>
+      <button id="trackMenuArrange" type="button" role="menuitem" class="track-menu__item" @click="choose(openArrange)">
+        <AppIcon name="guitar" />
+        <span>Arrange for my hands…</span>
+      </button>
       <button id="trackMenuInstrument" type="button" role="menuitem" class="track-menu__item" @click="choose(openChangeInstrument)">
         <AppIcon name="guitar" />
         <span>Change instrument…</span>
@@ -34,7 +38,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
-import { openChangeInstrument, openTrackSettings, requestDeleteTrack } from '../services/editor/trackActions'
+import { openArrange, openChangeInstrument, openTrackSettings, requestDeleteTrack } from '../services/editor/trackActions'
 import AppIcon from './AppIcon.vue'
 import { focusMenuItem } from './toolbar/menuKeyboard'
 

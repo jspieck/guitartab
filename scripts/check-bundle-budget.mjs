@@ -42,8 +42,14 @@ const BUDGETS_KB = {
   // commands, loaded by the Jam dialog (23 KB); the song builder it shares with the demo (2 KB)
   'jam-': 28,
   'song-builder-': 4,
-  // Dialog handlers, the Guitar Pro readers and fflate (audit Big win 30), all loaded on use
-  'dialog-handlers-': 24,
+  // Arranging for the player's hands (audit Big win 40): fingering planner, easy version,
+  // transposing; loaded by the Arrange and track settings dialogs. The add-tracks command it
+  // shares with the jam is its own small chunk.
+  'arrange-': 18,
+  'track-insertion-': 3,
+  // Dialog handlers, the Guitar Pro readers and fflate (audit Big win 30), all loaded on use;
+  // the handlers 25 KB with the track settings' "keep the sound" of Big win 40
+  'dialog-handlers-': 25,
   'gp-import-': 34,
   'zip-': 8,
   // Audio export: render plan, offline render, WAV and Ogg Opus writers (audit Big win 29)
@@ -166,6 +172,9 @@ const LAZY_CHUNKS = [
   'jam-',
   'JamModal-',
   'song-builder-',
+  'arrange-',
+  'track-insertion-',
+  'ArrangeModal-',
   'audio-export-',
   'AudioExportModal-',
   'soundfont-',

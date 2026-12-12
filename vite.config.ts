@@ -98,6 +98,16 @@ const MODULE_CHUNKS: Record<string, string[]> = {
   // Backing tracks from a chord progression (Big win 39): parser, styles, generator, commands.
   // Loaded by the Jam dialog.
   jam: ['/src/services/jam/'],
+  // Arranging for the player's hands (Big win 40): the fingering planner, the easy version,
+  // transposing the song, their commands. Loaded by the Arrange and track settings dialogs.
+  arrange: [
+    '/src/services/arrange/',
+    '/src/utils/fingering.ts',
+    '/src/utils/easyVersion.ts',
+    '/src/utils/songTranspose.ts',
+  ],
+  // Adding finished tracks as one undo step, shared by the jam and the easy version.
+  'track-insertion': ['/src/services/trackInsertion.ts'],
   // The building blocks of songs written in code: the demo, the example shuffle and the jam
   // generator share them, so the demo on a first visit doesn't load the jam chunk.
   'song-builder': ['/src/data/songBuilder.ts'],

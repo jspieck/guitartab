@@ -100,6 +100,7 @@
         <button id="compactDockToggle" type="button" role="menuitem" @click="run(toggleDock)">{{ practiceDockState.instrument === 'off' ? 'Fretboard under the tab' : 'Hide the fretboard/keyboard' }}</button>
         <div class="compact-menu__heading" role="presentation">Track</div>
         <button type="button" role="menuitem" @click="run(() => openTrackSettings(currentTrackId))">Track settings and tuning…</button>
+        <button id="compactArrange" type="button" role="menuitem" @click="run(() => openArrange(currentTrackId))">Arrange for my hands…</button>
         <button type="button" role="menuitem" @click="run(() => openChangeInstrument(currentTrackId))">Change instrument…</button>
         <button type="button" role="menuitem" @click="run(openAddTrack)">Add track…</button>
         <button type="button" role="menuitem" class="compact-menu__danger" @click="run(() => requestDeleteTrack(currentTrackId))">Delete track…</button>
@@ -125,6 +126,7 @@ import { setSongTempo } from '../../services/editor/songSettingsCommands'
 import { toolbarAction } from '../../services/editor/toolbarActions'
 import {
   openAddTrack,
+  openArrange,
   openChangeInstrument,
   openTrackSettings,
   requestDeleteTrack,

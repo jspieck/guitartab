@@ -1,15 +1,10 @@
 import { toRaw } from 'vue'
 import Song, { type Chord } from '../../stores/song'
-import { cloneData, editTransaction, executeCommand, type EditCommand } from '../editor/editCommands'
-import { createMeasures, insertBars } from '../editor/measureStructureCommands'
-import { initTrackPlayback, switchTrack } from '../editor/trackLoading'
-import { adaptRangeToTrackRemove } from '../editor/rangeSelection'
-import { requestFullRender } from '../editor/renderCommands'
-import { resetScoreTracks } from '../../stores/scoreViewState'
-import { audioGraph } from '../audio/audioGraph'
+import { editTransaction, executeCommand } from '../editor/editCommands'
+import { insertBars } from '../editor/measureStructureCommands'
+import { addTracksCommand, freeChannels } from '../trackInsertion'
 import { loadBuiltSong } from '../songImport'
 import { loopBars } from '../sectionLoops'
-import type { GpifSong } from '../import/songData'
 import { progressionFromChordNames } from './chordProgression'
 import { generateJam, type JamOptions } from './jamGenerator'
 import { METERS, type Meter } from './jamStyles'
@@ -75,16 +70,6 @@ export function songChordProgression(): string {
   return progressionFromChordNames(deduped)
 }
 
-/** Channels for the new pitched tracks: unused ones, never the drum channel 9. */
-function freeChannels(): number[] {
-  const used = new Set(Song.tracks.flatMap((track) => [track.channel.index, track.primaryChannel]))
-  const free = Array.from({ length: 16 }, (_, channel) => channel).filter(
-    (channel) => channel !== 9 && !used.has(channel),
-  )
-  // More than 15 tracks: share channels (each track has its own bus and program anyway).
-  return [...free, 0, 1, 2]
-}
-
 /**
  * Adds the jam's tracks to the song as one undo step, in the song's time signature and
  * tempo. A longer progression adds bars at the end; a shorter one repeats to the song's end.
@@ -109,57 +94,10 @@ export function addJamTracks(options: Omit<JamOptions, 'meter' | 'tempo' | 'minB
   const extraBars = progressionBars - Song.numMeasures
   editTransaction('Add backing tracks', () => {
     if (extraBars > 0) insertBars(Song.numMeasures, extraBars)
-    executeCommand(addTracksCommand(song, firstTrack))
+    executeCommand(addTracksCommand('Add backing tracks', song, firstTrack))
   })
   loopBars(0, Math.min(progressionBars, options.bars.length) - 1)
   return song.tracks.length
-}
-
-function addTracksCommand(song: GpifSong, firstTrack: number): EditCommand {
-  let first = firstTrack
-  const count = song.tracks.length
-  return {
-    label: 'Add backing tracks',
-    apply() {
-      for (let i = 0; i < count; i += 1) {
-        const trackId = first + i
-        const added = cloneData(song.tracks[i])
-        Song.tracks[trackId] = added
-        Song.measures[trackId] = cloneData(song.measures[i])
-        Song.chordsMap[trackId] = new Map(song.chords[i])
-        Song.measureMoveHelper[trackId] = song.measures[i].map((voices) => voices.map(() => []))
-        const channel = added.channel.index
-        const mix = (Song.allChannels[channel] as (typeof Song.allChannels)[number] | undefined) ?? {
-          volume: 127,
-          balance: 63,
-          chorus: 0,
-          reverb: 0,
-          phaser: 0,
-          tremolo: 0,
-        }
-        Song.allChannels[channel] = { ...mix, cInstrument: added.program }
-        for (let voice = 0; voice < Song.numVoices; voice += 1) createMeasures(trackId, voice)
-        initTrackPlayback(trackId)
-      }
-    },
-    invert() {
-      for (let trackId = first + count - 1; trackId >= first; trackId -= 1) adaptRangeToTrackRemove(trackId)
-      Song.measures.splice(first, count)
-      Song.tracks.splice(first, count)
-      Song.playBackInstrument.splice(first, count)
-      Song.chordsMap.splice(first, count)
-      Song.measureMoveHelper.splice(first, count)
-      resetScoreTracks()
-      audioGraph.updateBusses(Song.playBackInstrument)
-      if (Song.currentTrackId >= first) switchTrack(Math.max(0, first - 1), 0, true)
-    },
-    afterChange: requestFullRender,
-    adaptToTrackRemove(trackId) {
-      if (trackId >= first && trackId < first + count) return false
-      if (trackId < first) first -= 1
-      return true
-    },
-  }
 }
 
 /** Whether any track has a note (adding a band to an empty song makes little sense). */

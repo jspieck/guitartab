@@ -18,9 +18,10 @@ import { normalizeDrumTrack } from './drumTracks'
 
 /** Stops playback and puts cursor, selection and track back to the start. */
 export function resetEditorState(): void {
-  playback.stop()
+  // First: stopping reads the current track, which the new song may not have.
   Song.currentTrackId = 0
   Song.currentVoiceId = 0
+  playback.stop()
   selectionState.cursor = { trackId: 0, voiceId: 0, blockId: 0, beatId: 0, string: 0 }
   tupletState.groups.length = 0
   clearRange()

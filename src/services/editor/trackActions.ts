@@ -18,6 +18,11 @@ export async function openTrackSettings(trackId: number): Promise<void> {
   await openDialog(DIALOGS.INSTRUMENT_SETTINGS, { trackId })
 }
 
+/** Another tuning, position, easy version or key for the track (Big win 40). */
+export function openArrange(trackId: number): void {
+  void openDialog(DIALOGS.ARRANGE, { trackId })
+}
+
 /** The instrument picker, changing the instrument of `trackId`. */
 export async function openChangeInstrument(trackId: number): Promise<void> {
   // openModal sets the target track itself; without an argument it adds a track.

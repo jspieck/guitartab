@@ -905,6 +905,11 @@ body {
 .modal-primary-button:hover {
     background: var(--color-accent-strong);
 }
+.modal-primary-button:disabled {
+    background: var(--color-accent);
+    opacity: 0.5;
+    cursor: not-allowed;
+}
 .modal-primary-button:focus-visible {
     outline: 2px solid var(--color-focus);
     outline-offset: 2px;

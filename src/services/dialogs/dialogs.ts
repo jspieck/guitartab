@@ -51,6 +51,7 @@ export const DIALOGS = {
   EXAMPLE_SONGS: { id: 'exampleSongsModal', name: 'Example songs' },
   CLOUD_SONGS: { id: 'cloudSongsModal', name: 'Cloud songs' },
   JAM: { id: 'jamModal', name: 'Jam' },
+  ARRANGE: { id: 'arrangeModal', name: 'Arrange' },
 } as const satisfies Record<string, DialogDefinition>
 
 type DialogHandlers = typeof import('./dialogHandlers')

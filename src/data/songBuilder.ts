@@ -142,8 +142,11 @@ export function assembleSong(
   tracks: Track[],
   parts: Beat[][][],
 ): GpifSong {
-  const measures = parts.map((part, t) => part.map((voice) => [voice, emptyVoice(tracks[t].numStrings)]))
-  const chords = parts.map((part) => {
+  // The parts are module constants that reuse beats (a riff played twice is the same array):
+  // copied, so an edit to one bar doesn't change another, or the song the next time it loads.
+  const copied: Beat[][][] = JSON.parse(JSON.stringify(parts))
+  const measures = copied.map((part, t) => part.map((voice) => [voice, emptyVoice(tracks[t].numStrings)]))
+  const chords = copied.map((part) => {
     const map = new Map<string, Chord>()
     for (const voice of part) for (const one of voice) if (one.chord) map.set(one.chord.name, one.chord)
     return map
