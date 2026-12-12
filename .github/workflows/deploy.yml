@@ -1,11 +1,12 @@
 name: Deploy branch
 
 # Builds the app and pushes the finished dist/ to a branch the netcup webhosting (Plesk Git,
-# automatic deployment via webhook) pulls into a document root (Big win 33, DEPLOYMENT.md):
+# automatic deployment via webhook) pulls into a document root (Big win 33, DEPLOYMENT.md).
+# Every push to main deploys both sites right away; it does not wait for CI (the full checks,
+# e2e and screenshots run locally before a push, `npm run verify`):
 #
-#   deploy          production: from a tag v*, by hand, or (while the repository variable
-#                   PRODUCTION_ON_MAIN isn't "false") from every green push to main
-#   deploy-staging  staging.<domain>: every green push to main, or by hand; not indexed
+#   deploy          production
+#   deploy-staging  staging.<domain>, not indexed
 #
 # Each deploy keeps the hashed files of earlier deploys for 30 days (open tabs still load
 # their lazy chunks; scripts/deploy/keep-old-assets.mjs), and the branches keep their history.
@@ -25,12 +26,8 @@ name: Deploy branch
 #                               (logs/ and backups/ appear on the host, never in the branch)
 
 on:
-  workflow_run:
-    workflows: [CI]
-    types: [completed]
-    branches: [main]
   push:
-    tags: ['v*']
+    branches: [main]
   workflow_dispatch:
     inputs:
       target:
@@ -48,13 +45,9 @@ env:
 jobs:
   plan:
     name: Decide what to deploy
-    if: >-
-      github.event_name != 'workflow_run' ||
-      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      actions: read
     outputs:
       sha: ${{ steps.plan.outputs.sha }}
       version: ${{ steps.plan.outputs.version }}
@@ -62,28 +55,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          # The commit CI tested, the tag, or the commit asked for by hand.
-          ref: ${{ inputs.ref || github.event.workflow_run.head_sha || github.sha }}
+          # The pushed commit, or the one asked for by hand.
+          ref: ${{ inputs.ref || github.sha }}
       - id: plan
         env:
-          GH_TOKEN: ${{ github.token }}
           EVENT: ${{ github.event_name }}
           INPUT_TARGET: ${{ inputs.target }}
-          PRODUCTION_ON_MAIN: ${{ vars.PRODUCTION_ON_MAIN }}
         run: |
           sha=$(git rev-parse HEAD)
           version="$(node -p "require('./package.json').version")+${sha:0:7}"
-          case "$EVENT" in
-            workflow_run)
-              if [ "$PRODUCTION_ON_MAIN" = "false" ]; then targets='["staging"]'; else targets='["staging","production"]'; fi ;;
-            push)
-              # A tag goes live only if CI passed on its commit.
-              passed=$(gh run list --workflow ci.yml --commit "$sha" --status success --json databaseId --jq length)
-              if [ "$passed" = "0" ]; then echo "::error::CI has not passed on $sha; push the commit to main first."; exit 1; fi
-              targets='["production"]' ;;
-            *)
-              targets="[\"$INPUT_TARGET\"]" ;;
-          esac
+          if [ "$EVENT" = "push" ]; then targets='["staging","production"]'; else targets="[\"$INPUT_TARGET\"]"; fi
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "targets=$targets" >> "$GITHUB_OUTPUT"

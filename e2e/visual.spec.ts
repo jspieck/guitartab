@@ -5,8 +5,8 @@ import { loadEffectsShowcase } from './fixtures/effectsShowcase'
 /**
  * Pixel baselines for the main surfaces. Locally they are compared with the committed
  * `*-chromium-win32.png` files (after an intended visual change:
- * npx playwright test visual --update-snapshots). On CI there are no committed Linux baselines:
- * the e2e job draws them from the base commit (the `@visual` tag, .github/workflows/ci.yml).
+ * npx playwright test visual --update-snapshots). CI takes no screenshots; they run locally
+ * before a push.
  */
 
 const SCREENSHOT = { maxDiffPixelRatio: 0.01, animations: 'disabled' } as const

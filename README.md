@@ -1,98 +1,70 @@
-# Guitar Tab Editor
+# SereneTab
 
-A modern web-based guitar tablature editor built with Vue 3, TypeScript, and Vite. Create, edit, and play guitar tabs with an intuitive interface and professional audio features.
+A guitar tab editor and player that runs in the browser. Write tabs with the keyboard or a touch
+pad, hear them played back with SoundFont instruments, and read them as tab or standard
+notation.
 
-## Features
+It opens Guitar Pro 3–8, MusicXML and MIDI files, and saves its own `.gt` format. It exports
+GP5, GPX, MusicXML, MIDI, WAV/Opus audio, PDF and SVG.
 
-- 🎸 Interactive guitar tab creation and editing
-- 🎵 Real-time audio playback with high-quality guitar samples
-- 🎹 Multi-instrument support (Guitar, Bass, Drums, Piano)
-- 🎛️ Professional audio tools:
-  - Equalizer
-  - Mixer
-  - Compressor
-  - Effects
-- 📝 Music notation features:
-  - Chord diagrams
-  - Time signatures
-  - Tempo markers
-  - Repeats
-  - Grace notes
-- 🎮 MIDI device support
-- 🌓 Light/Dark mode
-- 💾 Import/Export capabilities
+## What it does
 
-## Development Setup
+- Tab editing with multiple tracks and two voices per track, plus undo for every edit.
+- Effects: bends, slides, hammer-ons, vibrato, harmonics, tremolo bar, grace notes, ties,
+  tuplets.
+- Bar structure: time and key signatures, repeats, voltas, D.C./D.S./Coda, lyrics, chord
+  diagrams.
+- Standard notation drawn under the tab (VexFlow), and a score view with several tracks at
+  once.
+- Playback for guitar, bass, piano and drums, with a mixer, per-track EQ, compressor and amp
+  simulation.
+- Practice tools: loops, a speed trainer, count-in, metronome, tuner, a fretboard/keyboard dock,
+  and play-along scoring from the microphone or a MIDI device.
+- Backing tracks generated from a chord progression.
+- A phone layout with a touch note pad.
+- Light and dark mode.
 
-### Prerequisites
+## Running it locally
 
-- [Node.js](https://nodejs.org/) (v16 or higher)
-- [npm](https://www.npmjs.com/) or [yarn](https://yarnpkg.com/)
+You need Node.js 20 or newer.
 
-### Recommended IDE Setup
-
-- [VS Code](https://code.visualstudio.com/) with the following extensions:
-  - [Volar](https://marketplace.visualstudio.com/items?itemName=Vue.volar)
-  - [TypeScript Vue Plugin (Volar)](https://marketplace.visualstudio.com/items?itemName=Vue.vscode-typescript-vue-plugin)
-
-### Installation
-
-1. Clone the repository
-```bash
-git clone [repository-url]
-```
-2. Install dependencies
 ```bash
 npm install
+npm run dev:local        # http://127.0.0.1:4173
 ```
-or
+
+The instrument samples (GeneralUser GS SoundFont) are not in the repository. Without them the
+app loads but stays silent. You can put the files into `public/audio/` (see
+`public/audio/README.txt`), or generate a small stand-in:
+
 ```bash
-yarn install
+node scripts/make-test-soundfont.mjs
 ```
-3. Start the development server
+
+## Checks
+
 ```bash
-npm run dev
+npm run verify           # typecheck, lint, unit tests, build, bundle size budgets
+npx playwright test      # end-to-end tests, desktop and phone
+npm run test:smoke       # the production build in Chromium, Firefox and WebKit (build first)
 ```
-or
-```bash
-yarn dev
-```
-## Building for Production
-```bash
-npm run build
-```
-or
-```bash
-yarn build
-```
-## Type Support
 
-This project uses TypeScript for type safety. For `.vue` imports, we use `vue-tsc` for type checking. The TypeScript configuration is set up to work with Vue 3's `<script setup>` syntax.
+CI runs only the fast checks. Run the Playwright suites before pushing to `main`, because every
+push deploys.
 
-## Contributing
+## Deploying
 
-Contributions are welcome! Please feel free to submit a Pull Request.
+A push to `main` builds the app on GitHub and publishes it to the `deploy` (production) and
+`deploy-staging` branches. Plesk pulls them from there. The hosting setup is described in
+`../DEPLOYMENT.md`, and the backend in `server/README.md`.
 
-## License
+## Further reading
 
-MIT License
+- `ARCHITECTURE.md`: how the code is organised (rendering, editing, playback, file formats).
+- `HANDOVER.md`: what was built, how it was verified, and what is still open.
+- `CHANGELOG.md`: user-facing release notes (also shown in the app).
 
-Copyright (c) 2024 Jan Spieck
+## Licence
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+MIT, see [LICENSE](LICENSE). Third-party code and sample credits are in
+`THIRD_PARTY_NOTICES.md` and `public/examples/CREDITS.md`.
