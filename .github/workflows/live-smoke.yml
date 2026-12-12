@@ -55,7 +55,7 @@ jobs:
           fi
       - uses: actions/checkout@v4
         if: steps.site.outputs.skip != 'true'
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         if: steps.site.outputs.skip != 'true'
         with:
           node-version: 22
