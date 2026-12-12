@@ -137985,7 +137985,7 @@ var FEEDBACK_LIMITS = {
 };
 
 // server/src/version.ts
-var SERVER_VERSION = true ? "0.0.0+1ebd2c2" : "0.0.0+dev";
+var SERVER_VERSION = true ? "0.0.0+ad868e5" : "0.0.0+dev";
 
 // server/src/routes/public.ts
 var DB_TIMEOUT_MS = 3e3;
