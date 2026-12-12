@@ -1,0 +1,8 @@
+{
+  "name": "serenetab-site",
+  "private": true,
+  "main": "app.js",
+  "engines": {
+    "node": ">=20"
+  }
+}
