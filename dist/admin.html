@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Reported links – SereneTab admin</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="stylesheet" href="/legal.css" />
+    <link rel="stylesheet" href="/admin.css" />
+    <script type="module" src="/admin.js"></script>
+  </head>
+  <body>
+    <main>
+      <p class="back"><a href="/">← SereneTab</a></p>
+      <h1>Reported share links</h1>
+      <p class="updated">
+        For the site owner (Big win 49). Needs the server's <code>ADMIN_TOKEN</code>; it stays in this tab only.
+        Taking a link down stops it from opening and keeps its song from being shared again until you restore it.
+      </p>
+
+      <form id="tokenForm" class="admin-row">
+        <label for="token">Admin token</label>
+        <input id="token" type="password" autocomplete="off" required minlength="32" />
+        <button type="submit" class="site-button">Load</button>
+      </form>
+
+      <form id="lookupForm" class="admin-row">
+        <label for="lookup">Find a link</label>
+        <input id="lookup" type="text" placeholder="https://…/s/abc… or the id" />
+        <button type="submit">Show</button>
+      </form>
+
+      <p class="admin-row">
+        <label><input id="showAll" type="checkbox" /> Also show handled reports</label>
+      </p>
+
+      <p id="status" role="status" class="updated"></p>
+      <div id="list"></div>
+    </main>
+  </body>
+</html>
