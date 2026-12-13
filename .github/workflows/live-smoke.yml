@@ -53,7 +53,7 @@ jobs:
             echo "::notice::No address for $TARGET (repository variable SITE_URL / STAGING_URL); skipped."
             echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: steps.site.outputs.skip != 'true'
       - uses: actions/setup-node@v4
         if: steps.site.outputs.skip != 'true'

@@ -53,7 +53,7 @@ jobs:
       version: ${{ steps.plan.outputs.version }}
       targets: ${{ steps.plan.outputs.targets }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           # The pushed commit, or the one asked for by hand.
           ref: ${{ inputs.ref || github.sha }}
@@ -88,7 +88,7 @@ jobs:
       # Where the app finds the backend; empty: a static deploy without one.
       BACKEND_URL: ${{ matrix.target == 'production' && vars.BACKEND_URL || vars.STAGING_BACKEND_URL }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ needs.plan.outputs.sha }}
       - uses: actions/setup-node@v4
