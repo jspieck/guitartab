@@ -5,6 +5,19 @@ after an update (File → What's new). Write for players, not developers: one li
 `##` headings, `-` points; `**bold**` and `` `code` `` work inside a line. The heading is what
 "seen" remembers, so give every release a new one.
 
+## December 2026: share a song with a link
+
+- **Share links:** in My library, "Share…" makes a short link to a song, optionally opening at your loop and practice speed. Anyone with the link can listen and play along; the link shows your newest version, can expire, and you can turn it off any time.
+- **Looks good in chats:** a shared link shows the song's title and a picture of its first row in WhatsApp, Discord and forums.
+- **Save a copy:** signed-in visitors can save a shared song to their own library. Every shared page has a "Report" link.
+
+## December 2026: help with writing
+
+- **Scales on the neck:** the fretboard under the tab and the guitar window can show the key's scale, its pentatonic or blues scale, or the notes of the chord at the cursor, with the root marked. It follows the song while it plays, so you see what fits when you jam. Click a dot to put that note into the tab.
+- **Harmonize:** select a melody (or take the whole part) and add a second voice a third, sixth or octave above or below, in the key, into voice 2 or as a new track (⋯ track menu or right-click → Harmony and bass line…).
+- **Bass line from the chords:** a new bass track that follows the chord names of your song: roots, root and fifth, or a walking line.
+- **What comes next:** the chord window and the jam suggest the chords that commonly follow the last one in the key.
+
 ## December 2026: arranged for your hands
 
 - **Another tuning, same sound:** switch a part to drop D, half a step down, open G, DADGAD or a capo (⋯ track menu → Arrange for my hands…), or change its strings in the track settings with "Keep the sound" on, and the notes move to the frets and strings that keep every pitch, chosen to be easy to play.

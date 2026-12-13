@@ -8,6 +8,7 @@ import {
   getRecoverableDraft,
   isSongDirty,
   listDrafts,
+  loadKeepingDraftOffer,
   markSongSaved,
   scheduleAutosave,
   setupAutosaveListeners,
@@ -169,6 +170,22 @@ describe('songAutosave', () => {
     expect(await getRecoverableDraft()).toBeNull()
     // Still available in the drafts list.
     expect(await listDrafts()).toHaveLength(1)
+  })
+
+  it('keeps offering the draft after a shared song was opened (Big win 49)', async () => {
+    edit('song-v2')
+    await flushAutosave()
+    clock += 1_000
+    // A share link's page loads someone else's song, which marks the editor clean.
+    loadKeepingDraftOffer(() => {
+      content = 'shared song'
+      markSongSaved()
+    })
+    expect(isSongDirty()).toBe(false)
+
+    content = 'song-v1'
+    startSession()
+    expect((await getRecoverableDraft())?.title).toBe('My Song')
   })
 
   it('stops offering a dismissed draft but keeps it listed', async () => {

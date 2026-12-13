@@ -25,6 +25,7 @@ import {
   songView,
   usageOf,
 } from '../library'
+import { deleteShares } from '../shares'
 
 /**
  * `/api/songs`: the signed-in user's library. Every query is scoped to that user; another
@@ -247,6 +248,8 @@ function songMetaRoutes(router: Router, db: Database, json: Handler, writes: Han
     if (!song) return
     await db.sequelize.transaction(async (transaction) => {
       await db.LibraryRevision.destroy({ where: { songId: song.id }, transaction })
+      // Its share links stop working at once (Big win 49).
+      await deleteShares(db, { songId: song.id }, transaction)
       // A tombstone: no content, no size; listed by `since` until the retention job removes it.
       await song.update({ deletedAt: new Date(), sizeBytes: 0 }, { transaction })
     })

@@ -133,6 +133,9 @@
         <span class="note-menu__label">{{ action.label }}</span>
         <span v-if="keysOf(action)" class="note-menu__hint">{{ keysOf(action) }}</span>
       </button>
+      <button id="noteMenuWriting" type="button" role="menuitem" class="note-menu__item" @click="openWriting">
+        <span class="note-menu__label">Harmonize or add a bass line…</span>
+      </button>
     </div>
   </Teleport>
 </template>
@@ -154,6 +157,7 @@ import {
 } from '../../services/editor/toolbarActions'
 import { formatCursorPosition } from '../../utils/positionLabel'
 import { focusMenuItem } from './menuKeyboard'
+import { DIALOGS, openDialog } from '../../services/dialogs/dialogs'
 
 const props = defineProps<{
   isPressed: (id: string) => boolean
@@ -191,6 +195,12 @@ const shownEffects = computed(() => (allEffects.value ? everyEffect : quickEffec
 const size = ref({ width: 0, height: 0 })
 
 const isPressed = (id: string) => props.isPressed(id)
+
+/** The writing helpers (Big win 44) for the selection or the part. */
+function openWriting(): void {
+  close({ restoreFocus: false })
+  void openDialog(DIALOGS.WRITING, { trackId: selectionState.cursor.trackId })
+}
 const isDisabled = (id: string) => props.isDisabled(id)
 const isToggle = (action: ToolbarAction) => !COMMANDS.has(action.id)
 

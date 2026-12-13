@@ -21,6 +21,7 @@ import type { ServerConfig } from '../config'
 import type { Database, User } from '../db'
 import { rateLimit, sendError } from '../http'
 import { safeFileName, songView, usageOf } from '../library'
+import { deleteShares, shareView } from '../shares'
 import { SERVER_VERSION } from '../version'
 
 /**
@@ -138,11 +139,16 @@ async function exportFiles(db: Database, user: User): Promise<Record<string, Uin
     files[name] = new Uint8Array(revision.data)
   }
   const sessions = await db.UserSession.findAll({ where: { userId: user.id } })
+  const shares = await db.Share.findAll({
+    where: { userId: user.id },
+    attributes: { exclude: ['previewData'] },
+  })
   const summary = {
     exportedAt: new Date().toISOString(),
     server: SERVER_VERSION,
     account: { ...accountView(user), lastLoginAt: user.lastLoginAt },
     songs: songs.map(songView),
+    shares: shares.map(shareView),
     devices: sessions.map((session) => ({
       browser: session.browser,
       os: session.os,
@@ -180,6 +186,7 @@ function dataRoutes(
       (song) => song.id,
     )
     await db.sequelize.transaction(async (transaction) => {
+      await deleteShares(db, { userId: user.id }, transaction)
       if (songIds.length) await db.LibraryRevision.destroy({ where: { songId: songIds }, transaction })
       await db.LibrarySong.destroy({ where: { userId: user.id }, transaction })
       await db.UserSession.destroy({ where: { userId: user.id }, transaction })

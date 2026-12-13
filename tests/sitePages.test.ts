@@ -48,7 +48,11 @@ describe('static site pages (Big win 34)', () => {
   })
 
   it('links only to pages and files that exist', () => {
-    const known = new Set([...SITE_PAGES.map((entry) => `${entry.slug}.html`), './'])
+    // The app's own HTML entries (vite.config.ts `input`, e.g. the account page) are built pages too.
+    const viteConfig = readFileSync('vite.config.ts', 'utf8')
+    const entries = [...viteConfig.matchAll(/pagePath\('([^']+\.html)'\)/g)].map((match) => match[1])
+    expect(entries).toContain('account.html')
+    const known = new Set([...SITE_PAGES.map((entry) => `${entry.slug}.html`), ...entries, './'])
     for (const entry of SITE_PAGES) {
       const html = renderSitePage(entry, body(entry.slug), null)
       for (const [, target] of html.matchAll(/(?:href|src)="([^"#]+)"/g)) {

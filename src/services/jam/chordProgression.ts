@@ -8,75 +8,10 @@
  *   C/E  D7/F#               slash chords: the bass plays the note after the slash
  */
 
-export const NOTE_NAMES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'] as const
+import { NOTE_NAMES, parseChordName, type ParsedChord } from '../../utils/musicTheory'
 
-const LETTERS: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }
-
-/** Chord qualities by suffix: intervals above the root, in semitones. */
-const QUALITIES: Record<string, { quality: ChordQuality; intervals: number[] }> = {
-  '': { quality: 'major', intervals: [0, 4, 7] },
-  M: { quality: 'major', intervals: [0, 4, 7] },
-  maj: { quality: 'major', intervals: [0, 4, 7] },
-  m: { quality: 'minor', intervals: [0, 3, 7] },
-  min: { quality: 'minor', intervals: [0, 3, 7] },
-  '-': { quality: 'minor', intervals: [0, 3, 7] },
-  '5': { quality: 'power', intervals: [0, 7] },
-  '7': { quality: 'dominant7', intervals: [0, 4, 7, 10] },
-  '9': { quality: 'dominant7', intervals: [0, 4, 7, 10, 14] },
-  '11': { quality: 'dominant7', intervals: [0, 4, 7, 10, 17] },
-  '13': { quality: 'dominant7', intervals: [0, 4, 7, 10, 21] },
-  maj7: { quality: 'major7', intervals: [0, 4, 7, 11] },
-  M7: { quality: 'major7', intervals: [0, 4, 7, 11] },
-  Δ: { quality: 'major7', intervals: [0, 4, 7, 11] },
-  maj9: { quality: 'major7', intervals: [0, 4, 7, 11, 14] },
-  m7: { quality: 'minor7', intervals: [0, 3, 7, 10] },
-  min7: { quality: 'minor7', intervals: [0, 3, 7, 10] },
-  '-7': { quality: 'minor7', intervals: [0, 3, 7, 10] },
-  m9: { quality: 'minor7', intervals: [0, 3, 7, 10, 14] },
-  m6: { quality: 'minor', intervals: [0, 3, 7, 9] },
-  '6': { quality: 'major', intervals: [0, 4, 7, 9] },
-  add9: { quality: 'major', intervals: [0, 4, 7, 14] },
-  madd9: { quality: 'minor', intervals: [0, 3, 7, 14] },
-  sus: { quality: 'sus4', intervals: [0, 5, 7] },
-  sus4: { quality: 'sus4', intervals: [0, 5, 7] },
-  sus2: { quality: 'sus2', intervals: [0, 2, 7] },
-  '7sus4': { quality: 'sus4', intervals: [0, 5, 7, 10] },
-  dim: { quality: 'diminished', intervals: [0, 3, 6] },
-  '°': { quality: 'diminished', intervals: [0, 3, 6] },
-  dim7: { quality: 'diminished', intervals: [0, 3, 6, 9] },
-  '°7': { quality: 'diminished', intervals: [0, 3, 6, 9] },
-  m7b5: { quality: 'halfDiminished', intervals: [0, 3, 6, 10] },
-  ø: { quality: 'halfDiminished', intervals: [0, 3, 6, 10] },
-  aug: { quality: 'augmented', intervals: [0, 4, 8] },
-  '+': { quality: 'augmented', intervals: [0, 4, 8] },
-}
-
-export type ChordQuality =
-  | 'major'
-  | 'minor'
-  | 'power'
-  | 'dominant7'
-  | 'major7'
-  | 'minor7'
-  | 'sus4'
-  | 'sus2'
-  | 'diminished'
-  | 'halfDiminished'
-  | 'augmented'
-
-export interface ParsedChord {
-  /** As typed (normalised: first letter upper case). */
-  name: string
-  /** Pitch class of the root, 0 = C. */
-  root: number
-  quality: ChordQuality
-  /** Semitones above the root, root first. */
-  intervals: number[]
-  /** Pitch class the bass plays: the root, or the note after a slash. */
-  bass: number
-  /** The suffix as typed ("m7", "" for major). */
-  suffix: string
-}
+export { NOTE_NAMES, parseChordName }
+export type { ChordQuality, ParsedChord } from '../../utils/musicTheory'
 
 /** One bar of a progression: its chords share it equally. */
 export type ProgressionBar = ParsedChord[]
@@ -90,46 +25,6 @@ export interface ProgressionError {
 export interface ParsedProgression {
   bars: ProgressionBar[]
   errors: ProgressionError[]
-}
-
-function parseNote(text: string): { pc: number; rest: string } | null {
-  const letter = LETTERS[text[0]?.toUpperCase() ?? '']
-  if (letter == null) return null
-  let pc = letter
-  let index = 1
-  while (text[index] === '#' || text[index] === 'b' || text[index] === '♯' || text[index] === '♭') {
-    // "Bb" is B flat, but "Bbm" is too; a lone "b" after a letter is always a flat.
-    pc += text[index] === '#' || text[index] === '♯' ? 1 : -1
-    index += 1
-  }
-  return { pc: (pc + 12) % 12, rest: text.slice(index) }
-}
-
-/** A chord name ("Am7", "F#m7b5", "C/E"), or null when it isn't one. */
-export function parseChordName(text: string): ParsedChord | null {
-  const trimmed = text.trim()
-  if (trimmed === '') return null
-  const [main, bassText, ...more] = trimmed.split('/')
-  if (more.length > 0) return null
-  const root = parseNote(main)
-  if (root == null) return null
-  const known = QUALITIES[root.rest]
-  if (known == null) return null
-  let bass = root.pc
-  if (bassText != null) {
-    const parsedBass = parseNote(bassText)
-    if (parsedBass == null || parsedBass.rest !== '') return null
-    bass = parsedBass.pc
-  }
-  const name = trimmed[0].toUpperCase() + trimmed.slice(1)
-  return {
-    name,
-    root: root.pc,
-    quality: known.quality,
-    intervals: [...known.intervals],
-    bass,
-    suffix: root.rest,
-  }
 }
 
 interface Token {

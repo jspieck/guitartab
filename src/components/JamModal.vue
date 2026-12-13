@@ -32,6 +32,13 @@
             :title="`Add ${chord.name} (${chord.degree})`" @click="addChord(chord.name)">{{ chord.name }}</button>
         </div>
 
+        <div id="jamNextChords" class="jam__palette jam__palette--extra" role="group"
+          :aria-label="`${nextLabel}: click to add`">
+          <span class="jam__hint" aria-hidden="true">{{ nextLabel }}:</span>
+          <button v-for="chord in nextChords" :key="chord.name" type="button" class="jam__chord jam__chord--small"
+            :title="`Add ${chord.name}${chord.degree ? ` (${chord.degree})` : ''}`" @click="addChord(chord.name)">{{ chord.name }}</button>
+        </div>
+
         <div class="modal-field modal-field-compact jam__field">
           <label for="jamProgression">Chord progression</label>
           <textarea
@@ -161,6 +168,7 @@ import {
 } from '../services/jam/chordPalette'
 import { JAM_PARTS, jamProblems, type JamPart } from '../services/jam/jamGenerator'
 import { JAM_STYLES, jamStyle, styleMeters } from '../services/jam/jamStyles'
+import { nextChordSuggestions } from '../utils/musicTheory'
 
 const handler = getDialogHandler<JamModalHandler>(DIALOGS.JAM.id)
 const { form, song, status } = handler
@@ -230,6 +238,11 @@ function useSongChords() {
 }
 
 const parsed = computed(() => parseProgression(form.text, form.barsPerChord))
+
+// Common next chords after the last one typed (Big win 44).
+const lastChord = computed(() => parsed.value.bars.at(-1)?.at(-1) ?? null)
+const nextChords = computed(() => nextChordSuggestions(lastChord.value, key.value, 5))
+const nextLabel = computed(() => (lastChord.value ? `After ${lastChord.value.name}` : 'To start'))
 const problems = computed(() => {
   const list = parsed.value.errors.map((error) => error.message)
   const current = meter.value

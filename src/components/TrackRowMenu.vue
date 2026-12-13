@@ -17,6 +17,10 @@
         <AppIcon name="guitar" />
         <span>Arrange for my hands…</span>
       </button>
+      <button id="trackMenuWriting" type="button" role="menuitem" class="track-menu__item" @click="choose(openWriting)">
+        <AppIcon name="edit" />
+        <span>Harmony and bass line…</span>
+      </button>
       <button id="trackMenuInstrument" type="button" role="menuitem" class="track-menu__item" @click="choose(openChangeInstrument)">
         <AppIcon name="guitar" />
         <span>Change instrument…</span>
@@ -40,6 +44,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { openArrange, openChangeInstrument, openTrackSettings, requestDeleteTrack } from '../services/editor/trackActions'
 import AppIcon from './AppIcon.vue'
+import { DIALOGS, openDialog } from '../services/dialogs/dialogs'
 import { focusMenuItem } from './toolbar/menuKeyboard'
 
 /** A track's menu in the sequencer, opened from the edit button at the end of its row. */
@@ -47,6 +52,9 @@ const props = defineProps<{ trackId: number; trackName: string; anchor: HTMLElem
 const emit = defineEmits<{ close: [] }>()
 
 const menuRef = ref<HTMLElement | null>(null)
+
+/** Harmonize the part or add a bass line from the chords (Big win 44). */
+const openWriting = (trackId: number) => void openDialog(DIALOGS.WRITING, { trackId })
 
 // The sequencer sits at the bottom of the window, so the menu opens upwards from the button.
 const style = computed(() => {

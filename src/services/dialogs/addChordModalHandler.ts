@@ -212,6 +212,11 @@ export class AddChordModalHandler extends BaseModalHandler {
 
   private targetTrackId = 0
 
+  /** The beat the chord goes on, for the dialog's next-chord suggestions. */
+  public get target(): { trackId: number; blockId: number; voiceId: number; beatId: number } | null {
+    return this.targetBeat
+  }
+
   public saveChord(): void {
     const chordObj: Chord = {
       capo: this.modalState.chordProperties.capo,

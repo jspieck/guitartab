@@ -1,4 +1,8 @@
-import { NOTE_NAMES, parseChordName, type ProgressionBar } from './chordProgression'
+import { parseChordName, type ProgressionBar } from './chordProgression'
+import { keyName, keySpelling as spelling, type MusicalKey } from '../../utils/musicTheory'
+
+export { keyName }
+export type { MusicalKey }
 
 /**
  * Picking chords instead of typing them (Jam dialog): the chords that belong to a key, the
@@ -6,33 +10,10 @@ import { NOTE_NAMES, parseChordName, type ProgressionBar } from './chordProgress
  * text. Pure, so the dialog only binds it.
  */
 
-export interface MusicalKey {
-  /** Pitch class of the tonic, 0 = C. */
-  tonic: number
-  minor: boolean
-}
-
 export interface PaletteChord {
   name: string
   /** Roman numeral of the chord in the key, e.g. "vi" or "♭VII". */
   degree: string
-}
-
-const SHARPS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
-const FLATS = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B']
-
-/** Note names the way the key writes them: sharps in sharp keys, flats in flat keys. */
-function spelling(key: MusicalKey): readonly string[] {
-  const major = key.minor ? (key.tonic + 3) % 12 : key.tonic
-  const fifths = (major * 7) % 12
-  if (fifths === 0) return NOTE_NAMES
-  // 6 = F# major / D# minor: written with sharps; Gb major is the same keys on a guitar.
-  return fifths <= 6 ? SHARPS : FLATS
-}
-
-/** The key's name, e.g. "A minor" or "Bb major". */
-export function keyName(key: MusicalKey): string {
-  return `${spelling(key)[key.tonic]} ${key.minor ? 'minor' : 'major'}`
 }
 
 /** [semitones above the tonic, suffix, numeral] */

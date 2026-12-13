@@ -53,6 +53,9 @@ const DIALOG_COMPONENTS: Record<string, Component> = {
   [DIALOGS.EXAMPLE_SONGS.id]: lazy(() => import('./ExampleSongsModal.vue')),
   [DIALOGS.JAM.id]: lazy(() => import('./JamModal.vue')),
   [DIALOGS.ARRANGE.id]: lazy(() => import('./ArrangeModal.vue')),
+  [DIALOGS.WRITING.id]: lazy(() => import('./WritingModal.vue')),
+  [DIALOGS.SHARE.id]: lazy(() => import('./sharing/ShareModal.vue')),
+  [DIALOGS.REPORT_SHARE.id]: lazy(() => import('./sharing/ReportShareModal.vue')),
 }
 
 const mountedDialogs = computed(() => dialogState.mounted.filter((id) => DIALOG_COMPONENTS[id] != null))

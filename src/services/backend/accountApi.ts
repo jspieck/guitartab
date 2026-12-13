@@ -13,6 +13,10 @@ import {
   type LibrarySongPatchPayload,
   type LibrarySongResponse,
   type LibraryUsage,
+  type ShareCreatePayload,
+  type SharedSongResponse,
+  type ShareMeta,
+  type ShareReportPayload,
 } from '../../types/backendApi'
 import { backendEndpoint } from './backendUrl'
 
@@ -66,38 +70,29 @@ export async function apiRequest<T>(
   }
 }
 
-/** The text the app shows for an error code. */
+/** The text the app shows for an error code (the server answers only with the code). */
+const ERROR_TEXTS: Partial<Record<ApiErrorCode | 'NETWORK', string>> = {
+  NETWORK: "Couldn't reach the server. Check your connection and try again.",
+  INVALID_CREDENTIALS: "That e-mail address and password don't match.",
+  EMAIL_TAKEN: 'There is already an account for this address. Sign in, or ask for a sign-in link.',
+  TOKEN_INVALID: 'This link has expired or was used already. Ask for a new one.',
+  MAIL_UNAVAILABLE: "The server can't send e-mails right now. Use your password, or try later.",
+  QUOTA_EXCEEDED: 'Your library is full. Delete songs you no longer need to make room.',
+  SONG_INVALID: "The server couldn't read this song file.",
+  PAYLOAD_TOO_LARGE: 'This song is too large for the library.',
+  RATE_LIMITED: 'Too many attempts. Wait a few minutes and try again.',
+  UNAUTHORIZED: 'You are signed out. Sign in again.',
+  VALIDATION_INVALID: 'Please check what you entered.',
+  NOT_FOUND: 'Not found (it may have been deleted).',
+  CONFLICT: 'This song was changed on another device.',
+  SHARE_EXPIRED: 'This shared song has expired. Ask the person who shared it for a new link.',
+  SHARE_TAKEN_DOWN: 'This shared song is no longer available.',
+  SHARE_BLOCKED: 'A link to this song was taken down after a report, so it can’t be shared again.',
+  SHARE_LIMIT: 'This song has as many links as it can have. Turn one off to make a new one.',
+}
+
 export function errorText(code: ApiErrorCode | 'NETWORK'): string {
-  switch (code) {
-    case 'NETWORK':
-      return "Couldn't reach the server. Check your connection and try again."
-    case 'INVALID_CREDENTIALS':
-      return "That e-mail address and password don't match."
-    case 'EMAIL_TAKEN':
-      return 'There is already an account for this address. Sign in, or ask for a sign-in link.'
-    case 'TOKEN_INVALID':
-      return 'This link has expired or was used already. Ask for a new one.'
-    case 'MAIL_UNAVAILABLE':
-      return "The server can't send e-mails right now. Use your password, or try later."
-    case 'QUOTA_EXCEEDED':
-      return 'Your library is full. Delete songs you no longer need to make room.'
-    case 'SONG_INVALID':
-      return "The server couldn't read this song file."
-    case 'PAYLOAD_TOO_LARGE':
-      return 'This song is too large for the library.'
-    case 'RATE_LIMITED':
-      return 'Too many attempts. Wait a few minutes and try again.'
-    case 'UNAUTHORIZED':
-      return 'You are signed out. Sign in again.'
-    case 'VALIDATION_INVALID':
-      return 'Please check what you entered.'
-    case 'NOT_FOUND':
-      return 'Not found (it may have been deleted).'
-    case 'CONFLICT':
-      return 'This song was changed on another device.'
-    default:
-      return 'Something went wrong on the server. Try again later.'
-  }
+  return ERROR_TEXTS[code] ?? 'Something went wrong on the server. Try again later.'
 }
 
 export const accountApi = {
@@ -148,6 +143,37 @@ export const libraryApi = {
     apiRequest<LibrarySongResponse>('GET', songPath(id, `/revisions/${revision}`)),
   restore: (id: string, revision: number) =>
     apiRequest<{ song: LibrarySongMeta }>('POST', songPath(id, `/revisions/${revision}/restore`)),
+}
+
+const sharePath = (id: string, rest = '') => `shares/${encodeURIComponent(id)}${rest}`
+
+/** Share links (Big win 49): the owner's side needs a session, reading and reporting don't. */
+export const shareApi = {
+  list: (songId: string) =>
+    apiRequest<{ shares: ShareMeta[] }>('GET', `shares?songId=${encodeURIComponent(songId)}`),
+  create: (songId: string, options: ShareCreatePayload = {}) =>
+    apiRequest<{ share: ShareMeta }>('POST', 'shares', { songId, ...options }),
+  update: (id: string, changes: ShareCreatePayload) =>
+    apiRequest<{ share: ShareMeta }>('PATCH', sharePath(id), changes),
+  remove: (id: string) => apiRequest<void>('DELETE', sharePath(id)),
+  uploadPreview: (id: string, data: string, revision: number) =>
+    apiRequest<{ share: ShareMeta }>('PUT', sharePath(id, '/preview'), { data, revision }, 60_000),
+  open: (id: string) => apiRequest<SharedSongResponse>('GET', `public/${sharePath(id)}`, undefined, 60_000),
+  report: (id: string, report: ShareReportPayload) =>
+    apiRequest<void>('POST', `public/${sharePath(id, '/report')}`, report),
+}
+
+/** The address of a share link (`/s/<id>` on the site that serves the app). */
+export function shareUrl(
+  id: string,
+  origin = typeof location === 'undefined' ? '' : location.origin,
+): string {
+  return `${origin}/s/${id}`
+}
+
+/** The share id in a page path (`/s/<id>`), or null. */
+export function shareIdFromPath(pathname: string): string | null {
+  return /^\/s\/([A-Za-z0-9_-]{16})\/?$/.exec(pathname)?.[1] ?? null
 }
 
 /** The server's copy in a 409 answer. */

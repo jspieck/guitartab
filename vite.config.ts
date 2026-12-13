@@ -116,6 +116,17 @@ const MODULE_CHUNKS: Record<string, string[]> = {
     '/src/utils/easyVersion.ts',
     '/src/utils/songTranspose.ts',
   ],
+  // Music theory (Big win 44): chord names and tones, keys, scales, harmony, next chords, the
+  // key and chord at a position, the fretboard overlay's setting. Shared by the jam, the
+  // writing helpers, the fretboard dock, the guitar and chord dialogs; never at startup.
+  'music-theory': [
+    '/src/utils/musicTheory.ts',
+    '/src/services/harmonyContext.ts',
+    '/src/stores/scaleOverlayState.ts',
+  ],
+  // Writing helpers (Big win 44): harmonize a selection, a bass line from the chords.
+  // Loaded by the Write a part dialog.
+  writing: ['/src/services/writing/'],
   // Adding finished tracks as one undo step, shared by the jam and the easy version.
   'track-insertion': ['/src/services/trackInsertion.ts'],
   // The building blocks of songs written in code: the demo, the example shuffle and the jam

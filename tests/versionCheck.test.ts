@@ -14,7 +14,7 @@ describe('fetchDeployedVersion', () => {
   it('reads the version and bypasses the cache', async () => {
     const fetcher = vi.fn().mockResolvedValue(response({ version: '1.0.0+abcdef1', changelog: 'x' }))
     expect(await fetchDeployedVersion(fetcher)).toEqual({ version: '1.0.0+abcdef1', changelog: 'x' })
-    expect(fetcher.mock.calls[0][0]).toMatch(/^version\.json\?t=\d+$/)
+    expect(fetcher.mock.calls[0][0]).toMatch(/^\/version\.json\?t=\d+$/)
     expect(fetcher.mock.calls[0][1]).toEqual({ cache: 'no-store' })
   })
 

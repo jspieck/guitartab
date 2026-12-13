@@ -52,6 +52,9 @@ export const DIALOGS = {
   LIBRARY: { id: 'libraryModal', name: 'Library' },
   JAM: { id: 'jamModal', name: 'Jam' },
   ARRANGE: { id: 'arrangeModal', name: 'Arrange' },
+  WRITING: { id: 'writingModal', name: 'Write' },
+  SHARE: { id: 'shareModal', name: 'Share' },
+  REPORT_SHARE: { id: 'reportShareModal', name: 'Report' },
 } as const satisfies Record<string, DialogDefinition>
 
 type DialogHandlers = typeof import('./dialogHandlers')

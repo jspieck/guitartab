@@ -34,6 +34,11 @@ const ALLOWED: Array<{ file: string; line: RegExp; reason: string }> = [
   },
   { file: 'src/services/tabExportSvg.ts', line: /'#ffffff'/, reason: 'exported pages are white paper' },
   {
+    file: 'src/services/sharing/sharePreview.ts',
+    line: /PAPER_COLOR = '#ffffff'/,
+    reason: 'the share link preview is drawn from the white-paper export',
+  },
+  {
     file: 'src/services/notation/classicalNotation.ts',
     line: /setBackgroundFillStyle\('#eed'\)/,
     reason: 'VexFlow annotation background, drawn into the notation SVG',

@@ -317,6 +317,19 @@ export function restoreAutosave(snapshot: Pick<AutosaveSnapshot, 'bytes'>): bool
   return true
 }
 
+/**
+ * Loads a song that isn't the user's (a share link, Big win 49) without taking away the offer of
+ * their own unsaved draft at the next start: the clean marker stays where it was.
+ */
+export function loadKeepingDraftOffer(load: () => void): void {
+  const cleanAt = dependencies().cleanMarker.get()
+  try {
+    load()
+  } finally {
+    dependencies().cleanMarker.set(cleanAt)
+  }
+}
+
 export async function discardAutosaves(): Promise<void> {
   lastSnapshotContent = null
   await dependencies().store.clear()

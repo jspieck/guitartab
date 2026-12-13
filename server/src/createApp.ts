@@ -11,6 +11,7 @@ import { accountRoutes } from './routes/account'
 import { adminRoutes } from './routes/admin'
 import { authRoutes } from './routes/auth'
 import { publicRoutes } from './routes/public'
+import { publicShareRoutes, sharePageRoutes, shareRoutes } from './routes/shares'
 import { songRoutes } from './routes/songs'
 
 /**
@@ -80,7 +81,15 @@ export function createApp(db: Database, config: ServerConfig): express.Express {
   app.use('/api/auth', csrfGuard, authRoutes(db, config))
   app.use('/api/account', csrfGuard, accountRoutes(db, config))
   app.use('/api/songs', csrfGuard, songRoutes(db, config))
+  // Big win 49: share links. Reading and reporting need no account (and no CSRF header: they
+  // use no session).
+  app.use('/api/shares', csrfGuard, shareRoutes(db, config))
+  app.use('/api/public/shares', publicShareRoutes(db, config))
   app.use('/api', (_req, res) => sendError(res, 404, 'NOT_FOUND'))
+
+  // The share page is index.html with the song's link preview; the web server passes `/s/…` on
+  // because no such file exists in the document root.
+  app.use('/s', sharePageRoutes(db, config))
 
   if (config.staticDir && fs.existsSync(path.join(config.staticDir, 'index.html'))) {
     app.use(staticFiles(config.staticDir))

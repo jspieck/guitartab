@@ -219,7 +219,6 @@ import { trackCompressorActive, trackEqActive } from '../services/audio/trackIns
 import SequenceMarker from './SequenceMarker.vue';
 import Fader from './Fader.vue';
 import { openAddTrack, openChangeInstrument } from '../services/editor/trackActions';
-import TrackRowMenu from './TrackRowMenu.vue';
 import { registerMeterCanvas, sequencerState, setSequencerIndicator, setSequencerRange } from '../stores/sequencerState';
 import { useSongData } from '../composables/useSongData';
 import { changeTrackWithLoading, focusEditorPosition } from '../services/editorNavigation';
@@ -233,6 +232,8 @@ import { trackPresetKey } from '../services/audio/samplePlayer';
 
 // On demand: opened from the Amp column; it kept 6 KB in the startup set.
 const TrackAmpPanel = defineAsyncComponent(() => import('./audio/TrackAmpPanel.vue'));
+// Opened by a click, so not part of the startup set.
+const TrackRowMenu = defineAsyncComponent(() => import('./TrackRowMenu.vue'));
 
 /** A track whose SoundFont preset is still loading (streamed; reads the reactive state). */
 function soundLoading(trackId: number): boolean {

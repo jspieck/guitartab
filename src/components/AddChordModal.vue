@@ -86,6 +86,17 @@
           </div>
         </div>
       </div>
+      <div v-if="suggestions.length > 0" class="modal-section chord-suggestions" role="group"
+        :aria-label="`Common next chords in ${suggestionKey}`">
+        <span class="chord-suggestions__label">{{ previousChord ? `After ${previousChord} in ${suggestionKey}` : `To start in ${suggestionKey}` }}</span>
+        <div class="chord-suggestions__chips">
+          <button v-for="one in suggestions" :key="one.name" type="button" class="chord-suggestions__chip"
+            :class="{ 'is-on': handler.getModalState().chordProperties.name === one.name }"
+            :title="one.degree ? `${one.degree} in ${suggestionKey}` : undefined" @click="useSuggestion(one.name)">
+            {{ one.name }}<span v-if="one.degree" class="chord-suggestions__degree">{{ one.degree }}</span>
+          </button>
+        </div>
+      </div>
       <div class="modal-submit-row">
         <SubmitButton @submitInfo="saveChord" />
       </div>
@@ -99,6 +110,11 @@ import { DIALOGS } from "../services/dialogs/dialogs"
 import { AddChordModalHandler } from "../services/dialogs/addChordModalHandler";
 import { getDialogHandler } from "../services/dialogs/dialogHandlers";
 import SubmitButton from "./SubmitButton.vue";
+import { ref, watch } from "vue";
+import Song from "../stores/song";
+import { isDialogOpen } from "../stores/dialogState";
+import { chordAtBeat, keyAt } from "../services/harmonyContext";
+import { keyName, nextChordSuggestions, parseChordName, type SuggestedChord } from "../utils/musicTheory";
 
 const chordNotes = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'H'];
 const stringNotes = ['E', 'A', 'D', 'G', 'H', 'E'];
@@ -112,6 +128,51 @@ const handleChordClick = (e: MouseEvent) => {
 const saveChord = () => {
   handler.saveChord();
 };
+
+/*
+ * Chords that commonly come next (Big win 44): after the chord before this beat, in the bar's
+ * key. A click fills in the name and a shape (from the song's chords, else a common one).
+ */
+const suggestions = ref<SuggestedChord[]>([]);
+const suggestionKey = ref("");
+const previousChord = ref("");
+
+watch(() => isDialogOpen(DIALOGS.ADD_CHORD.id), (open) => {
+  if (!open) return;
+  const target = handler.target;
+  const key = keyAt(target?.blockId ?? 0);
+  const before = target ? chordAtBeat(target.blockId, target.voiceId, target.beatId, true) : null;
+  previousChord.value = before?.chord?.name ?? "";
+  suggestionKey.value = keyName(key);
+  suggestions.value = nextChordSuggestions(before?.chord ?? null, key, 6);
+}, { immediate: true });
+
+/** The dialog's root names: sharps, and H for B. */
+const DIALOG_ROOTS = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "H"];
+
+async function useSuggestion(name: string) {
+  const chord = parseChordName(name);
+  if (chord == null) return;
+  const state = handler.getModalState();
+  const minor = chord.quality === "minor" || chord.quality === "minor7" || chord.quality === "diminished" || chord.quality === "halfDiminished";
+  state.chordModalData.chordRoot = DIALOG_ROOTS[chord.root];
+  state.chordModalData.chordType = minor ? "min" : "maj";
+  const known = Song.chordsMap[handler.target?.trackId ?? Song.currentTrackId]?.get(name);
+  let frets: number[];
+  if (known && known.frets.length === 6) {
+    frets = [...known.frets].reverse().map((fret) => (fret == null || fret < 0 ? -1 : fret));
+  } else {
+    const { builtInVoicing } = await import("../services/jam/voicings");
+    frets = builtInVoicing(chord);
+  }
+  // The form counts from its base fret (1 = at the nut) and shows five frets.
+  const played = frets.filter((fret) => fret > 0);
+  const base = played.length === 0 || Math.max(...played) <= 5 ? 1 : Math.min(...played);
+  state.chordProperties.capo = base;
+  state.chordProperties.currentNotes = frets.map((fret) => (fret > 0 ? fret - (base - 1) : fret));
+  state.chordProperties.fingers = frets.map(() => null);
+  state.chordProperties.name = name;
+}
 </script>
 
 <style scoped>
@@ -140,6 +201,54 @@ const saveChord = () => {
   display: flex;
   justify-content: center;
   padding: 0.75rem;
+}
+
+.chord-suggestions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.chord-suggestions__label {
+  color: var(--color-text-muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.chord-suggestions__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chord-suggestions__chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  padding: 3px 9px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.chord-suggestions__chip:hover {
+  background: var(--color-hover);
+}
+
+.chord-suggestions__chip.is-on {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.chord-suggestions__degree {
+  font-size: 11px;
+  font-weight: 400;
+  opacity: 0.75;
 }
 
 .chord-field-grid {

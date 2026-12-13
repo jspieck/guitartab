@@ -47,6 +47,11 @@ const BUDGETS_KB = {
   // shares with the jam is its own small chunk.
   'arrange-': 18,
   'track-insertion-': 3,
+  // Writing helpers (audit Big win 44): music theory (chord names, keys, scales, harmony, next
+  // chords; 7 KB, shared with the jam, the fretboard overlay and the chord dialog) and the
+  // harmonize and bass line commands (8 KB), loaded by the Write a part dialog
+  'music-theory-': 9,
+  'writing-': 10,
   // Dialog handlers, the Guitar Pro readers and fflate (audit Big win 30), all loaded on use;
   // the handlers 25 KB with the track settings' "keep the sound" of Big win 40
   'dialog-handlers-': 25,
@@ -59,8 +64,15 @@ const BUDGETS_KB = {
   'soundfont-': 22,
   // Listening (Big win 37): input, note detection, scoring (22 KB); loaded by the Play along dialog
   'listening-': 26,
-  // The dialog shell; each dialog is its own chunk now
-  'ModalsContainer-': 20,
+  // The dialog shell; each dialog is its own chunk now (each costs ~0.4 KB of preload list here;
+  // 21 KB with the share dialogs of Big win 49)
+  'ModalsContainer-': 22,
+  // Share links (Big win 49): the viewer of /s/<id>, its banner, the preview drawing
+  'sharedSongView-': 4,
+  'SharedSongBanner-': 3,
+  'sharePreview-': 2,
+  'ShareModal-': 9,
+  'ReportShareModal-': 4,
 }
 
 function listJsAssets(dir) {
@@ -178,6 +190,15 @@ const LAZY_CHUNKS = [
   'arrange-',
   'track-insertion-',
   'ArrangeModal-',
+  'TrackRowMenu-',
+  'music-theory-',
+  'writing-',
+  'WritingModal-',
+  'sharedSongView-',
+  'SharedSongBanner-',
+  'sharePreview-',
+  'ShareModal-',
+  'ReportShareModal-',
   'audio-export-',
   'AudioExportModal-',
   'soundfont-',

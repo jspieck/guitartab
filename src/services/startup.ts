@@ -6,6 +6,7 @@ import {
   wantsSmallDemo,
 } from '../data/demoSong'
 import { startFirstRunHint } from '../stores/firstRunHintState'
+import { isShareLinkPage } from '../stores/sharedSongState'
 import { markStartupStepDone } from '../utils/startupReadiness'
 import { setSoundFontLoading, setSoundFontSettled } from '../stores/soundFontState'
 import { audioGraph } from './audio/audioGraph'
@@ -48,7 +49,8 @@ export function startUp(): void {
   loadSongIntoEditor(0)
   // Screen reader announcements of cursor moves; not needed for the first paint.
   void import('./a11y/cursorAnnouncer').then(({ startCursorAnnouncements }) => startCursorAnnouncements())
-  if (firstVisit && !wantsSmallDemo()) {
+  // A share link (Big win 49) shows its song (backgroundServices loads it), not the demo.
+  if (firstVisit && !wantsSmallDemo() && !isShareLinkPage()) {
     startFirstRunHint()
     // The multi-track demo lives in its own chunk, so it costs nothing after the first visit.
     void import('../data/demoArrangement')

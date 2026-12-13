@@ -19,6 +19,10 @@ export interface FretboardMark {
   current?: boolean
   /** One of the next beats (1 = the next), drawn as a fading ring (practice dock, Big win 28). */
   ahead?: number
+  /** A note of the scale/arpeggio overlay (Big win 44), drawn under the others; clickable. */
+  scale?: 'root' | 'tone'
+  /** Text in the dot (the overlay's note names). */
+  label?: string
 }
 
 export interface FretboardColumn {

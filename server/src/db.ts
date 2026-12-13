@@ -102,6 +102,36 @@ export class LibraryRevision extends Model<
   declare createdAt: CreationOptional<Date>
 }
 
+export class Share extends Model<InferAttributes<Share>, InferCreationAttributes<Share>> {
+  declare id: string
+  declare userId: string
+  declare songId: string
+  declare bar: number | null
+  declare loopStart: number | null
+  declare loopEnd: number | null
+  declare speed: number | null
+  declare expiresAt: Date | null
+  declare takenDownAt: CreationOptional<Date | null>
+  declare takedownReason: CreationOptional<string>
+  declare views: CreationOptional<number>
+  declare previewData: CreationOptional<Buffer | null>
+  declare previewType: CreationOptional<string>
+  declare previewRevision: CreationOptional<number | null>
+  declare createdAt: CreationOptional<Date>
+  declare updatedAt: CreationOptional<Date>
+}
+
+export class ShareReport extends Model<InferAttributes<ShareReport>, InferCreationAttributes<ShareReport>> {
+  declare id: CreationOptional<number>
+  declare shareId: string
+  declare reason: string
+  declare message: string
+  declare contact: string
+  declare resolvedAt: CreationOptional<Date | null>
+  declare resolution: CreationOptional<string>
+  declare createdAt: CreationOptional<Date>
+}
+
 export interface Database {
   sequelize: Sequelize
   ErrorReport: typeof ErrorReport
@@ -111,6 +141,8 @@ export interface Database {
   EmailToken: typeof EmailToken
   LibrarySong: typeof LibrarySong
   LibraryRevision: typeof LibraryRevision
+  Share: typeof Share
+  ShareReport: typeof ShareReport
 }
 
 function connect(config: ServerConfig): Sequelize {
@@ -170,7 +202,7 @@ export function openDatabase(config: ServerConfig): Database {
 
 /** Big win 48: accounts and the song library (tables from 20261213-01-accounts-and-library). */
 function initAccountModels(sequelize: Sequelize) {
-  return { ...initUserModels(sequelize), ...initLibraryModels(sequelize) }
+  return { ...initUserModels(sequelize), ...initLibraryModels(sequelize), ...initShareModels(sequelize) }
 }
 
 function initUserModels(sequelize: Sequelize) {
@@ -251,4 +283,45 @@ function initLibraryModels(sequelize: Sequelize) {
     { sequelize, tableName: 'library_revisions', updatedAt: false },
   )
   return { LibrarySong: LibrarySongModel, LibraryRevision: LibraryRevisionModel }
+}
+
+/** Big win 49: share links and reports (tables from 20261213-02-shares). */
+function initShareModels(sequelize: Sequelize) {
+  class ShareModel extends Share {}
+  class ShareReportModel extends ShareReport {}
+  ShareModel.init(
+    {
+      id: { type: DataTypes.STRING(16), primaryKey: true },
+      userId: { type: DataTypes.STRING(36), allowNull: false },
+      songId: { type: DataTypes.STRING(36), allowNull: false },
+      bar: { type: DataTypes.INTEGER, allowNull: true },
+      loopStart: { type: DataTypes.INTEGER, allowNull: true },
+      loopEnd: { type: DataTypes.INTEGER, allowNull: true },
+      speed: { type: DataTypes.INTEGER, allowNull: true },
+      expiresAt: { type: DataTypes.DATE, allowNull: true },
+      takenDownAt: { type: DataTypes.DATE, allowNull: true },
+      takedownReason: { type: DataTypes.STRING(200), allowNull: false, defaultValue: '' },
+      views: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
+      previewData: { type: DataTypes.BLOB('medium'), allowNull: true },
+      previewType: { type: DataTypes.STRING(16), allowNull: false, defaultValue: '' },
+      previewRevision: { type: DataTypes.INTEGER, allowNull: true },
+      createdAt: DataTypes.DATE,
+      updatedAt: DataTypes.DATE,
+    },
+    { sequelize, tableName: 'shares' },
+  )
+  ShareReportModel.init(
+    {
+      id: { type: DataTypes.INTEGER, autoIncrement: true, primaryKey: true },
+      shareId: { type: DataTypes.STRING(16), allowNull: false },
+      reason: { type: DataTypes.STRING(16), allowNull: false },
+      message: { type: DataTypes.TEXT, allowNull: false },
+      contact: { type: DataTypes.STRING(200), allowNull: false, defaultValue: '' },
+      resolvedAt: { type: DataTypes.DATE, allowNull: true },
+      resolution: { type: DataTypes.STRING(16), allowNull: false, defaultValue: '' },
+      createdAt: DataTypes.DATE,
+    },
+    { sequelize, tableName: 'share_reports', updatedAt: false },
+  )
+  return { Share: ShareModel, ShareReport: ShareReportModel }
 }

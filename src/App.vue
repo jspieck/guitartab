@@ -73,6 +73,7 @@
     </div>
     <!-- Loaded on first open; it is not needed at startup. -->
     <AutosaveDraftsPanel v-if="draftsPanelState.open" />
+    <SharedSongBanner v-if="sharedSongState.id" />
     <HelpOverlays v-if="shortcutsHelpState.open || firstRunHintState.open" />
     <LyricsEntryField v-if="lyricsEntryState.active" />
     
@@ -118,6 +119,7 @@ import { dialogState } from './stores/dialogState'
 import { noteInputState } from './stores/noteInputState'
 import { noteMenuState } from './stores/toolbarUiState'
 import { announcerState } from './stores/announcerState'
+import { isShareLinkPage, sharedSongState } from './stores/sharedSongState'
 import { openSongFile } from './services/songImport'
 import { SONG_FILE_INPUT_ID } from './services/editor/toolbarActions'
 import { useToolbarState } from './composables/useToolbarState'
@@ -134,6 +136,8 @@ const CompactBar = defineAsyncComponent(() => import('./components/compact/Compa
 const TouchNotePad = defineAsyncComponent(() => import('./components/compact/TouchNotePad.vue'))
 // Only needed once someone right-clicks a note.
 const NoteMenu = defineAsyncComponent(() => import('./components/toolbar/NoteMenu.vue'))
+// A song opened from a share link (Big win 49).
+const SharedSongBanner = defineAsyncComponent(() => import('./components/sharing/SharedSongBanner.vue'))
 const toolbar = useToolbarState(toRef(noteInputState, 'tuplet'))
 
 function handleFileSelect(event: Event) {
@@ -213,7 +217,8 @@ onMounted(() => {
   setupAutosaveListeners()
   watchPracticeMemory()
   // After "Reload" for a new version the open song comes straight back; otherwise offer a draft.
-  if (!restoreSongAcrossReload()) void checkForAutosaveDraft()
+  // A share link's page shows the shared song; the draft is offered on the next normal visit.
+  if (!restoreSongAcrossReload() && !isShareLinkPage()) void checkForAutosaveDraft()
 
   stopViewportLayout = watchViewportLayout()
   // The sheet-fitting code is only loaded on phones and tablets (or after a resize from one).

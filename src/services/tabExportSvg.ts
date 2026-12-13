@@ -113,31 +113,47 @@ function inlineComputedStyle(source: Element, target: Element): boolean {
   return true
 }
 
+/** Leaves out the parts that start below a height (the link preview needs only the top). */
+interface Cutoff {
+  /** Page y of the export's top. */
+  top: number
+  maxHeight: number
+}
+
+/** Rows are two levels down (svg > g > row); deeper parts go with their row. */
+const CUTOFF_DEPTH = 2
+
+function belowCutoff(element: Element, cutoff: Cutoff | undefined, depth: number): boolean {
+  if (!cutoff || depth > CUTOFF_DEPTH) return false
+  return element.getBoundingClientRect().top - cutoff.top > cutoff.maxHeight
+}
+
 /** Clones `source` with its computed look inlined; null for parts that aren't drawn. */
-function cloneWithStyles(source: Node): Node | null {
+function cloneWithStyles(source: Node, cutoff?: Cutoff, depth = 1): Node | null {
   if (!(source instanceof Element)) return source.cloneNode(true)
-  if (source.matches(INTERACTION_LAYERS)) return null
+  if (source.matches(INTERACTION_LAYERS) || belowCutoff(source, cutoff, depth)) return null
   const clone = source.cloneNode(false) as Element
   if (!inlineComputedStyle(source, clone)) return null
   source.childNodes.forEach((child) => {
-    const childClone = cloneWithStyles(child)
+    const childClone = cloneWithStyles(child, cutoff, depth + 1)
     if (childClone) clone.appendChild(childClone)
   })
   return clone
 }
 
-function cloneSvgContents(source: SVGSVGElement, targetGroup: SVGGElement): void {
+function cloneSvgContents(source: SVGSVGElement, targetGroup: SVGGElement, cutoff?: Cutoff): void {
   source.childNodes.forEach((child) => {
-    const clone = cloneWithStyles(child)
+    const clone = cloneWithStyles(child, cutoff)
     if (clone) targetGroup.appendChild(clone)
   })
 }
 
 /**
  * Compose tab SVG + classical overlay into one standalone SVG document.
- * Returns null when no tab view is mounted.
+ * Returns null when no tab view is mounted. With `maxHeight` only the top of the tab is drawn
+ * (rows starting below it are left out, and the document is cut there).
  */
-export function composeTabExportSvg(): ComposedTabExport | null {
+export function composeTabExportSvg(options: { maxHeight?: number } = {}): ComposedTabExport | null {
   const view = findTabView()
   if (!view) {
     return null
@@ -149,8 +165,12 @@ export function composeTabExportSvg(): ComposedTabExport | null {
 
   const tabWidth = Number(tabSvg.getAttribute('width')) || tabSvg.clientWidth || 800
   const tabHeight = Number(tabSvg.getAttribute('height')) || tabSvg.clientHeight || 600
-  const classical = findClassicalSvgs(view)
-  const { width, height } = computeExportBounds({ width: tabWidth, height: tabHeight }, classical)
+  const { maxHeight } = options
+  const cutoff = maxHeight == null ? undefined : { top: tabSvg.getBoundingClientRect().top, maxHeight }
+  const classical = findClassicalSvgs(view).filter((layer) => maxHeight == null || layer.top <= maxHeight)
+  const bounds = computeExportBounds({ width: tabWidth, height: tabHeight }, classical)
+  const width = bounds.width
+  const height = maxHeight == null ? bounds.height : Math.min(bounds.height, maxHeight)
 
   const root = document.createElementNS(SVG_NS, 'svg')
   root.setAttribute('xmlns', SVG_NS)
@@ -166,7 +186,7 @@ export function composeTabExportSvg(): ComposedTabExport | null {
 
   const tabGroup = document.createElementNS(SVG_NS, 'g')
   tabGroup.setAttribute('class', 'tab-export-layer')
-  cloneSvgContents(tabSvg, tabGroup)
+  cloneSvgContents(tabSvg, tabGroup, cutoff)
   root.appendChild(tabGroup)
 
   for (const layer of classical) {

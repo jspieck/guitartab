@@ -9,7 +9,7 @@ import { reloadKeepingSong } from './songAutosave'
  * Offline or a missing file: nothing happens.
  */
 
-export const VERSION_URL = 'version.json'
+export const VERSION_URL = `${import.meta.env.BASE_URL}version.json`
 export const POLL_INTERVAL_MS = 30 * 60_000
 /** A tab switched to and fro checks at most this often. */
 export const FOCUS_MIN_INTERVAL_MS = 5 * 60_000

@@ -35,7 +35,13 @@
           </button>
           <div v-else class="fretboard__cell" :data-column="index">
             <span v-if="capoColumn === index" class="fretboard__capo" aria-hidden="true"></span>
-            <span v-if="markAt(row.string, index)" class="fretboard__mark"
+            <!-- out of the Tab order: dozens of dots, and the keyboard enters frets by typing -->
+            <button v-if="markAt(row.string, index)?.scale" type="button" tabindex="-1" class="fretboard__mark fretboard__mark--scale"
+              :class="{ 'is-root': markAt(row.string, index)?.scale === 'root' }"
+              :data-string="row.string" :data-fret="column.neckFret"
+              :aria-label="`Enter ${markAt(row.string, index)?.label ?? 'this note'}: string ${row.label}, fret ${column.tabFret}`"
+              @click="emit('pick', row.string, column.tabFret)">{{ markAt(row.string, index)?.label }}</button>
+            <span v-else-if="markAt(row.string, index)" class="fretboard__mark"
               :class="markAt(row.string, index)?.ahead ? `fretboard__mark--ahead fretboard__mark--ahead${markAt(row.string, index)?.ahead}` : 'guitarNoteMarker'"
               :data-string="row.string" :data-fret="column.neckFret"></span>
           </div>
@@ -92,7 +98,8 @@ const rows = computed(() => {
     .map((string) => ({ string, label: count - string, gauge: 1 + ((count - 1 - string) / (count - 1)) * 2 }))
 })
 
-const rank = (mark: FretboardMark) => (mark.ahead ? -mark.ahead : 0)
+// a scale dot lies under everything else
+const rank = (mark: FretboardMark) => (mark.scale ? -10 : mark.ahead ? -mark.ahead : 0)
 
 const marksByPosition = computed(() => {
   const map = new Map<string, FretboardMark>()
@@ -107,7 +114,7 @@ const marksByPosition = computed(() => {
   }
   return map
 })
-const soundingStrings = computed(() => new Set(props.input ? [] : props.marks.filter((mark) => !mark.ahead).map((mark) => mark.string)))
+const soundingStrings = computed(() => new Set(props.input ? [] : props.marks.filter((mark) => !mark.ahead && !mark.scale).map((mark) => mark.string)))
 
 function markAt(string: number, column: number): FretboardMark | undefined {
   return marksByPosition.value.get(`${string}:${column}`)
@@ -328,6 +335,39 @@ button.fretboard__cell:focus-visible {
 
 .fretboard__mark--ahead2 {
   opacity: 0.45;
+}
+
+/* Scale and arpeggio overlay: a button, so a click enters that note at the cursor. */
+.fretboard__mark--scale {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  background: color-mix(in srgb, var(--gray-250) 55%, transparent);
+  color: var(--gray-1000);
+  font: 600 9px/1 var(--font-ui);
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+/* Phones: 25 columns on a narrow neck leave no room for letters. */
+.layout-compact .fretboard__mark--scale {
+  width: 9px;
+  height: 9px;
+  font-size: 0;
+}
+
+.fretboard__mark--scale.is-root {
+  background: var(--amber-400);
+}
+
+.fretboard__mark--scale:hover {
+  box-shadow: 0 0 0 2px var(--amber-400);
+}
+
+.fretboard__mark--scale:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
 }
 
 .fretboard--input .fretboard__mark {

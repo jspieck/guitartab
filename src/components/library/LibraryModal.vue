@@ -22,7 +22,12 @@
             <p class="library-current__text">
               <strong>{{ libraryState.open.title }}</strong> is in your library. Your edits are saved there automatically.
             </p>
-            <p id="librarySyncStatus" class="library-status" :data-status="libraryState.status" role="status">{{ statusText }}</p>
+            <div class="library-current__row">
+              <p id="librarySyncStatus" class="library-status" :data-status="libraryState.status" role="status">{{ statusText }}</p>
+              <button id="libraryShareCurrent" type="button" class="modal-secondary-button" @click="shareOpenSong">
+                Share…
+              </button>
+            </div>
           </template>
           <template v-else>
             <p class="library-current__text">The open song is not in your library yet.</p>
@@ -120,6 +125,7 @@
                 <button type="button" class="modal-secondary-button" :disabled="busy || moveFolder === song.folder" @click="move(song)">
                   Move
                 </button>
+                <button type="button" class="modal-secondary-button" @click="share(song.id, song.title)">Share…</button>
                 <button type="button" class="modal-secondary-button library-danger" :disabled="busy" @click="remove(song)">Delete</button>
               </div>
               <p class="library-subheading">Saved versions</p>
@@ -154,7 +160,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import BaseModal from '../BaseModal.vue'
 import SignInForm from './SignInForm.vue'
 import type { AccountUser, LibraryRevision, LibrarySongMeta, LibraryUsage } from '../../types/backendApi'
-import { DIALOGS, closeDialog } from '../../services/dialogs/dialogs'
+import { DIALOGS, closeDialog, openDialog } from '../../services/dialogs/dialogs'
 import { errorText, formatBytes, libraryApi } from '../../services/backend/accountApi'
 import {
   CONFLICT_TAG,
@@ -274,6 +280,15 @@ function open(song: LibrarySongMeta) {
   void withBusy(async () => {
     if (await openLibrarySong(song.id)) closeDialog(DIALOGS.LIBRARY)
   })
+}
+
+/** Share links (Big win 49), in their own dialog over this one. */
+function share(songId: string, title: string) {
+  void openDialog(DIALOGS.SHARE, { songId, title })
+}
+
+function shareOpenSong() {
+  if (libraryState.open) share(libraryState.open.songId, libraryState.open.title)
 }
 
 function openVersion(song: LibrarySongMeta, revision: number) {
@@ -428,6 +443,13 @@ onMounted(async () => {
 .library-current__text {
   margin: 0;
   line-height: 1.4;
+}
+
+.library-current__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .library-status {

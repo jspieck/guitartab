@@ -58,6 +58,11 @@ export type ApiErrorCode =
   | 'SONG_INVALID'
   | 'CONFLICT'
   | 'CSRF'
+  // Big win 49
+  | 'SHARE_EXPIRED'
+  | 'SHARE_TAKEN_DOWN'
+  | 'SHARE_BLOCKED'
+  | 'SHARE_LIMIT'
 
 export interface ApiError {
   code: ApiErrorCode
@@ -234,3 +239,87 @@ export const LIBRARY_LIMITS = {
   passwordMin: 8,
   passwordMax: 200,
 } as const
+
+// ---------------------------------------------------------------------------------------------
+// Short share links (Big win 49). A share is an unguessable id for one library song: `/s/<id>`
+// shows its newest version read-only, optionally at a bar, with a loop and a speed. The owner
+// can turn it off (delete) or let it expire; the site owner can take it down after a report.
+
+/** Where a shared song opens (bars 0-based; speed in percent of the song's tempo). */
+export interface ShareView {
+  /** The bar the cursor starts at. */
+  bar?: number | null
+  loop?: { start: number; end: number } | null
+  speed?: number | null
+}
+
+/** A share as its owner sees it (`GET /api/songs/:id/shares`). */
+export interface ShareMeta extends ShareView {
+  id: string
+  songId: string
+  /** ISO time; null = never expires. */
+  expiresAt: string | null
+  /** Set when the site owner took the link down after a report; it no longer opens. */
+  takenDownAt: string | null
+  views: number
+  /** The song version the preview image was drawn from (null: no image yet). */
+  previewRevision: number | null
+  createdAt: string
+}
+
+/** `POST /api/songs/:id/shares` and `PATCH /api/shares/:id`. */
+export interface ShareCreatePayload extends ShareView {
+  /** Days until the link stops working; null or missing = never. */
+  expiresInDays?: number | null
+}
+
+/** `PUT /api/shares/:id/preview`: the first row of the tab as a PNG or JPEG, base64. */
+export interface SharePreviewPayload {
+  data: string
+  revision: number
+}
+
+/** `GET /api/public/shares/:id`: what a viewer gets. No owner e-mail, no library metadata. */
+export interface SharedSongResponse {
+  share: ShareView & {
+    id: string
+    title: string
+    artist: string
+    trackCount: number
+    revision: number
+    /** The owner's display name ('' when they set none). */
+    sharedBy: string
+    updatedAt: string
+    expiresAt: string | null
+  }
+  /** The .gt file (LZ-compressed bytes), base64. */
+  data: string
+}
+
+export type ShareReportReason = 'copyright' | 'abuse' | 'other'
+
+/** `POST /api/public/shares/:id/report`. */
+export interface ShareReportPayload {
+  reason: ShareReportReason
+  message: string
+  /** Optional e-mail address, for an answer. */
+  contact?: string
+}
+
+export const SHARE_LIMITS = {
+  /** Links per song that still open (not expired, not taken down). */
+  perSong: 10,
+  /** Links per user in all. */
+  perUser: 200,
+  maxDays: 365,
+  speedMin: 25,
+  speedMax: 150,
+  /** Preview image bytes. */
+  previewBytes: 512 * 1024,
+  reportMessage: 2000,
+  reportContact: 200,
+  takedownReason: 200,
+} as const
+
+/** Ids are 16 characters of base64url (96 random bits). */
+export const SHARE_ID_PATTERN = /^[A-Za-z0-9_-]{16}$/

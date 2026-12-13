@@ -24,6 +24,12 @@ import { AddChordModalHandler } from './addChordModalHandler'
 import { JamModalHandler } from './jamModalHandler'
 import { DIALOGS } from './dialogs'
 
+/** The Share dialog (Big win 49): the library song to share. */
+export interface ShareDialogParams {
+  songId: string
+  title: string
+}
+
 /**
  * The dialog handlers, one per dialog that has one (a lazy chunk: `dialogs.ts` loads it
  * when the first dialog opens; the dialog components import it directly, as they are lazy too).
@@ -64,6 +70,9 @@ const HANDLER_CLASSES: Record<string, new () => BaseModalHandler> = {
   [DIALOGS.COPYRIGHT.id]: definePlainModal(DIALOGS.COPYRIGHT),
   [DIALOGS.JAM.id]: JamModalHandler,
   [DIALOGS.ARRANGE.id]: definePlainModal<{ trackId?: number }>(DIALOGS.ARRANGE),
+  [DIALOGS.WRITING.id]: definePlainModal<{ trackId?: number }>(DIALOGS.WRITING),
+  [DIALOGS.SHARE.id]: definePlainModal<ShareDialogParams>(DIALOGS.SHARE),
+  [DIALOGS.REPORT_SHARE.id]: definePlainModal<{ shareId: string }>(DIALOGS.REPORT_SHARE),
 }
 
 const handlers = new Map<string, BaseModalHandler>()

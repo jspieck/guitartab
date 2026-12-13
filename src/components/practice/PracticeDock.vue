@@ -16,6 +16,7 @@
                     <option :value="2">2 beats</option>
                 </select>
             </label>
+            <ScaleOverlayPicker v-if="practiceDockState.instrument === 'guitar'" :label="scaleOverlay.label.value" />
             <span class="practiceDock__legend" aria-hidden="true">
                 <span class="practiceDock__dot"></span> now
                 <template v-if="practiceDockState.ahead > 0"><span class="practiceDock__ring"></span> next</template>
@@ -26,7 +27,7 @@
             </button>
         </div>
         <div v-if="practiceDockState.instrument === 'guitar'" class="practiceDock__neck">
-            <Fretboard :num-strings="numStrings" :capo="capo" :marks="fretMarks" />
+            <Fretboard :num-strings="numStrings" :capo="capo" :marks="fretMarks" @pick="scaleOverlay.pick" />
         </div>
         <div v-else class="practiceDock__keys">
             <PianoKeyboard :pressed="pressedPitches" :ahead="aheadPitches" list-id="practiceDockKeys" />
@@ -39,6 +40,8 @@ import { computed } from 'vue';
 import AppIcon from '../AppIcon.vue';
 import Fretboard from '../Fretboard.vue';
 import PianoKeyboard from '../PianoKeyboard.vue';
+import ScaleOverlayPicker from './ScaleOverlayPicker.vue';
+import { useScaleOverlay } from '../../composables/useScaleOverlay';
 import { vHint } from '../../composables/vHint';
 import { songState } from '../../stores/songState';
 import { selectionState } from '../../stores/selectionState';
@@ -102,7 +105,11 @@ const ahead = computed(() => {
     return beats.map((beat) => beat.notes);
 });
 
+// The scale or chord tones of the moment (Big win 44), under the notes.
+const scaleOverlay = useScaleOverlay();
+
 const fretMarks = computed<FretboardMark[]>(() => [
+    ...scaleOverlay.marks.value,
     ...nowNotes.value.map((note) => ({ string: note.string, neckFret: note.neckFret })),
     ...ahead.value.flatMap((notes, index) => notes.map((note) => ({ string: note.string, neckFret: note.neckFret, ahead: index + 1 }))),
 ]);
@@ -244,6 +251,10 @@ const aheadPitches = computed(() => ahead.value.map((notes) => new Set(notes.map
 }
 
 .layout-compact .practiceDock__legend {
+    display: none;
+}
+
+.layout-compact .practiceDock__ahead > span {
     display: none;
 }
 </style>

@@ -18,8 +18,11 @@ import { synth } from './synth'
  * (`streaming.ts`); otherwise, and for `?soundfont=`, it loads one file whole.
  */
 
-/** The audio folder next to index.html (uploaded by hand, see public/audio/README.txt). */
-export const AUDIO_FOLDER = './audio/'
+/**
+ * The audio folder next to index.html (uploaded by hand, see public/audio/README.txt), from the
+ * site root rather than the page, because a share link's page is `/s/<id>` (Big win 49).
+ */
+export const AUDIO_FOLDER = `${import.meta.env.BASE_URL}audio/`
 
 /** The uncompressed GeneralUser GS: loaded whole without a manifest, and the SF3's fallback. */
 export const SOUND_FONT_URL = `${AUDIO_FOLDER}GeneralUser-GS.sf2`

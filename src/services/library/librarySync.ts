@@ -359,11 +359,15 @@ export async function openLibrarySong(songId: string, revision?: number): Promis
 }
 
 /** Saves the editor's song as a new library song and links it. */
-export async function saveCurrentSongToLibrary(folder = ''): Promise<LibrarySongMeta | null> {
+export async function saveCurrentSongToLibrary(
+  folder = '',
+  tags?: string[],
+): Promise<LibrarySongMeta | null> {
   const document = currentDocument()
   libraryState.status = 'saving'
   const result = await libraryApi.create(bytesToBase64(compressGtContent(document)), {
     folder,
+    tags,
     device: deviceLabel(),
   })
   if (!result.ok) {

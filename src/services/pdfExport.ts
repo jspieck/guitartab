@@ -19,12 +19,12 @@ const PAGE_NUMBER_COLOR = '#595959'
  * before the surface is cloned. The export takes its colours from the light theme
  * (white paper), also in dark mode.
  */
-export async function composeFullTabExportSvg() {
+export async function composeFullTabExportSvg(options: { maxHeight?: number } = {}) {
   const composed = await withAllRowsRendered(async () => {
     await classicalNotation.flushPendingRowDraws()
     applyTheme(false)
     try {
-      return composeTabExportSvg()
+      return composeTabExportSvg(options)
     } finally {
       applyTheme(Settings.darkMode)
     }
