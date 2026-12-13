@@ -1,0 +1,78 @@
+/* The admin page for reported share links (admin.html); builds on legal.css. */
+.admin-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+.admin-row label {
+  min-width: 7rem;
+}
+.admin-row input[type='text'],
+.admin-row input[type='password'] {
+  flex: 1 1 16rem;
+  padding: 6px 8px;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+}
+button {
+  padding: 6px 12px;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+button.site-button {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-text);
+}
+.share {
+  margin: 16px 0;
+  padding: 12px 14px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+}
+.share h2 {
+  margin: 0 0 4px;
+  padding: 0;
+  border: 0;
+}
+.share--down {
+  border-style: dashed;
+}
+.share__meta,
+.report__meta {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.share__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.share__actions input {
+  flex: 1 1 12rem;
+  padding: 6px 8px;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+}
+.report {
+  margin: 8px 0 0;
+  padding: 8px 0 0;
+  border-top: 1px solid var(--rule);
+}
+.report p {
+  margin: 2px 0;
+  white-space: pre-wrap;
+}

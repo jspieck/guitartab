@@ -4,12 +4,12 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Privacy in short – SereneTab</title>
-    <meta name="description" content="SereneTab runs in your browser: no account, no cookies, no tracking, and your files stay on your device." />
+    <meta name="description" content="SereneTab runs in your browser: no tracking, your files stay on your device, and an account is optional." />
     
     <meta property="og:type" content="article" />
     <meta property="og:site_name" content="SereneTab" />
     <meta property="og:title" content="Privacy in short" />
-    <meta property="og:description" content="SereneTab runs in your browser: no account, no cookies, no tracking, and your files stay on your device." />
+    <meta property="og:description" content="SereneTab runs in your browser: no tracking, your files stay on your device, and an account is optional." />
     <meta property="og:image" content="og-image.png" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content="#2558c8" />
@@ -24,8 +24,10 @@
     <main>
 <h1>Privacy in short</h1>
       <p class="summary">
-        SereneTab runs entirely in your browser. There are no accounts, no cookies, no tracking and no content
-        from third parties. Your songs and files do not leave your device.
+        SereneTab runs in your browser. There is no tracking and no content from third parties. Your songs and
+        files stay on your device unless you create an account and save them to your library; an account is
+        optional and is the only thing that sets a cookie. The app sends error reports (no song data) unless you
+        switch them off.
       </p>
       <p>
         This is an English summary. The binding privacy policy is the German
@@ -40,18 +42,47 @@
         The logs are deleted after a limited period (see the German policy).
       </p>
 
+      <h2>Error reports and feedback</h2>
+      <p>
+        If something goes wrong in the editor, the app sends an error report to this server: the error message,
+        where in the program it happened, the app version, the screen layout (phone/tablet/desktop) and your
+        browser's name and version. It never contains your songs or files, and no IP address is stored with it.
+        Reports are deleted after 30 days. You can switch them off in <em>About SereneTab</em> (<em>Send error reports</em>).
+      </p>
+      <p>
+        If you use the feedback form in About, we store your message and, only if you enter it, your e-mail
+        address, to read it and answer; it is deleted after twelve months at the latest.
+      </p>
+
       <h2>What stays in your browser</h2>
       <p>
         Your settings, the automatic backups of the song you are editing and your practice settings (speed,
-        loop) are stored in your browser's local storage. They are never sent to us or anyone else. You can
-        delete them at any time by clearing the site data in your browser.
+        loop) are stored in your browser's local storage. They are not sent to us or anyone else, except songs
+        you save to your library (below). You can delete them at any time by clearing the site data in your
+        browser.
       </p>
 
       <h2>Files, microphone and MIDI</h2>
       <p>
-        Files you open are read in your browser and not uploaded; exports are created in your browser and saved
+        Files you open are read in your browser and not uploaded unless you save them to your library; exports
+        are created in your browser and saved
         directly to your device. The tuner uses the microphone only after you allow it and only while it is
         open; the sound is analysed locally. MIDI devices are likewise used only locally after you allow it.
+      </p>
+
+      <h2>Your account and library (only if you create one)</h2>
+      <p>
+        If you sign up, we store your e-mail address, an optional name, a password hash if you set a password,
+        and for each signed-in device the browser and operating system and when it was last used. Songs you save
+        to your library are stored on our server with their title, artist, folder and tags, and the last 20
+        versions of each. Nobody else can see them. Sign-in links and password-reset links are sent by e-mail
+        and expire after 20 or 60 minutes.
+      </p>
+      <p>
+        Under <a href="account.html">Your account</a> you can download all your data as a zip file and delete
+        your account; that deletes your songs, versions and sessions immediately. A deleted song is removed at
+        once; a marker that it was deleted stays for 30 days so your other devices remove it too. The sign-in
+        cookie (<code>st_session</code>) is strictly necessary for the account and expires after 60 days.
       </p>
 
       <h2>No third parties</h2>
