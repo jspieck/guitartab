@@ -166,7 +166,7 @@ export function buildTestSoundFont({ sampleRate = SAMPLE_RATE } = {}) {
   const info = list('INFO', [
     chunk('ifil', new Bytes().u16(2).u16(1).build()),
     chunk('isng', ascii('EMU8000', 8)),
-    chunk('INAM', ascii('GuitarTab test SoundFont', 26)),
+    chunk('INAM', ascii('SereneTab test SoundFont', 26)),
   ])
   const sdta = list('sdta', [chunk('smpl', sampleData())])
   const body = new Bytes()

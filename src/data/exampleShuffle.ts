@@ -22,7 +22,7 @@ import {
 } from './songBuilder'
 
 /**
- * "Back Porch Shuffle": an example song written for GuitarTab (no third-party music).
+ * "Back Porch Shuffle": an example song written for SereneTab (no third-party music).
  * One chorus of a 12-bar blues in A, shuffled, plus an ending bar; 96 BPM.
  *
  *   | A7 | A7 | A7 | A7 | D7 | D7 | A7 | A7 | E7 | D7 | A7 | E7 | A7 |
@@ -305,9 +305,9 @@ export function buildShuffle(): GpifSong {
     {
       title: 'Back Porch Shuffle',
       subtitle: '12-bar blues in A',
-      artist: 'GuitarTab',
-      author: 'GuitarTab',
-      music: 'GuitarTab',
+      artist: 'SereneTab',
+      author: 'SereneTab',
+      music: 'SereneTab',
       instructions: 'Switch tracks in the sequencer at the bottom; mute one and play it yourself.',
     },
     96,

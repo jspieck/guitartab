@@ -413,10 +413,10 @@ export function buildDemoArrangement(): GpifSong {
   return assembleSong(
     {
       title: 'Open Road',
-      subtitle: 'GuitarTab demo song',
-      artist: 'GuitarTab',
+      subtitle: 'SereneTab demo song',
+      artist: 'SereneTab',
       author: 'Demo',
-      music: 'GuitarTab',
+      music: 'SereneTab',
       instructions: 'Press Play. Switch tracks in the sequencer at the bottom.',
     },
     112,

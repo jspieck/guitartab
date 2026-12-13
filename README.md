@@ -7,6 +7,12 @@ notation.
 It opens Guitar Pro 3–8, MusicXML and MIDI files, and saves its own `.gt` format. It exports
 GP5, GPX, MusicXML, MIDI, WAV/Opus audio, PDF and SVG.
 
+![The editor: a four-track song as tab with standard notation](public/site/editor.jpg)
+
+| Practice tools | Phone layout |
+| --- | --- |
+| ![A loop with the speed trainer options](public/site/practice.jpg) | ![The phone layout with the touch note pad](public/site/phone.jpg) |
+
 ## What it does
 
 - Tab editing with multiple tracks and two voices per track, plus undo for every edit.

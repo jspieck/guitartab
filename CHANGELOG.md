@@ -5,6 +5,13 @@ after an update (File → What's new). Write for players, not developers: one li
 `##` headings, `-` points; `**bold**` and `` `code` `` work inside a line. The heading is what
 "seen" remembers, so give every release a new one.
 
+## December 2026: SereneTab 1.0
+
+SereneTab is out of its test phase. Thanks to everyone who tried it early and sent feedback.
+
+- **Version 1.0:** writing tabs, playback, the practice tools, the jam, arranging and your library with share links are all part of it. The version number is at the bottom of the page.
+- **One name:** example songs, jams and exported files (MusicXML, Opus, `.gt`) now say SereneTab.
+
 ## December 2026: share a song with a link
 
 - **Share links:** in My library, "Share…" makes a short link to a song, optionally opening at your loop and practice speed. Anyone with the link can listen and play along; the link shows your newest version, can expire, and you can turn it off any time.

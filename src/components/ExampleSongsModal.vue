@@ -24,7 +24,7 @@
                   <a :href="song.credit.sourceUrl" target="_blank" rel="noopener noreferrer">Mutopia Project</a> ·
                   <a :href="song.credit.licenseUrl" target="_blank" rel="noopener noreferrer">{{ song.credit.license }}</a>
                 </span>
-                <span v-else class="example-song__credit">Written for GuitarTab</span>
+                <span v-else class="example-song__credit">Written for SereneTab</span>
               </div>
               <div class="example-song__buttons">
                 <button type="button" class="modal-primary-button" :disabled="busy != null"

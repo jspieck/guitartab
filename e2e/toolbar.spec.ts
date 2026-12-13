@@ -126,7 +126,7 @@ test.describe('toolbar at narrow widths', () => {
     await waitForEditorShell(page)
     await page.locator('#fileMenuButton').click()
     const menu = page.getByRole('menu', { name: 'File' })
-    await expect(menu.getByRole('menuitem', { name: 'GuitarTab (.gt)' })).toBeVisible()
+    await expect(menu.getByRole('menuitem', { name: 'SereneTab (.gt)' })).toBeVisible()
     await expect(menu.getByRole('menuitem', { name: 'Open file' })).toBeFocused()
     await page.keyboard.press('Escape')
     await expect(menu).toBeHidden()

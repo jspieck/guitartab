@@ -137,7 +137,7 @@ export function buildOggOpus(
   const serial = options.serial ?? 0x47544142 // "GTAB"
   const pages: Uint8Array[] = [
     page([opusHead(header)], FLAG_BOS, 0n, serial, 0),
-    page([opusTags('GuitarTab', options.comments ?? [])], 0, 0n, serial, 1),
+    page([opusTags('SereneTab', options.comments ?? [])], 0, 0n, serial, 1),
   ]
   const end = BigInt(header.preSkip + totalSamples)
   let granule = header.preSkip

@@ -2,11 +2,11 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-GuitarTab: a browser guitar-tab editor and player (Vue 3 + TypeScript + Vite, Web Audio, VexFlow for standard notation). Imports Guitar Pro 3–8, MusicXML, MIDI and its own `.gt` format; exports `.gt`, GP5, GPX, MusicXML and MIDI.
+SereneTab (repository and some code names still say GuitarTab): a browser guitar-tab editor and player (Vue 3 + TypeScript + Vite, Web Audio, VexFlow for standard notation). Imports Guitar Pro 3–8, MusicXML, MIDI and its own `.gt` format; exports `.gt`, GP5, GPX, MusicXML and MIDI.
 
 ## Where things are
 
-- The git repository is this folder (`guitartab/`). Planning docs live one level up, outside the repo: `../IMPROVEMENTS_AUDIT.md` (the working plan: numbered "Big wins"; "continue with the next big improvement" means this list), `../RELEASE_PLAN.md`, `../DEPLOYMENT.md`. CI is `.github/workflows/ci.yml` (only the fast checks: unit + coverage, typecheck, lint, build budgets, server; Playwright runs locally). Every push to `main` deploys staging and production right away (`deploy.yml`, no CI gate); the old `../.github/workflows/guitartab-ci.yml` outside the repo never ran.
+- The git repository is this folder (`guitartab/`). Planning docs live one level up, outside the repo: `../IMPROVEMENTS_AUDIT.md` (the working plan, only open items: numbered "Big wins"; "continue with the next big improvement" means the next one in its "Suggested order"), `../DONE.md` (finished work, newest first: when you finish a Big win, move it there as a short entry with its HANDOVER section and leave its open leftovers in the audit), `../DEPLOYMENT.md`. CI is `.github/workflows/ci.yml` (only the fast checks: unit + coverage, typecheck, lint, build budgets, server; Playwright runs locally). Every push to `main` deploys production (and the unused `deploy-staging` branch) right away (`deploy.yml`, no CI gate); the old `../.github/workflows/guitartab-ci.yml` outside the repo never ran.
 - `HANDOVER.md` is the detailed log of what was built, how it was verified and what was left. Read its sections 1, 4–7 before larger work; add a section when you finish one.
 - `ARCHITECTURE.md` describes the current architecture in more depth than the section below (layers, startup, rendering, editing, playback, formats, bundle, known weak spots). Update it when you change how a subsystem works.
 

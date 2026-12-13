@@ -1,10 +1,10 @@
-# GuitarTab architecture
+# SereneTab architecture
 
 How the editor is put together as of October 2026, after the core port (HANDOVER 3.28–3.34) moved the last of the old `src/assets/js` code into typed modules. This file describes the current code; how it got here is in `HANDOVER.md`, the working plan in `../IMPROVEMENTS_AUDIT.md`, and the short version for day-to-day work in `CLAUDE.md`.
 
 ## Overview
 
-GuitarTab is a browser editor and player for guitar tablature: Vue 3, TypeScript and Vite, Web Audio for sound, VexFlow 4 for standard notation. It opens Guitar Pro 3–8, MusicXML, MIDI and its own `.gt` files and writes `.gt`, GP5, GPX, MusicXML, MIDI, PDF and SVG.
+SereneTab is a browser editor and player for guitar tablature: Vue 3, TypeScript and Vite, Web Audio for sound, VexFlow 4 for standard notation. It opens Guitar Pro 3–8, MusicXML, MIDI and its own `.gt` files and writes `.gt`, GP5, GPX, MusicXML, MIDI, PDF and SVG.
 
 There is no framework beyond Vue: no Pinia, no router. Application state is plain `reactive` modules in `src/stores/`, the logic lives in `src/services/`, and Vue components render and forward user input.
 

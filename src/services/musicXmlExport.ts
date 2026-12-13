@@ -602,7 +602,7 @@ export function buildMusicXml(source: MusicXmlSource): string {
   ].join('')
   const rights = description.copyright ? `<rights>${escapeXml(description.copyright)}</rights>` : ''
   const identification =
-    `<identification>${creators}${rights}<encoding><software>GuitarTab</software>` +
+    `<identification>${creators}${rights}<encoding><software>SereneTab</software>` +
     `<encoding-date>${new Date().toISOString().slice(0, 10)}</encoding-date></encoding></identification>`
   const partList = `<part-list>${source.tracks
     .map((track, i) => scorePart(track, i, isDrumTrack(track) ? usedDrumNotes(source.measures[i]) : []))

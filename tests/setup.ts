@@ -1,7 +1,7 @@
 import { afterEach, vi } from 'vitest'
 
 /**
- * Shared Vitest setup for GuitarTabVue.
+ * Shared Vitest setup for SereneTabVue.
  * Stubs browser-only globals (AudioContext, Worker, object URLs) and a DOM-only
  * third-party widget, so modules can be imported in node.
  */

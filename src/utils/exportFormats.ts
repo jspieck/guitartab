@@ -2,7 +2,7 @@
 export type ExportFormat = 'gt' | 'gp' | 'gpx' | 'gp5' | 'musicxml' | 'midi' | 'midi-bars'
 
 export const EXPORT_OPTIONS: readonly { format: ExportFormat; label: string; hint: string }[] = [
-  { format: 'gt', label: 'GuitarTab (.gt)', hint: 'Everything, opens here again' },
+  { format: 'gt', label: 'SereneTab (.gt)', hint: 'Everything, opens here again' },
   { format: 'gp', label: 'Guitar Pro 7/8 (.gp)', hint: 'For Guitar Pro 7 and 8' },
   { format: 'gpx', label: 'Guitar Pro 6 (.gpx)', hint: 'For Guitar Pro 6, 7 and 8' },
   { format: 'gp5', label: 'Guitar Pro 5 (.gp5)', hint: 'For Guitar Pro, TuxGuitar, Songsterr' },

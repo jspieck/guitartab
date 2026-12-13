@@ -78,6 +78,6 @@ describe('formatAppVersion', () => {
     expect(formatAppVersion('1.2.3+abcdef1')).toBe('1.2.3 (abcdef1)')
     expect(formatAppVersion('1.2.3')).toBe('1.2.3')
     // Vitest runs with the dev server's config.
-    expect(formatAppVersion(__APP_VERSION__)).toBe('0.0.0 (dev)')
+    expect(formatAppVersion(__APP_VERSION__)).toMatch(/^\d+\.\d+\.\d+ \(dev\)$/)
   })
 })

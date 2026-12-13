@@ -561,8 +561,8 @@ export function generateJam(options: JamOptions): JamResult {
     {
       title: options.title ?? `${style.label} jam`,
       subtitle: progressionSummary(options.bars),
-      artist: 'GuitarTab jam',
-      author: 'GuitarTab jam',
+      artist: 'SereneTab jam',
+      author: 'SereneTab jam',
       instructions: '',
     },
     options.tempo,

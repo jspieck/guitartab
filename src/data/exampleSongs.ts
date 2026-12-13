@@ -2,7 +2,7 @@ import type { Clef } from '../utils/clefs'
 
 /**
  * The example songs offered in "Example songs" (File menu, phone menu, first-run card).
- * The two band songs are written in code for GuitarTab (`demoArrangement.ts`,
+ * The two band songs are written in code for SereneTab (`demoArrangement.ts`,
  * `exampleShuffle.ts`); the others are each a MIDI file in `public/examples/` from the Mutopia
  * Project (public domain or Creative Commons), converted to tab by the MIDI importer when
  * opened. Credits and licences are listed here, shown in the dialog and written into the
@@ -66,7 +66,7 @@ export const EXAMPLE_SONGS: readonly ExampleSong[] = [
     id: 'open-road',
     kind: 'band',
     title: 'Open Road',
-    composer: 'GuitarTab demo',
+    composer: 'SereneTab demo',
     description: 'Guitars, bass and drums; shows bends, slides, harmonics, tapping and more.',
     build: 'open-road',
   },
@@ -74,7 +74,7 @@ export const EXAMPLE_SONGS: readonly ExampleSong[] = [
     id: 'back-porch-shuffle',
     kind: 'band',
     title: 'Back Porch Shuffle',
-    composer: 'GuitarTab',
+    composer: 'SereneTab',
     description: 'A 12-bar blues: boogie rhythm guitar, lead licks, organ, walking bass, shuffle drums.',
     build: 'shuffle',
   },
@@ -233,5 +233,5 @@ export const EXAMPLE_SONGS: readonly ExampleSong[] = [
 
 /** The credit as one line, for the song info and the dialog. */
 export function creditLine(credit: ExampleCredit): string {
-  return `Typeset by ${credit.by} for the Mutopia Project (${credit.sourceUrl}). ${credit.license}; converted to tablature by GuitarTab.`
+  return `Typeset by ${credit.by} for the Mutopia Project (${credit.sourceUrl}). ${credit.license}; converted to tablature by SereneTab.`
 }
