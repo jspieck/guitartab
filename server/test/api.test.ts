@@ -120,7 +120,9 @@ describe('POST /api/reports', () => {
     expect(broken.status).toBe(400)
     expect(broken.body).toEqual({ code: 'VALIDATION_INVALID' })
   })
+})
 
+describe('POST /api/reports limits', () => {
   it('drops reports above the daily cap', async () => {
     const capped = await createTestApp({ reportsPerDayMax: 2 })
     try {

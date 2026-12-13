@@ -32,11 +32,7 @@
 
 /* The tab sheet colours (--tab-*) are in assets/css/tokens.css. */
 
-/* Icon sprite referenced with <use>; kept in the DOM but out of view. */
-.svg-icon-source {
-  position: absolute;
-  margin-left: -100%;
-}
+
 
 /* Read by screen readers, not shown (the live region in App.vue, hidden labels). */
 .visually-hidden {

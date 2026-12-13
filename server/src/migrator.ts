@@ -1,6 +1,7 @@
 import { SequelizeStorage, Umzug } from 'umzug'
 import type { QueryInterface, Sequelize } from 'sequelize'
 import * as reportsAndFeedback from './migrations/20261206-01-reports-and-feedback'
+import * as accountsAndLibrary from './migrations/20261213-01-accounts-and-library'
 
 /**
  * Schema changes, in order. The list is explicit (no file glob) so the esbuild bundle contains
@@ -16,7 +17,10 @@ interface Migration {
   down(queryInterface: QueryInterface): Promise<void>
 }
 
-const MIGRATIONS: [string, Migration][] = [['20261206-01-reports-and-feedback', reportsAndFeedback]]
+const MIGRATIONS: [string, Migration][] = [
+  ['20261206-01-reports-and-feedback', reportsAndFeedback],
+  ['20261213-01-accounts-and-library', accountsAndLibrary],
+]
 
 type Logger = Pick<Console, 'info' | 'warn' | 'error' | 'debug'> | undefined
 

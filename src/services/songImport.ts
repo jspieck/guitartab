@@ -8,6 +8,7 @@ import { setLoadingWheelVisible } from '../utils/editorUi'
 import { practicePartOf, serializeSongContent } from '../utils/gtSerialization'
 import { recallPractice } from './practiceMemory'
 import { notifySongDataChanged } from './appEvents'
+import { typedEventBus } from '../utils/typedEventBus'
 import { undoHistory } from './editor/editCommands'
 import { loadSongIntoEditor, resetEditorState } from './editor/trackLoading'
 import { applyGpifSong, type GpifSong } from './import/songData'
@@ -66,7 +67,7 @@ export function openSongFile(files: FileList | null): void {
   reader.readAsArrayBuffer(file)
 }
 
-/** Opens a .gt file's bytes (autosave restore, cloud songs). */
+/** Opens a .gt file's bytes (autosave restore, library songs). */
 export function loadGtBytes(bytes: Uint8Array): void {
   importSongBytes('song.gt', bytes)
 }
@@ -221,6 +222,8 @@ export function applyGtContent(text: string, { fromFile }: { fromFile: boolean }
     undoHistory.clear()
     markSongSaved()
   }
+  // Another song is open now (the library sync links or unlinks it, Big win 48).
+  typedEventBus.emit('song-loaded')
 }
 
 /** Shows a song built in code (the demo song), set up exactly like an opened file. */
@@ -238,6 +241,7 @@ function finishLoading(): void {
   undoHistory.clear()
   markSongSaved()
   notifySongDataChanged()
+  typedEventBus.emit('song-loaded')
 }
 
 function restoreAfterFailedImport(backup: {

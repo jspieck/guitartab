@@ -1,6 +1,7 @@
 import { defineConfig } from 'vitest/config'
 import vue from '@vitejs/plugin-vue'
 import { existsSync, readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { changelogLatest, sitePlugin } from './site/vitePlugin'
 import { versionPlugin } from './site/appVersion'
 
@@ -28,6 +29,11 @@ export function htaccessContentSecurityPolicy(htaccess = readFileSync('public/.h
   const match = /Header always set Content-Security-Policy(?:-Report-Only)? "([^"]+)"/.exec(htaccess)
   if (!match) throw new Error('public/.htaccess has no Content-Security-Policy header')
   return match[1]
+}
+
+/** An HTML entry's absolute path (Vite's html-proxy needs absolute, normalized ids on Windows). */
+function pagePath(name: string): string {
+  return fileURLToPath(new URL(name, import.meta.url)).replace(/\\/g, '/')
 }
 
 const MODULE_CHUNKS: Record<string, string[]> = {
@@ -98,6 +104,10 @@ const MODULE_CHUNKS: Record<string, string[]> = {
   // Backing tracks from a chord progression (Big win 39): parser, styles, generator, commands.
   // Loaded by the Jam dialog.
   jam: ['/src/services/jam/'],
+  // Accounts and library sync (Big win 48), loaded after startup in builds with a backend.
+  library: ['/src/services/library/', '/src/stores/libraryState.ts'],
+  // The account/library API client, shared by the library chunk and the account page.
+  'account-api': ['/src/services/backend/accountApi.ts'],
   // Arranging for the player's hands (Big win 40): the fingering planner, the easy version,
   // transposing the song, their commands. Loaded by the Arrange and track settings dialogs.
   arrange: [
@@ -176,14 +186,20 @@ const LAZY_NOTATION_MODULES = [
   '/src/services/notation/vexflowNotes.ts',
 ]
 
+const FRAMEWORK_MODULES = [
+  'plugin-vue:export-helper',
+  'vite/preload-helper',
+  '/src/services/backend/backendUrl.ts',
+]
+
 function manualChunks(id: string): string | undefined {
   const normalizedId = id.replace(/\\/g, '/')
 
   // Helper modules that Vite and the Vue plugin add to many chunks. Left unassigned, Rollup puts
   // each into the first chunk that needs it and every other user imports that chunk (a cycle).
-  if (normalizedId.includes('plugin-vue:export-helper') || normalizedId.includes('vite/preload-helper')) {
-    return 'framework'
-  }
+  // backendUrl.ts is tiny and needed by both pages at startup (the editor and account.html): in
+  // the shared framework chunk it costs no extra request (alone, Rollup put it into `library`).
+  if (FRAMEWORK_MODULES.some((part) => normalizedId.includes(part))) return 'framework'
 
   if (normalizedId.includes('/node_modules/')) {
     if (normalizedId.includes('/vue/') || normalizedId.includes('/mitt/')) {
@@ -268,6 +284,8 @@ function manualChunks(id: string): string | undefined {
 export default defineConfig({
   build: {
     rollupOptions: {
+      // The editor, and the account page (Big win 48), which loads neither the editor nor its chunks.
+      input: { index: pagePath('index.html'), account: pagePath('account.html') },
       output: {
         manualChunks,
       },

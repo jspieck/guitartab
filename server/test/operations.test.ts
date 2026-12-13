@@ -38,14 +38,14 @@ describe('retention', () => {
       { message: 'old', contact: '', mood: '', appVersion: '1', createdAt: at(366) },
       { message: 'new', contact: '', mood: '', appVersion: '1', createdAt: at(31) },
     ])
-    expect(await pruneOldRows(t.db, t.config, now)).toEqual({ reports: 1, feedback: 1 })
+    expect(await pruneOldRows(t.db, t.config, now)).toEqual({ reports: 1, feedback: 1, accounts: 0 })
     expect(await t.db.ErrorReport.count()).toBe(1)
     expect((await t.db.Feedback.findAll({ raw: true })).map((row) => row.message)).toEqual(['new'])
   })
 
   it('records the applied migrations', async () => {
     expect(await migrationStatus(t.db.sequelize)).toEqual({
-      applied: ['20261206-01-reports-and-feedback'],
+      applied: ['20261206-01-reports-and-feedback', '20261213-01-accounts-and-library'],
       pending: [],
     })
   })

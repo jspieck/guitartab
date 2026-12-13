@@ -19,8 +19,10 @@
         <div v-if="$slots['title-actions']" class="modalTopBarActions"><slot name="title-actions"></slot></div>
         <button type="button" class="modal_close" aria-label="Close" :aria-describedby="`${modalId}Title`" @click="hideDialog(modalId)">
           <span class="icon" aria-hidden="true">
+            <!-- Inline, not a sprite in App.vue: dialogs are lazy, the startup page is on a budget. -->
             <svg viewBox="0 0 32 32">
-              <use xlink:href="#close-icon"></use>
+              <path d="M0.014,1.778L1.79,0.001l30.196,30.221l-1.778,1.777L0.014,1.778z" />
+              <path d="M1.79,31.999l-1.776-1.777L30.208,0.001l1.778,1.777L1.79,31.999z" />
             </svg>
           </span>
         </button>

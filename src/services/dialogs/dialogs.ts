@@ -49,7 +49,7 @@ export const DIALOGS = {
   WHATS_NEW: { id: 'whatsNewModal', name: "What's new" },
   AUDIO_EXPORT: { id: 'audioExportModal', name: 'Export audio' },
   EXAMPLE_SONGS: { id: 'exampleSongsModal', name: 'Example songs' },
-  CLOUD_SONGS: { id: 'cloudSongsModal', name: 'Cloud songs' },
+  LIBRARY: { id: 'libraryModal', name: 'Library' },
   JAM: { id: 'jamModal', name: 'Jam' },
   ARRANGE: { id: 'arrangeModal', name: 'Arrange' },
 } as const satisfies Record<string, DialogDefinition>
@@ -71,7 +71,7 @@ export async function dialogHandler<T extends BaseModalHandler>(dialog: DialogDe
 
 /**
  * Opens a dialog: its handler reads the song for `params` and shows the window. Dialogs
- * without a handler (example songs, cloud songs) just show.
+ * without a handler (example songs, the library) just show.
  */
 export async function openDialog(dialog: DialogDefinition, params?: unknown): Promise<void> {
   const registry = await loadDialogHandlers()

@@ -4,20 +4,59 @@
     {
       "name": "guitartab",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev:local"],
+      "runtimeArgs": [
+        "run",
+        "dev:local"
+      ],
       "port": 4173
     },
     {
       "name": "guitartab-alt",
       "runtimeExecutable": "npx",
-      "runtimeArgs": ["vite", "--host", "127.0.0.1", "--port", "4177", "--strictPort"],
+      "runtimeArgs": [
+        "vite",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "4177",
+        "--strictPort"
+      ],
       "port": 4177
     },
     {
       "name": "guitartab-dist",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "preview", "--", "--host", "127.0.0.1", "--port", "4181", "--strictPort"],
+      "runtimeArgs": [
+        "run",
+        "preview",
+        "--",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "4181",
+        "--strictPort"
+      ],
       "port": 4181
+    },
+    {
+      "name": "guitartab-api",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "-w",
+        "server"
+      ],
+      "port": 3000
+    },
+    {
+      "name": "guitartab-backend",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev:backend"
+      ],
+      "port": 4179
     }
   ]
 }

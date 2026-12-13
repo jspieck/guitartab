@@ -76,13 +76,6 @@
     <HelpOverlays v-if="shortcutsHelpState.open || firstRunHintState.open" />
     <LyricsEntryField v-if="lyricsEntryState.active" />
     
-    <svg id="svg-source" class="svg-icon-source" height="0" version="1.1" xmlns="http://www.w3.org/2000/svg"
-      xmlns:xlink="http://www.w3.org/1999/xlink">
-      <g id="close-icon">
-        <path d="M0.014,1.778L1.79,0.001l30.196,30.221l-1.778,1.777L0.014,1.778z" />
-        <path d="M1.79,31.999l-1.776-1.777L30.208,0.001l1.778,1.777L1.79,31.999z" />
-      </g>
-    </svg>
 
     <div class="mask" aria-hidden="true"></div>
 
@@ -127,7 +120,6 @@ import { noteMenuState } from './stores/toolbarUiState'
 import { announcerState } from './stores/announcerState'
 import { openSongFile } from './services/songImport'
 import { SONG_FILE_INPUT_ID } from './services/editor/toolbarActions'
-import { CLOUD_ENABLED } from './utils/features'
 import { useToolbarState } from './composables/useToolbarState'
 
 const EffectsBar = defineAsyncComponent(() => import('./components/EffectsBar.vue'))
@@ -222,16 +214,6 @@ onMounted(() => {
   watchPracticeMemory()
   // After "Reload" for a new version the open song comes straight back; otherwise offer a draft.
   if (!restoreSongAcrossReload()) void checkForAutosaveDraft()
-  // Shared links (?song=…); the loader is only fetched when there is one.
-  if (CLOUD_ENABLED && new URLSearchParams(window.location.search).has('song')) {
-    void import('./services/cloudSongLoader').then(async ({ getCloudSongIdFromUrl, loadCloudSongById }) => {
-      const cloudSongId = getCloudSongIdFromUrl()
-      if (cloudSongId) await loadCloudSongById(cloudSongId)
-    }).catch((error) => {
-      const message = error instanceof Error ? error.message : 'Failed to load cloud song'
-      showNotification(message)
-    })
-  }
 
   stopViewportLayout = watchViewportLayout()
   // The sheet-fitting code is only loaded on phones and tablets (or after a resize from one).

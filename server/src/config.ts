@@ -36,6 +36,33 @@ export interface ServerConfig {
   staticDir: string
   /** How many proxies sit in front of the app (Plesk: nginx → Passenger = 1). */
   trustProxy: number
+  /** The site's public address, for links in e-mails (`https://example.org`, no trailing slash). */
+  publicUrl: string
+  /** Multiplies the per-IP limits of sign-in and library requests (tests sign in many times from one IP). */
+  rateLimitScale: number
+  /** Session cookie only over HTTPS (production). */
+  cookieSecure: boolean
+  /** Days a login stays valid without signing in again. */
+  sessionDays: number
+  mail: MailConfig
+  library: {
+    maxSongs: number
+    maxBytes: number
+    /** Versions kept per song (the latest included). */
+    revisionsKept: number
+    /** Days a deleted song stays as a tombstone, so other devices learn it was deleted. */
+    tombstoneDays: number
+  }
+}
+
+export interface MailConfig {
+  /** SMTP host; empty = no mail server. In development the links are then written to the log. */
+  host: string
+  port: number
+  secure: boolean
+  user: string
+  password: string
+  from: string
 }
 
 type Env = Record<string, string | undefined>
@@ -98,6 +125,34 @@ export function readConfig(env: Env = process.env): ServerConfig {
     adminToken: adminToken.length >= 32 ? adminToken : '',
     staticDir: defaultStaticDir(name, env.STATIC_DIR),
     trustProxy: intOf(env.TRUST_PROXY, 1),
+    publicUrl: (env.PUBLIC_URL ?? 'http://127.0.0.1:4179').replace(/\/+$/, ''),
+    rateLimitScale: Math.max(1, intOf(env.RATE_LIMIT_SCALE, 1)),
+    cookieSecure: env.COOKIE_SECURE ? env.COOKIE_SECURE === 'true' : name === 'production',
+    sessionDays: intOf(env.SESSION_DAYS, 60),
+    mail: mailConfig(env),
+    library: libraryConfig(env),
+  }
+}
+
+/** SMTP (netcup's mail server on the host, as Logivilia); port 465 means implicit TLS. */
+function mailConfig(env: Env): MailConfig {
+  const port = intOf(env.SMTP_PORT, 465)
+  return {
+    host: env.SMTP_HOST ?? '',
+    port,
+    secure: env.SMTP_SECURE ? env.SMTP_SECURE === 'true' : port === 465,
+    user: env.SMTP_USER ?? '',
+    password: env.SMTP_PASSWORD ?? '',
+    from: env.MAIL_FROM ?? env.SMTP_USER ?? '',
+  }
+}
+
+function libraryConfig(env: Env): ServerConfig['library'] {
+  return {
+    maxSongs: intOf(env.LIBRARY_MAX_SONGS, 500),
+    maxBytes: intOf(env.LIBRARY_MAX_MB, 50) * 1024 * 1024,
+    revisionsKept: Math.max(1, intOf(env.LIBRARY_REVISIONS_KEPT, 20)),
+    tombstoneDays: intOf(env.LIBRARY_TOMBSTONE_DAYS, 30),
   }
 }
 
@@ -107,5 +162,9 @@ export function configProblems(config: ServerConfig, env: Env = process.env): st
   if (config.env !== 'production') return problems
   if (config.db.dialect === 'mysql' && !config.db.user) problems.push('DB_USER is not set')
   if (env.ADMIN_TOKEN && !config.adminToken) problems.push('ADMIN_TOKEN is shorter than 32 characters')
+  // E-mail links (sign-in, password reset) point at PUBLIC_URL.
+  if (config.mail.host && !env.PUBLIC_URL) problems.push('SMTP_HOST is set but PUBLIC_URL is not')
+  if (env.PUBLIC_URL && !config.publicUrl.startsWith('https://'))
+    problems.push('PUBLIC_URL must start with https://')
   return problems
 }

@@ -203,12 +203,13 @@ export const TOOLBAR_ACTIONS: readonly ToolbarAction[] = [
     run: () => openDialog(DIALOGS.JAM),
   },
   {
-    id: 'cloudSongs',
-    label: 'Cloud songs',
+    // Accounts and the song library (Big win 48); shown only in builds with a backend.
+    id: 'library',
+    label: 'My library',
     group: 'file',
     icon: 'cloud',
     opensDialog: true,
-    run: () => openDialog(DIALOGS.CLOUD_SONGS),
+    run: () => openDialog(DIALOGS.LIBRARY),
   },
   {
     id: 'printTab',

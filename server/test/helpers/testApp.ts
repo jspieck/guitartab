@@ -24,7 +24,7 @@ export async function createTestApp(overrides: Partial<ServerConfig> = {}): Prom
     DB_DIALECT: mysql ? 'mysql' : 'sqlite',
     ADMIN_TOKEN,
   })
-  const config: ServerConfig = { ...base, staticDir: '', ...overrides }
+  const config: ServerConfig = { ...base, staticDir: '', rateLimitScale: 100, ...overrides }
   const db = openDatabase(config)
   if (mysql) await db.sequelize.getQueryInterface().dropAllTables()
   await runMigrations(db.sequelize)

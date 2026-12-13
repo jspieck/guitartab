@@ -144,7 +144,6 @@ import { useToolbarFit } from '../composables/useToolbarFit'
 import { useToolbarTooltip } from '../composables/useToolbarTooltip'
 import { EXPORT_OPTIONS, exportSongAs } from '../utils/exportFormats'
 import { formatCursorPosition } from '../utils/positionLabel'
-import { CLOUD_ENABLED } from '../utils/features'
 import AppIcon from './AppIcon.vue'
 import PracticeControls from './PracticeControls.vue'
 import SaveFormatMenu from './SaveFormatMenu.vue'
@@ -223,9 +222,10 @@ const moreEntries = computed<ToolbarMenuEntry[]>(() =>
         .flatMap((group) => [{ kind: 'heading', label: group.label } as ToolbarMenuEntry, ...actionEntries(actionsInGroup(group.id))]),
 )
 
-/** The file group's extra actions; Cloud songs only in builds with the server API (utils/features.ts). */
+/** The file group's extra actions; the library only in builds with a backend (VITE_BACKEND_URL). */
 const FILE_MORE_ACTIONS = [
-    ...(CLOUD_ENABLED ? ['cloudSongs'] : []),
+    // A build-time constant, so builds without a backend drop the entry (and its bytes).
+    ...(import.meta.env.VITE_BACKEND_URL ? ['library'] : []),
     'printTab', 'createPDF', 'exportAudio', 'info', 'recoverDrafts',
 ]
 const FILE_BAR_ACTIONS = ['exampleSongs', ...FILE_MORE_ACTIONS]

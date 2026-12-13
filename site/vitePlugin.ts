@@ -45,7 +45,9 @@ export function sitePlugin(
         define: { __CHANGELOG_LATEST__: JSON.stringify(changelogLatest()) },
       }
     },
-    transformIndexHtml(html) {
+    transformIndexHtml(html, context) {
+      // Only the app's page; account.html (Big win 48) has its own head.
+      if (context?.path && !context.path.endsWith('/index.html')) return html
       if (!html.includes(HEAD_MARKER)) throw new Error(`index.html lost its ${HEAD_MARKER} marker`)
       return html.replace(HEAD_MARKER, indexHeadTags(siteUrl))
     },

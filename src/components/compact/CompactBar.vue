@@ -83,6 +83,7 @@
     <Teleport to="body">
       <div v-if="moreOpen" id="compactMoreMenu" ref="menuRef" class="compact-menu" role="menu" aria-label="More" @keydown="onMenuKeydown">
         <button type="button" role="menuitem" @click="run(openFile)">Open file…</button>
+        <button v-if="withBackend" id="compactLibrary" type="button" role="menuitem" @click="run(() => toolbarAction('library').run())">My library…</button>
         <button type="button" role="menuitem" @click="run(() => toolbarAction('exampleSongs').run())">Example songs…</button>
         <button id="compactJam" type="button" role="menuitem" @click="run(() => toolbarAction('jam').run())">Jam: backing tracks…</button>
         <button type="button" role="menuitem" @click="run(() => toolbarAction('exportAudio').run())">Export audio…</button>
@@ -144,7 +145,10 @@ import { layoutModeState, setCompactEditing, setCompactLayout } from '../../stor
 import { practiceState, setPlaybackRate } from '../../stores/practiceState'
 import { practiceDockState, setDockInstrument } from '../../stores/practiceDockState'
 import { DIALOGS, openDialog } from '../../services/dialogs/dialogs'
+import { hasBackend } from '../../services/backend/backendUrl'
 
+/** The library needs a backend (VITE_BACKEND_URL); without one the item is hidden. */
+const withBackend = hasBackend()
 const SPEEDS = [0.5, 0.6, 0.75, 0.9, 1, 1.25, 1.5]
 
 const { reactiveSongData } = useSongData()

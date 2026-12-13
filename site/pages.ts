@@ -51,7 +51,7 @@ export const SITE_PAGES: readonly SitePage[] = [
     slug: 'privacy',
     title: 'Privacy in short',
     description:
-      'SereneTab runs in your browser: no account, no cookies, no tracking, and your files stay on your device.',
+      'SereneTab runs in your browser: no tracking, your files stay on your device, and an account is optional.',
     indexed: true,
     navLabel: 'Privacy',
   },

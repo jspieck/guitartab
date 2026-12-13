@@ -6,8 +6,12 @@ import type { ServerConfig } from './config'
 import type { Database } from './db'
 import { sendError } from './http'
 import { logRequestLine } from './logger'
+import { csrfGuard } from './auth'
+import { accountRoutes } from './routes/account'
 import { adminRoutes } from './routes/admin'
+import { authRoutes } from './routes/auth'
 import { publicRoutes } from './routes/public'
+import { songRoutes } from './routes/songs'
 
 /**
  * Builds the Express app without listening, so tests use it directly (supertest); `app.ts`
@@ -72,6 +76,10 @@ export function createApp(db: Database, config: ServerConfig): express.Express {
   })
   app.use('/api', publicRoutes(db, config))
   app.use('/api/admin', adminRoutes(db, config))
+  // Big win 48: accounts and the library (session cookie; CSRF guard on every change).
+  app.use('/api/auth', csrfGuard, authRoutes(db, config))
+  app.use('/api/account', csrfGuard, accountRoutes(db, config))
+  app.use('/api/songs', csrfGuard, songRoutes(db, config))
   app.use('/api', (_req, res) => sendError(res, 404, 'NOT_FOUND'))
 
   if (config.staticDir && fs.existsSync(path.join(config.staticDir, 'index.html'))) {

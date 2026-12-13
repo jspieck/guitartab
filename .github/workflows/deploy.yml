@@ -135,14 +135,14 @@ jobs:
           VERSION: ${{ needs.plan.outputs.version }}
         run: |
           if [ -z "$BACKEND_URL" ]; then echo "dir=./dist" >> "$GITHUB_OUTPUT"; exit 0; fi
-          mkdir -p site/tmp
-          cp -r dist site/dist
-          cp server/dist/app.js site/app.js
-          node -e "require('fs').writeFileSync('site/package.json', JSON.stringify({ name: 'serenetab-site', private: true, main: 'app.js', engines: { node: '>=20' } }, null, 2) + '\n')"
-          echo "$VERSION" > site/tmp/restart.txt
+          mkdir -p publish/tmp
+          cp -r dist publish/dist
+          cp server/dist/app.js publish/app.js
+          node -e "require('fs').writeFileSync('publish/package.json', JSON.stringify({ name: 'serenetab-site', private: true, main: 'app.js', engines: { node: '>=20' } }, null, 2) + '\n')"
+          echo "$VERSION" > publish/tmp/restart.txt
           # The server bundle must carry the same version as the app.
-          grep -q "\"$VERSION\"" site/app.js
-          echo "dir=./site" >> "$GITHUB_OUTPUT"
+          grep -q "\"$VERSION\"" publish/app.js
+          echo "dir=./publish" >> "$GITHUB_OUTPUT"
 
       - name: Publish to the ${{ env.BRANCH }} branch
         uses: peaceiris/actions-gh-pages@v4

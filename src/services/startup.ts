@@ -63,8 +63,11 @@ export function startUp(): void {
   }
   // After an update: the newest CHANGELOG entry, once (not on a first visit).
   showWhatsNewAfterUpdate(firstVisit)
-  // Offers a reload when a newer version is deployed (Big win 33); its own small chunk.
-  void import('./versionCheck').then(({ startVersionCheck }) => startVersionCheck()).catch(() => {})
+  // Offers a reload when a newer version is deployed (Big win 33) and starts the library sync
+  // (Big win 48); one small lazy chunk.
+  void import('./backgroundServices')
+    .then(({ startBackgroundServices }) => startBackgroundServices())
+    .catch(() => {})
   // Play waits for the instruments from now on; the reader is its own chunk (Big win 32)
   setSoundFontLoading(0, 0)
   void import('./audio/soundFont/loader')
