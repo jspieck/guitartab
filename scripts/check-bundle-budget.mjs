@@ -169,6 +169,7 @@ const LAZY_CHUNKS = [
   'zip-',
   'color-picker-',
   'editing-tools-',
+  'sheet-view-',
   'amp-sim-',
   'tuner-',
   'listening-',

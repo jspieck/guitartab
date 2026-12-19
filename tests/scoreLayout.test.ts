@@ -20,8 +20,22 @@ import { tabLayout } from '../src/stores/tabLayoutState'
 import { getBlockRenderLayout } from '../src/stores/tabRenderLayout'
 import { typedEventBus } from '../src/utils/typedEventBus'
 import { computeTrackLayout } from '../src/services/editor/measureLayoutEngine'
-import { computeScoreLayout, scoreTrackIds, SCORE_STAFF_GAP } from '../src/services/editor/scoreLayout'
+import {
+  computeScoreLayout,
+  scoreTrackIds,
+  SCORE_SPACING,
+  SCORE_STAFF_GAP,
+} from '../src/services/editor/scoreLayout'
 import { moveCursorToTrack, toggleScoreTrack } from '../src/services/editor/scoreViewCommands'
+import {
+  applyScorePreset,
+  moveScoreTrack,
+  notationModeAvailable,
+  resetScoreOrder,
+  scorePresetTracks,
+  scoreTrackOrder,
+  showScoreTracks,
+} from '../src/services/editor/sheetViewCommands'
 import { beatAtSameTime, otherVoiceNoteAt, type OtherVoiceNote } from '../src/utils/otherVoiceNotes'
 import type { Beat } from '../src/types/song'
 import type { RenderedTabRow } from '../src/types/tab'
@@ -42,7 +56,9 @@ beforeEach(() => {
   Settings.vexFlowIsActive = false
   Settings.multiBarRests = false
   Settings.scoreView = true
+  Settings.scoreSpacing = 'normal'
   scoreViewState.trackIds = null
+  scoreViewState.order = null
   Song.currentTrackId = 0
   Song.currentVoiceId = 0
 })
@@ -107,6 +123,61 @@ describe('score view', () => {
     expect(scoreViewState.trackIds).toEqual([0, 2, 3])
     toggleScoreTrack(1)
     expect(scoreViewState.trackIds).toBeNull()
+  })
+
+  it('stacks the staves in the chosen order; moving past the ends does nothing', () => {
+    expect(moveScoreTrack(3, -1)).toBe(true)
+    expect(moveScoreTrack(3, -1)).toBe(true)
+    expect(scoreTrackOrder()).toEqual([0, 3, 1, 2])
+    expect(scoreTrackIds()).toEqual([0, 3, 1, 2])
+    expect(moveScoreTrack(0, -1)).toBe(false)
+    expect(moveScoreTrack(2, 1)).toBe(false)
+    // hidden tracks keep their place in the order
+    scoreViewState.trackIds = [0, 1]
+    expect(scoreTrackIds()).toEqual([0, 1])
+    scoreViewState.trackIds = null
+    const rows = computeScoreLayout(scoreTrackIds()!, 0, 0, OPTIONS)
+    expect(rows.filter((row) => row.id === 0).map((row) => row.trackId)).toEqual([0, 3, 1, 2])
+    // moving Alt+↓ follows the staves
+    expect(moveCursorToTrack(1)).toBe(true)
+    expect(Song.currentTrackId).toBe(3)
+    resetScoreOrder()
+    expect(scoreViewState.order).toBeNull()
+    expect(scoreTrackIds()).toEqual([0, 1, 2, 3])
+  })
+
+  it('an order that names missing tracks or misses some still lists every track once', () => {
+    scoreViewState.order = [2, 9, 2, -1]
+    expect(scoreTrackOrder()).toEqual([2, 0, 1, 3])
+  })
+
+  it('spacing widens the gaps between staves and systems', () => {
+    const height = () => scoreSystems[0].bottom - scoreSystems[0].top
+    computeScoreLayout([0, 1, 2, 3], 0, 0, OPTIONS)
+    const normal = height()
+    Settings.scoreSpacing = 'roomy'
+    computeScoreLayout([0, 1, 2, 3], 0, 0, OPTIONS)
+    expect(height() - normal).toBe(3 * (SCORE_SPACING.roomy.staff - SCORE_SPACING.normal.staff))
+    Settings.scoreSpacing = 'compact'
+    computeScoreLayout([0, 1, 2, 3], 0, 0, OPTIONS)
+    expect(height()).toBeLessThan(normal)
+  })
+
+  it('presets choose the drum or other tracks; the edited track stays in', () => {
+    const drums = scorePresetTracks('drumsOnly')
+    expect(drums).toEqual([3])
+    expect(scorePresetTracks('noDrums')).toEqual([0, 1, 2])
+    applyScorePreset('drumsOnly')
+    expect(scoreTrackIds()).toEqual([0, 3])
+    showScoreTracks([0, 1, 2, 3])
+    expect(scoreViewState.trackIds).toBeNull()
+  })
+
+  it('standard notation is offered in the Track view only', () => {
+    expect(notationModeAvailable('tab')).toBe(true)
+    expect(notationModeAvailable('both')).toBe(false)
+    Settings.scoreView = false
+    expect(notationModeAvailable('both')).toBe(true)
   })
 })
 

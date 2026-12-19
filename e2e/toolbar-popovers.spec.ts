@@ -20,6 +20,8 @@ async function isOnTop(page: Page, selector: string) {
 }
 
 test('toolbar popovers are visible above the page', async ({ page }) => {
+  // wide enough that the File group is on the bar (at 1280 px it folds into the File menu)
+  await page.setViewportSize({ width: 1400, height: 800 })
   await waitForEditorShell(page)
 
   await page.locator('#downloadGP').click()
@@ -31,4 +33,9 @@ test('toolbar popovers are visible above the page', async ({ page }) => {
   expect(await isOnTop(page, '.practice-controls__popover')).toBe('visible')
   await page.locator('#speedTrainerEnabled').check()
   expect(await isOnTop(page, '.practice-controls__popover')).toBe('visible')
+  await page.keyboard.press('Escape')
+
+  await page.locator('#sheetViewButton').click()
+  await expect(page.locator('.view-switcher__popover')).toBeVisible()
+  expect(await isOnTop(page, '.view-switcher__popover')).toBe('visible')
 })

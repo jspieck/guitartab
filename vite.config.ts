@@ -51,6 +51,13 @@ const MODULE_CHUNKS: Record<string, string[]> = {
     '/src/services/editor/selectionCommands.ts',
     '/src/utils/transpose.ts',
   ],
+  // The sheet view panel (notation, score tracks, their order and spacing): opened from the
+  // toolbar's view switcher; only the switcher itself is at startup.
+  'sheet-view': [
+    '/src/components/toolbar/SheetViewPopover.vue',
+    '/src/components/toolbar/SheetViewPanel.vue',
+    '/src/services/editor/sheetViewCommands.ts',
+  ],
   // The amp and cabinet simulation: loaded by the first track bus that turns its amp on.
   'amp-sim': ['/src/services/audio/ampSimulator.ts'],
   // The tuner's microphone input and pitch detection, used only by its dialog.

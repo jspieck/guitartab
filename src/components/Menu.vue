@@ -44,13 +44,10 @@
             </div>
 
             <div class="toolbar__section" data-fit-section>
+                <ViewSwitcher />
                 <ToolbarMenu v-if="topFit.isFolded('view')" button-id="viewMenuButton"
                     name="View: notation, zoom, chords, instruments" icon="more" :entries="viewMenuEntries" />
                 <div v-else class="toolbar__group" data-fold="view">
-                    <ToolbarButton :action="act('classicalToggleButton')" :pressed="pressedOf(act('classicalToggleButton'))"
-                        :icon-size="24" />
-                    <ToolbarMenu button-id="tabViewMenuButton" name="Tab view options" icon="rhythm-stems"
-                        :entries="tabViewEntries" />
                     <ToolbarButton :action="act('zoomOut')" />
                     <span class="toolbar__zoom" aria-live="polite">{{ zoomPercent }}</span>
                     <ToolbarButton :action="act('zoomIn')" />
@@ -128,7 +125,6 @@ import { playbackTransportState } from '../stores/playbackTransportState'
 import { soundFontLoadingLabel, soundFontProgress, soundFontState } from '../stores/soundFontState'
 import { setEditTab, toolbarUiState, type EditTab } from '../stores/toolbarUiState'
 import editorCore from '../services/editor/editorCore'
-import { isTrackInScore, toggleScoreTrack } from '../services/editor/scoreViewCommands'
 import {
     actionsInGroup,
     actionTooltip,
@@ -150,6 +146,7 @@ import SaveFormatMenu from './SaveFormatMenu.vue'
 import ToolbarButton from './toolbar/ToolbarButton.vue'
 import ToolbarMenu, { type ToolbarMenuEntry } from './toolbar/ToolbarMenu.vue'
 import TempoPill from './toolbar/TempoPill.vue'
+import ViewSwitcher from './toolbar/ViewSwitcher.vue'
 import { focusMenuItem } from './toolbar/menuKeyboard'
 import { moveToolbarFocus, syncRovingTabindex } from './toolbar/rovingToolbar'
 import { isToolbarNavigationKey } from '../utils/keyboardShortcuts'
@@ -244,29 +241,8 @@ const fileMenuEntries = computed<ToolbarMenuEntry[]>(() => [
     ...actionEntries([...FILE_MORE_ACTIONS, 'gettingStarted', 'whatsNew', 'about'].map(act)),
 ])
 
-/** How the tab is drawn: options kept in one menu, so the top bar stays narrow. */
-const TAB_VIEW_ACTIONS = ['tiedParenthesesToggle', 'rhythmStemsToggle', 'multiRestToggle']
-/** The score view and its tracks (the edited track is always in it). */
-const scoreEntries = computed<ToolbarMenuEntry[]>(() => [
-    { kind: 'heading', label: 'Score' },
-    ...actionEntries([act('scoreViewToggle')]),
-    ...(Settings.scoreView && Song.tracks.length > 1
-        ? Song.tracks.map((track, trackId): ToolbarMenuEntry => ({
-              kind: 'item',
-              id: `scoreTrack-${trackId}`,
-              label: track.name || `Track ${trackId + 1}`,
-              icon: isTrackInScore(trackId) ? 'eye' : undefined,
-              hint: trackId === songState.currentTrackId ? 'edited' : undefined,
-              pressed: isTrackInScore(trackId),
-              run: () => toggleScoreTrack(trackId),
-          }))
-        : []),
-])
-const tabViewEntries = computed<ToolbarMenuEntry[]>(() => [...actionEntries(TAB_VIEW_ACTIONS.map(act)), ...scoreEntries.value])
-
 const viewMenuEntries = computed<ToolbarMenuEntry[]>(() => [
-    ...actionEntries(['classicalToggleButton', ...TAB_VIEW_ACTIONS].map(act)),
-    ...scoreEntries.value,
+    // notation, tab display and score tracks are in the sheet view panel (ViewSwitcher), always on the bar
     { kind: 'heading', label: `Zoom ${zoomPercent.value}` },
     ...actionEntries(['zoomOut', 'zoomIn', 'fullscreen'].map(act)),
     { kind: 'heading', label: 'Tools' },

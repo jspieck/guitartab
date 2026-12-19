@@ -1,6 +1,6 @@
 import Song from '../../stores/song'
-import Settings from '../../stores/settingsState'
-import { scoreSystems, scoreViewState } from '../../stores/scoreViewState'
+import Settings, { type ScoreSpacing } from '../../stores/settingsState'
+import { orderedTrackIds, scoreSystems, scoreViewState } from '../../stores/scoreViewState'
 import type { RenderedTabRow } from '../../types/tab'
 import {
   beginTrackLayout,
@@ -17,18 +17,24 @@ import {
  * current track) is drawn in its edited voice, the others in voice 1.
  */
 
-/** Space between the staves of one system, and between systems. */
+/** Space between the staves of one system, and between systems (the "Normal" spacing). */
 export const SCORE_STAFF_GAP = 6
 export const SCORE_SYSTEM_GAP = 30
 
-/** The tracks the score view shows, in song order; null when it is off or shows one track. */
+/** Staff and system gaps per `Settings.scoreSpacing`. */
+export const SCORE_SPACING: Record<ScoreSpacing, { staff: number; system: number }> = {
+  compact: { staff: 0, system: 18 },
+  normal: { staff: SCORE_STAFF_GAP, system: SCORE_SYSTEM_GAP },
+  roomy: { staff: 20, system: 56 },
+}
+
+/** The tracks the score view shows, top to bottom; null when it is off or shows one track. */
 export function scoreTrackIds(): number[] | null {
   if (!Settings.scoreView) return null
   const chosen = scoreViewState.trackIds
-  const ids: number[] = []
-  for (let trackId = 0; trackId < Song.measures.length; trackId += 1) {
-    if (chosen == null || chosen.includes(trackId) || trackId === Song.currentTrackId) ids.push(trackId)
-  }
+  const ids = orderedTrackIds(Song.measures.length).filter(
+    (trackId) => chosen == null || chosen.includes(trackId) || trackId === Song.currentTrackId,
+  )
   return ids.length > 1 ? ids : null
 }
 
@@ -62,6 +68,7 @@ export function computeScoreLayout(
     Math.max(...passes.map(({ pass }) => pass.displayWidths[blockId] ?? 0)),
   )
 
+  const gaps = SCORE_SPACING[Settings.scoreSpacing] ?? SCORE_SPACING.normal
   scoreSystems.length = 0
   let top = options.headerHeight
   if (numBars > 0) {
@@ -69,14 +76,14 @@ export function computeScoreLayout(
       const systemTop = top
       passes.forEach(({ pass }, index) => {
         const lower = index > 0
-        top = pass.layoutRow(span, lower ? top + SCORE_STAFF_GAP : top, {
+        top = pass.layoutRow(span, lower ? top + gaps.staff : top, {
           widths: shared,
           lower,
           ...(lower ? { row: { lowerStaff: true } } : {}),
         })
       })
       scoreSystems.push({ top: systemTop, bottom: top })
-      top += SCORE_SYSTEM_GAP
+      top += gaps.system
     }
   }
 

@@ -24,7 +24,6 @@ import { addBlock, removeBlock } from './measureStructureCommands'
 import { switchTrack } from './trackLoading'
 import { zoomTab } from './zoom'
 import { redrawTrack } from './layoutInvalidation'
-import { setScoreView, toggleClassicalNotation } from './scoreViewCommands'
 import { copyRange, cutRange, pasteAsNewBars, pasteRange } from './clipboard'
 import { deleteSelectedNotes, makeRestAtCursor } from './noteEntry'
 import { startLyricsEntry } from './lyricsEntry'
@@ -327,22 +326,7 @@ export const TOOLBAR_ACTIONS: readonly ToolbarAction[] = [
   },
 
   // Top bar: view
-  {
-    id: 'classicalToggleButton',
-    label: 'Classical notation',
-    group: 'view',
-    icon: 'notation',
-    pressed: () => Settings.vexFlowIsActive,
-    run: () => void toggleClassicalNotation(),
-  },
-  {
-    id: 'scoreViewToggle',
-    label: 'Score view',
-    group: 'view',
-    icon: 'score',
-    pressed: () => Settings.scoreView,
-    run: () => void setScoreView(!Settings.scoreView),
-  },
+  // Track/Score and the notation are the sheet view switcher (components/toolbar/ViewSwitcher.vue)
   {
     id: 'tiedParenthesesToggle',
     label: 'Tied notes in parentheses',

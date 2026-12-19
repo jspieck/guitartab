@@ -29,6 +29,8 @@ export interface AppSettings {
   multiBarRests: boolean
   /** Score view: the chosen tracks stacked per system (`services/editor/scoreLayout.ts`). */
   scoreView: boolean
+  /** Score view: room between the staves of a system and between systems. */
+  scoreSpacing: ScoreSpacing
   /**
    * Errors nothing else caught are sent to the backend (Big win 47; only in builds that have one,
    * `services/backend/errorReports.ts`). Switched off in About.
@@ -37,6 +39,8 @@ export interface AppSettings {
   /** Runtime only, not persisted. */
   songPlaying: boolean
 }
+
+export type ScoreSpacing = 'compact' | 'normal' | 'roomy'
 
 type PersistedSettingKey = Exclude<keyof AppSettings, 'songPlaying'>
 
@@ -58,6 +62,7 @@ const DEFAULTS: AppSettings = {
   tabRhythmOnStems: false,
   multiBarRests: false,
   scoreView: false,
+  scoreSpacing: 'normal',
   errorReports: true,
   songPlaying: false,
 }
@@ -77,6 +82,7 @@ const PERSISTED_KEYS: PersistedSettingKey[] = [
   'tabRhythmOnStems',
   'multiBarRests',
   'scoreView',
+  'scoreSpacing',
   'errorReports',
 ]
 

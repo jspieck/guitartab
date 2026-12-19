@@ -15,17 +15,16 @@ import { switchTrack } from './trackLoading'
  * from track to track (Alt+↑/↓; also without the score view, where it shows the next track).
  */
 
-/** Switches the score view; it shows tab staves only, so classical notation goes off. */
+/** Whether the sheet is a score now: the setting is on and the song has two or more tracks. */
+export function scoreViewShown(): boolean {
+  return Settings.scoreView && Song.tracks.length > 1
+}
+
+/** Switches the score view; it shows tab staves only, so standard notation goes off. */
 export async function setScoreView(on: boolean): Promise<void> {
   if (on && Settings.vexFlowIsActive) await classicalNotation.toggleClassicalVisibility()
   Settings.scoreView = on
   redrawTrack(Song.currentTrackId, Song.currentVoiceId)
-}
-
-/** Classical notation and the score view exclude each other (see `setScoreView`). */
-export async function toggleClassicalNotation(): Promise<void> {
-  if (!Settings.vexFlowIsActive && Settings.scoreView) await setScoreView(false)
-  await classicalNotation.toggleClassicalVisibility()
 }
 
 /** Whether the score view shows a track (the edited one always). */

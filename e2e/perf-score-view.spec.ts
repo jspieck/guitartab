@@ -1,5 +1,5 @@
 import { test, type Page } from './test'
-import { disableInvariantChecks, toggleTabView, waitForEditorShell } from './helpers'
+import { disableInvariantChecks, waitForEditorShell } from './helpers'
 
 /**
  * Score view benchmark (audit Big win 25): the four-track demo grown to 140 bars, keystroke to
@@ -102,7 +102,7 @@ for (const score of [false, true]) {
     await waitForEditorShell(page)
     await loadLongSong(page)
     await disableInvariantChecks(page)
-    if (score) await toggleTabView(page, 'scoreViewToggle')
+    if (score) await page.locator('#viewScoreButton').click()
     await page.waitForTimeout(500)
     const rows = await page.locator('.tab-row').count()
     const height = await page.locator('.tab-svg').getAttribute('height')

@@ -50,7 +50,6 @@ describe('toolbar action registry', () => {
       'play',
       'addMeasure',
       'removeMeasure',
-      'classicalToggleButton',
       'zoomIn',
       'zoomOut',
       'guitarEyeToggle',

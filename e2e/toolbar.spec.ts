@@ -116,7 +116,7 @@ test.describe('toolbar at narrow widths', () => {
       for (const menu of folded) await expect(page.locator(menu)).toBeVisible()
       if (folded.length === 0) {
         await expect(page.locator('#openFile')).toBeVisible()
-        await expect(page.locator('#classicalToggleButton')).toBeVisible()
+        await expect(page.locator('#chordManagerButton')).toBeVisible()
       }
     })
   }

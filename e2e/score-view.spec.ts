@@ -1,5 +1,5 @@
 import { expect, test, type Page } from './test'
-import { toggleClassicalNotation, toggleTabView, waitForEditorShell } from './helpers'
+import { toggleClassicalNotation, waitForEditorShell } from './helpers'
 
 // Audit Big win 25: the score view (several tracks per system) and editing both voices.
 
@@ -30,7 +30,7 @@ async function firstSystemBarLines(page: Page) {
 test.describe('score view', () => {
   test.beforeEach(async ({ page }) => {
     await waitForEditorShell(page, { demo: 'arrangement' })
-    await toggleTabView(page, 'scoreViewToggle')
+    await page.locator('#viewScoreButton').click()
     await expect(page.locator('.score-track-name').first()).toBeVisible()
   })
 
@@ -42,14 +42,46 @@ test.describe('score view', () => {
     await expect(page.locator('.score-bracket').first()).toBeAttached()
   })
 
-  test('the track menu hides a track; the edited one stays', async ({ page }) => {
-    await page.locator('#tabViewMenuButton').click()
+  test('the sheet view panel hides a track; the edited one stays', async ({ page }) => {
+    await page.locator('#sheetViewButton').click()
     await page.locator('#scoreTrack-1').click()
-    expect((await firstSystemBarLines(page)).map((staff) => staff.track)).toEqual([0, 2, 3])
-    await page.locator('#tabViewMenuButton').click()
-    await expect(page.locator('#scoreTrack-0')).toHaveAttribute('aria-checked', 'true')
-    await page.locator('#scoreTrack-0').click()
-    expect((await firstSystemBarLines(page)).map((staff) => staff.track)).toEqual([0, 2, 3])
+    await expect
+      .poll(async () => (await firstSystemBarLines(page)).map((staff) => staff.track))
+      .toEqual([0, 2, 3])
+    await expect(page.locator('#scoreTrack-0')).toBeChecked()
+    await expect(page.locator('#scoreTrack-0')).toBeDisabled()
+    await page.locator('#scorePreset-all').click()
+    await expect
+      .poll(async () => (await firstSystemBarLines(page)).map((staff) => staff.track))
+      .toEqual([0, 1, 2, 3])
+  })
+
+  test('the sheet view panel reorders the staves and changes their spacing', async ({ page }) => {
+    await page.locator('#sheetViewButton').click()
+    await page.getByRole('button', { name: 'Move Drums up' }).click()
+    await page.getByRole('button', { name: 'Move Drums up' }).click()
+    await expect
+      .poll(async () => (await firstSystemBarLines(page)).map((staff) => staff.track))
+      .toEqual([0, 3, 1, 2])
+    await expect(page.locator('.score-track-name').nth(1)).toHaveText('Drums')
+
+    const systemHeight = () =>
+      page.evaluate(async () => {
+        const { scoreSystems } = await import('/src/stores/scoreViewState.ts')
+        return scoreSystems[0].bottom - scoreSystems[0].top
+      })
+    const normal = await systemHeight()
+    await page.locator('#scoreSpacing-roomy').click()
+    await expect.poll(systemHeight).toBeGreaterThan(normal)
+
+    await page.locator('#scoreOrderReset').click()
+    await expect
+      .poll(async () => (await firstSystemBarLines(page)).map((staff) => staff.track))
+      .toEqual([0, 1, 2, 3])
+    // standard notation is a Track view option
+    await expect(page.locator('#notationMode-both')).toBeDisabled()
+    await page.locator('#viewTrackButton').click()
+    await expect(page.locator('#notationMode-both')).toBeEnabled()
   })
 
   test('a click in another staff edits that track; Alt+↑/↓ moves between staves', async ({ page }) => {
@@ -81,10 +113,16 @@ test.describe('score view', () => {
     await expect(page.locator('.score-track-name--edited').first()).toHaveText('Lead')
   })
 
-  test('classical notation and the score view exclude each other', async ({ page }) => {
+  test('standard notation goes off when the score opens, and is a Track view option', async ({ page }) => {
+    await page.locator('#viewTrackButton').click()
     await toggleClassicalNotation(page)
-    await expect.poll(async () => (await editorState(page)).scoreView).toBe(false)
-    await expect(page.locator('.score-track-name')).toHaveCount(0)
+    await expect(page.locator('.classical-notation-layer')).toBeAttached()
+    await page.locator('#viewScoreButton').click()
+    await expect(page.locator('.score-track-name').first()).toBeVisible()
+    await expect(page.locator('.classical-notation-layer')).toHaveCount(0)
+    await page.locator('#sheetViewButton').click()
+    await expect(page.locator('#notationMode-tab')).toHaveAttribute('aria-checked', 'true')
+    await expect(page.locator('#notationMode-both')).toBeDisabled()
   })
 
   test('print pages break between systems', async ({ page }) => {
