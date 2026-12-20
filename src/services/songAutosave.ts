@@ -172,6 +172,7 @@ export function configureAutosave(overrides: Partial<AutosaveDependencies> = {})
   dirtyCache = null
   changeCounter = 0
   startupCleanAt = 0
+  persistenceAsked = false
 }
 
 function cancelPendingAutosave(): void {
@@ -250,6 +251,26 @@ export async function flushAutosave(): Promise<void> {
   if (overflow.length > 0) {
     await store.delete(overflow.map((snapshot) => snapshot.id))
   }
+  autosaveHooks.onSnapshot?.(content)
+  keepDraftsStored()
+}
+
+/** Set by the lazy tab sync (Big win 22): every song state written as a draft. */
+export const autosaveHooks: { onSnapshot?: (content: string) => void } = {}
+
+let persistenceAsked = false
+
+/**
+ * After the first draft: asks the browser not to clear the site's storage when space runs low
+ * (Big win 22). Chromium decides silently, Firefox asks the user once; a no once is final.
+ */
+function keepDraftsStored(storage: StorageManager | undefined = globalThis.navigator?.storage): void {
+  if (persistenceAsked || !storage?.persist) return
+  persistenceAsked = true
+  void storage
+    .persisted()
+    .then((persisted) => persisted || storage.persist())
+    .catch(() => {})
 }
 
 function reportAutosaveError(error: unknown): void {

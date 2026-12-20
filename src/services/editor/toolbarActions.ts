@@ -233,6 +233,22 @@ export const TOOLBAR_ACTIONS: readonly ToolbarAction[] = [
     run: () => openDialog(DIALOGS.AUDIO_EXPORT),
   },
   {
+    id: 'exportVideo',
+    label: 'Export video',
+    group: 'file',
+    icon: 'video-export',
+    opensDialog: true,
+    run: () => openDialog(DIALOGS.VIDEO_EXPORT),
+  },
+  {
+    // The whole song in a link, no account (Big win 22, lazy `offline` chunk).
+    id: 'copySongLink',
+    label: 'Copy link to this song',
+    group: 'file',
+    icon: 'link',
+    run: () => void import('../offline/songLink').then(({ copySongLink }) => copySongLink()),
+  },
+  {
     id: 'info',
     label: 'Song info',
     group: 'file',

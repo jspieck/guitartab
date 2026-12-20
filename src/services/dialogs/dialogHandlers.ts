@@ -50,6 +50,7 @@ const HANDLER_CLASSES: Record<string, new () => BaseModalHandler> = {
   [DIALOGS.CLEF.id]: ClefModalHandler,
   [DIALOGS.TUNER.id]: definePlainModal(DIALOGS.TUNER),
   [DIALOGS.LISTEN.id]: definePlainModal(DIALOGS.LISTEN),
+  [DIALOGS.RECORDING.id]: definePlainModal(DIALOGS.RECORDING),
   [DIALOGS.PRACTICE.id]: definePlainModal(DIALOGS.PRACTICE),
   [DIALOGS.ARTIFICIAL.id]: ArtificialModalHandler,
   [DIALOGS.BEND.id]: BendModalHandler,

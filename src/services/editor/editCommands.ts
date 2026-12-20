@@ -7,6 +7,7 @@ import { announce } from '../../stores/announcerState'
 import { withInvariantCheck } from './songInvariantCheck'
 import { selectionState } from '../../stores/selectionState'
 import { repairRangeAfterEdit } from './rangeSelection'
+import { editsBlocked } from '../../stores/readOnlyState'
 
 /**
  * One undoable edit. `apply` (re)does it, `invert` undoes it; both must be
@@ -70,6 +71,7 @@ export const undoHistory = {
   /** The command the next undo would revert. */
   peek: (): EditCommand | null => stack.peek(),
   undo(): void {
+    if (editsBlocked()) return
     const command = stack.stepBack()
     if (command) {
       historyChanged()
@@ -81,6 +83,7 @@ export const undoHistory = {
     }
   },
   redo(): void {
+    if (editsBlocked()) return
     const command = stack.stepForward()
     if (command) {
       historyChanged()
@@ -115,6 +118,14 @@ export function executeCommand(command: EditCommand, options: { alreadyApplied?:
   if (activeTransaction) {
     if (!options.alreadyApplied) command.apply()
     activeTransaction.subCommands.push(command)
+    return
+  }
+  if (editsBlocked()) {
+    // read-only (Big win 22): a change made live (a drag) is taken back
+    if (options.alreadyApplied) {
+      command.invert()
+      commandChanged(command)
+    }
     return
   }
   withInvariantCheck(command.label, () => executeOutside(command, options))
@@ -353,6 +364,8 @@ export function recordBarEdit(
   mutate: () => void | boolean,
 ): EditCommand | null {
   if (activeTransaction) return recordBars(label, scope, mutate)
+  // read-only (Big win 22): refused before anything changes
+  if (editsBlocked()) return null
   let command: EditCommand | null = null
   withInvariantCheck(label, () => {
     command = recordBars(label, scope, mutate)

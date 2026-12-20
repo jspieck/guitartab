@@ -17,6 +17,8 @@ vi.mock('../src/services/playback', () => {
 vi.mock('../src/services/midi/liveInput', () =>
   import('./helpers/legacyMocks').then((m) => m.liveInputModule),
 )
+const recordingSession = vi.hoisted(() => ({ startRecordingSession: vi.fn() }))
+vi.mock('../src/services/recording/recordingSession', () => recordingSession)
 const marker = (text: string) => ({ text, color: { red: 0, green: 0, blue: 0 } })
 const bars = (markers: Record<number, string>, count: number) =>
   Array.from({ length: count }, (_, i) => ({
@@ -115,6 +117,40 @@ describe('practice memory and section loops', () => {
     Song.measureMeta.push({ ...Song.measureMeta[0] })
     memory.recallPractice()
     expect(practiceState.playbackRate).toBe(1)
+  })
+
+  it('keeps the song’s recording link with speed and loop, and drops it for a song without one', async () => {
+    const memory = await import('../src/services/practiceMemory')
+    const { recordingLink } = await import('../src/stores/recordingState')
+    const link = {
+      name: 'live take.mp3',
+      hash: 'b'.repeat(64),
+      size: 1234,
+      duration: 200,
+      anchors: [[0, 1.5] as const, [8, 17.25] as const],
+      volume: 0.8,
+      songVolume: 0.3,
+      enabled: true,
+    }
+    recordingLink.current = link
+    const saved = JSON.parse(JSON.stringify(memory.currentPracticeMemory()))
+    expect(saved.recording).toEqual({
+      ...link,
+      anchors: [
+        [0, 1.5],
+        [8, 17.25],
+      ],
+    })
+    memory.rememberPractice()
+
+    recordingLink.current = null
+    memory.recallPractice()
+    expect(recordingLink.current).toEqual(saved.recording)
+    // loading the recording is the lazy chunk's job
+    await vi.waitFor(() => expect(recordingSession.startRecordingSession).toHaveBeenCalled())
+
+    memory.recallPractice({ playbackRate: 1, loop: null })
+    expect(recordingLink.current).toBeNull()
   })
 
   it('ignores a loop that does not fit the song', async () => {

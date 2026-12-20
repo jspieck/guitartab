@@ -7,6 +7,11 @@ import { practiceState } from '../../src/stores/practiceState'
 
 const exportSong = vi.fn()
 vi.mock('../../src/services/songExport', () => ({ exportSong: (...args: unknown[]) => exportSong(...args) }))
+const openDialog = vi.fn()
+vi.mock('../../src/services/dialogs/dialogs', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../src/services/dialogs/dialogs')>()),
+  openDialog: (...args: unknown[]) => openDialog(...args),
+}))
 
 let wrapper: VueWrapper | null = null
 
@@ -38,8 +43,18 @@ describe('SaveFormatMenu', () => {
       'download-musicxml',
       'download-midi',
       'download-midi-bars',
+      'download-video',
+      'download-link',
     ])
     expect(wrapper!.get('#downloadGP').attributes('aria-expanded')).toBe('true')
+  })
+
+  it('opens the video export dialog from its last item', async () => {
+    await wrapper!.get('#downloadGP').trigger('click')
+    ;(document.querySelector('#download-video') as HTMLButtonElement).click()
+    await flushPromises()
+    expect(openDialog).toHaveBeenCalledWith(expect.objectContaining({ id: 'videoExportModal' }))
+    expect(popover()).toBeNull()
   })
 
   it('exports the chosen format and closes', async () => {

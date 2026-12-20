@@ -28,6 +28,9 @@
             @click="toggleDialog(DIALOGS.MIDI, {})" @keydown.enter.prevent="toggleDialog(DIALOGS.MIDI, {})">MIDI
             <span id="isMidiActive" :class="{ activated: midiConnected }" aria-hidden="true"></span>
         </div>
+        <!-- Offline support (Big win 22): shown once the app is stored, or when the connection is gone. -->
+        <div v-if="offlineState.app || !offlineState.online" id="offlineStatus" class="footerBlock" role="status"
+            :title="offlineTitle">{{ offlineState.online ? 'Offline ready' : 'Offline' }}</div>
         <!-- The build's version (Big win 33); opens About, which says it in full. -->
         <div id="footerVersion" class="footerBlock" role="button" tabindex="0" :title="`Version ${APP_VERSION_LABEL}: about, credits and legal`"
             @click="toggleDialog(DIALOGS.COPYRIGHT, {})" @keydown.enter.prevent="toggleDialog(DIALOGS.COPYRIGHT, {})">v{{ appRelease }}</div>
@@ -47,9 +50,17 @@ import { bringDialogToFront, dialogState } from '../stores/dialogState';
 import { useSongData } from '../composables/useSongData';
 import { footerHintState } from '../stores/footerHintState';
 import { APP_VERSION_LABEL } from '../utils/appVersion';
+import { offlineState } from '../stores/offlineState';
 
 // The release number only; the commit is in the title and the About dialog.
 const appRelease = __APP_VERSION__.split('+')[0];
+
+const offlineTitle = computed(() => {
+    const sound = offlineState.soundFont ? ' and plays' : '; the instruments need the connection once more';
+    if (!offlineState.online && !offlineState.app) return 'No connection. Editing and your drafts keep working; tools not opened yet need the connection.';
+    if (!offlineState.online) return `No connection. SereneTab is stored in this browser: it opens${sound}. Your drafts stay here.`;
+    return `SereneTab is stored in this browser: it opens without a connection${sound}.`;
+});
 
 const midiConnected = computed(() => midiState.devices.some((device) => device.connected));
 

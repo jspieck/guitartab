@@ -3,6 +3,9 @@
     <button id="openListen" type="button" class="practice-options__listen" @click="openListen">
       Play along: the app listens and scores you…
     </button>
+    <button id="openRecording" type="button" class="practice-options__listen" @click="openRecording">
+      Play along with a recording…
+    </button>
     <template v-if="transport">
       <label class="practice-options__row">
         Speed
@@ -106,6 +109,11 @@ const emit = defineEmits<{ listen: [] }>()
 function openListen(): void {
   emit('listen')
   void openDialog(DIALOGS.LISTEN)
+}
+
+function openRecording(): void {
+  emit('listen')
+  void openDialog(DIALOGS.RECORDING)
 }
 
 const BASE_SPEEDS = [0.25, 0.4, 0.5, 0.6, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95, 1, 1.1, 1.25, 1.5]

@@ -20,3 +20,8 @@ export const sharedSongState = reactive({
 export function isShareLinkPage(pathname = globalThis.location?.pathname ?? ''): boolean {
   return pathname.startsWith('/s/')
 }
+
+/** The address carries a song link without an account (`#song=…`, Big win 22). */
+export function isSongLinkAddress(hash = globalThis.location?.hash ?? ''): boolean {
+  return hash.startsWith('#song=')
+}

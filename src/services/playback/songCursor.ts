@@ -95,6 +95,11 @@ export class BarSequence {
     return this.bars[index % SEQUENCE_SIZE].blockId
   }
 
+  /** The bar with its pass through repeats and jumps (which time through the song it is). */
+  barAt(index: number): PlayedBar {
+    return this.bars[index % SEQUENCE_SIZE]
+  }
+
   /** Playback continues at a bar as if it had started there (first pass, no jump taken). */
   set(index: number, blockId: number): void {
     this.bars[index % SEQUENCE_SIZE] = startOfPlayOrder(blockId)

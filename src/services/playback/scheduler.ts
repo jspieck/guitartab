@@ -8,6 +8,7 @@ import { drawMeters } from '../audio/meters'
 import { metronome } from '../audio/metronome'
 import { dropBeatPulsesFrom, queueBeatPulse, resetBeatClock } from '../../stores/beatClockState'
 import { listeningHooks } from '../../stores/listeningMarksState'
+import { recordingHooks, type ClockBar, type RecordingClock } from '../../stores/recordingState'
 import { samplePlayer } from '../audio/samplePlayer'
 import {
   publishPlaybackPosition,
@@ -24,6 +25,7 @@ import {
 } from '../playbackLoopController'
 import { computeCountIn, getBarBeatPositions, nextTrainerRate } from '../practiceTiming'
 import { notePlayback, type BeatRef } from './notePlayback'
+import { startOfPlayOrder } from './playOrder'
 import { playhead } from './playhead'
 import {
   BarSequence,
@@ -47,6 +49,10 @@ import { createTimerWorker } from './timerWorker'
  * pass), jumps, and the periodic flush of MIDI recording. When the practice speed changes
  * (the speed menu or a trainer step), what was queued ahead is taken back and scheduled
  * again at the new speed, so the change is heard at once instead of 0.4 s later.
+ *
+ * With a recording driving the clock (Big win 27, `recordingHooks.clock`) each bar plays at
+ * the tempo the recording's time map gives it, and every tick tells the recording where the
+ * clock is and which bars start ahead, so it follows (loops, jumps, speed changes).
  */
 
 const TICK_MS = 25
@@ -94,6 +100,9 @@ class PlaybackScheduler {
   /** the practice speed the queued beats were scheduled at */
   private scheduledRate = 1
 
+  /** tempo of the bar playing now: the song's, or the recording's when one drives the clock */
+  private bpm = 120
+
   private nextRecordingFlush = 0
 
   init(): void {
@@ -121,6 +130,8 @@ class PlaybackScheduler {
     this.nextBeats = []
     resetBeatClock()
     this.sequence.reset(Song.measureMeta)
+    recordingHooks.clock?.begin()
+    this.bpm = Song.bpm
     this.lastClickKey = -1
     this.pendingClicks = []
     this.scheduledRate = getPlaybackRate()
@@ -158,6 +169,7 @@ class PlaybackScheduler {
     Settings.songPlaying = false
     this.timerWorker.postMessage('stop')
     samplePlayer.stopAll()
+    recordingHooks.clock?.stop()
     playbackController.hidePlayBackBars()
     clearPlaybackNotes()
     setStartPosition(Song.currentTrackId, 0, Song.currentVoiceId, 0)
@@ -218,7 +230,29 @@ class PlaybackScheduler {
 
   /** How far ahead of the song clock to schedule, in whole notes (`scheduleAhead` at the current tempo). */
   private horizon(): number {
-    return this.songTime + this.scheduleAhead * wps(Song.bpm)
+    return this.songTime + this.scheduleAhead * wps(this.bpm)
+  }
+
+  /** The recording's tempo for a bar of the sequence; null when no recording drives the clock. */
+  private recordingTempo(index: number): number | null {
+    return recordingHooks.clock?.tempo(this.sequence.barAt(index)) ?? null
+  }
+
+  /** The tempo a bar of the sequence plays at: the recording's, its own, else the tempo now. */
+  private tempoAt(index: number, blockId: number): number {
+    return this.recordingTempo(index) ?? Song.measureMeta[blockId]?.bpm ?? this.bpm
+  }
+
+  /** A bar of the sequence is playing: its tempo, written (as the song's tempo) or the recording's. */
+  private enterTempo(index: number, blockId: number): void {
+    const recorded = this.recordingTempo(index)
+    if (recorded != null) {
+      this.bpm = recorded
+      return
+    }
+    const barBpm = Song.measureMeta[blockId]?.bpm
+    if (barBpm != null && Song.bpm !== barBpm) Song.setTempo(barBpm)
+    this.bpm = Song.bpm
   }
 
   /** One worker tick. */
@@ -226,10 +260,9 @@ class PlaybackScheduler {
     // During a count-in the song clock stands still at its start time.
     const currentTime = Math.max(audioGraph.getCurrentTime(), this.playStartAudioTime)
     const currentBar = this.sequence.blockAt(this.barIndex)
-    const barBpm = Song.measureMeta[currentBar].bpm
-    if (barBpm != null && Song.bpm !== barBpm) Song.setTempo(barBpm)
+    this.enterTempo(this.barIndex, currentBar)
     const loop = currentLoopInterval()
-    const passed = (currentTime - this.lastAudioTime) * wps(Song.bpm)
+    const passed = (currentTime - this.lastAudioTime) * wps(this.bpm)
     const length = getEffectiveBlockLengthForLoop(currentBar, loop, barLength(Song, currentBar))
 
     if (this.timeInBar + passed >= length) {
@@ -251,7 +284,28 @@ class PlaybackScheduler {
       this.nextRecordingFlush += RECORDING_FLUSH
       liveInput.writeRecordedNotes()
     }
+    const recording = recordingHooks.clock
+    if (recording != null) this.followRecording(recording, currentTime, loop)
     this.lastAudioTime = currentTime
+  }
+
+  /** Tells the recording where the clock is and which bars start within the look-ahead. */
+  private followRecording(recording: RecordingClock, currentTime: number, loop: Interval | null): void {
+    const ahead: ClockBar[] = []
+    const until = currentTime + this.scheduleAhead
+    const currentBar = this.sequence.blockAt(this.barIndex)
+    const length = getEffectiveBlockLengthForLoop(currentBar, loop, barLength(Song, currentBar))
+    let time = currentTime + (length - this.timeInBar) * spw(this.bpm)
+    for (let index = this.barIndex + 1; index <= this.sequence.filledUntil && time < until; index += 1) {
+      const blockId = this.sequence.blockAt(index)
+      if (Song.measureMeta[blockId] == null) break
+      const from = this.loopEntryOffset(index, loop)
+      ahead.push({ time, bar: this.sequence.barAt(index), whole: from })
+      const barEnd = getEffectiveBlockLengthForLoop(blockId, loop, barLength(Song, blockId))
+      time += (barEnd - from) * spw(this.recordingTempo(index) ?? this.bpm)
+    }
+    const now = { time: currentTime, bar: this.sequence.barAt(this.barIndex), whole: this.timeInBar }
+    recording.follow(now, getPlaybackRate(), ahead)
   }
 
   /** The bar is over: move the clock into the next bar of the sequence. False when the song ended. */
@@ -263,7 +317,7 @@ class PlaybackScheduler {
   ): boolean {
     this.barIndex += 1
     // the time up to the bar end runs at the old bar's tempo, the rest at the new one's
-    const toBarEnd = (length - this.timeInBar) * spw(Song.bpm)
+    const toBarEnd = (length - this.timeInBar) * spw(this.bpm)
     const intoNewBar = currentTime - this.lastAudioTime - toBarEnd
     const nextBar = this.sequence.blockAt(this.barIndex)
     this.currentBar = nextBar
@@ -282,11 +336,10 @@ class PlaybackScheduler {
       this.stop()
       return false
     }
-    const nextBpm = Song.measureMeta[nextBar].bpm
-    if (nextBpm != null && Song.bpm !== nextBpm) Song.setTempo(nextBpm)
-    this.songTime += length - this.timeInBar + intoNewBar * wps(Song.bpm)
+    this.enterTempo(this.barIndex, nextBar)
+    this.songTime += length - this.timeInBar + intoNewBar * wps(this.bpm)
     // the loop restarts mid-bar: the bar clock starts at the loop start, not at 0
-    this.timeInBar = (restartsLoop ? loop!.startRatio : 0) + intoNewBar * wps(Song.bpm)
+    this.timeInBar = (restartsLoop ? loop!.startRatio : 0) + intoNewBar * wps(this.bpm)
     return true
   }
 
@@ -301,7 +354,7 @@ class PlaybackScheduler {
     // and found again, never both (the clock's float sums land a hair either side of it).
     // (past EPSILON, which the beat search allows for)
     const ahead = 2 * EPSILON
-    const from = currentTime + ahead * spw(Song.bpm)
+    const from = currentTime + ahead * spw(this.bpm)
     samplePlayer.cancelFrom(from)
     playhead.dropQueuedFrom(from)
     dropBeatPulsesFrom(from)
@@ -376,8 +429,7 @@ class PlaybackScheduler {
 
     // Throws a descriptive error for a missing beat.
     const beat = Song.getBeat({ trackId, blockId, voiceId, beatId })
-    const barBpm = Song.measureMeta[blockId].bpm
-    const bpmInBar = barBpm != null && barBpm !== Song.bpm ? barBpm : Song.bpm
+    const bpmInBar = this.tempoAt(next.sequenceIndex, blockId)
     const ticks = Duration.getDurationOfNote(beat, false)
 
     let followingTime = next.time + ticks / 64
@@ -385,7 +437,7 @@ class PlaybackScheduler {
     if (Math.abs(followingTime - Math.round(followingTime)) < EPSILON)
       followingTime = Math.round(followingTime)
     const duration = (ticks / 64) * spw(bpmInBar)
-    const start = currentTime + toBeatInBar * spw(Song.bpm) + toBeatInNextBar * spw(bpmInBar)
+    const start = currentTime + toBeatInBar * spw(this.bpm) + toBeatInNextBar * spw(bpmInBar)
 
     // (tuplets at their played length, as the loop ends are measured)
     const ratio = ticksBefore(Song, trackId, blockId, voiceId, beatId) / 64
@@ -416,7 +468,7 @@ class PlaybackScheduler {
       followingBeat !== -1 ? { blockId: followingBlock, beatId: followingBeat, sequenceIndex } : null
     notePlayback.playBeat(trackId, blockId, voiceId, beatId, duration, start, beat, following, {
       player: samplePlayer,
-      secondsPerWhole: spw(Song.bpm),
+      secondsPerWhole: spw(this.bpm),
       after: this.afterInSequence(trackId, voiceId),
     })
 
@@ -457,7 +509,7 @@ class PlaybackScheduler {
       const length = getEffectiveBlockLengthForLoop(blockId, loop, meta.numerator / meta.denominator)
       const skipped = this.loopEntryOffset(sequenceIndex, loop)
       if (offset > 0) barZero -= skipped
-      const bpm = offset === 0 || meta.bpm == null ? Song.bpm : meta.bpm
+      const bpm = offset === 0 ? this.bpm : this.tempoAt(sequenceIndex, blockId)
 
       const beats = getBarBeatPositions(meta.numerator, meta.denominator, length)
       for (let beat = 0; beat < beats.length; beat += 1) {
@@ -497,7 +549,7 @@ class PlaybackScheduler {
     return {
       numerator: meta?.numerator ?? 4,
       denominator: meta?.denominator ?? 4,
-      bpm: meta?.bpm ?? Song.bpm,
+      bpm: recordingHooks.clock?.tempo(startOfPlayOrder(startPosition.block)) ?? meta?.bpm ?? Song.bpm,
     }
   }
 

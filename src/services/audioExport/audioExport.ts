@@ -19,12 +19,12 @@ const WAV_SAMPLE_RATE = 44100
 
 let controller: AbortController | null = null
 
-function baseName(): string {
+export function baseName(): string {
   const title = Song.songDescription.title.replace(/[\\/:*?"<>|]+/g, '').trim()
   return title && title !== '[Title]' ? title : 'song'
 }
 
-function download(data: Uint8Array, fileName: string, type: string): void {
+export function download(data: Uint8Array, fileName: string, type: string): void {
   const url = URL.createObjectURL(new Blob([data as BlobPart], { type }))
   const link = document.createElement('a')
   link.href = url
@@ -50,12 +50,12 @@ function soundFontReady(): Promise<void> {
 }
 
 /** The SoundFont, and (streamed, Big win 32) every preset the song's tracks play. */
-async function instrumentsReady(): Promise<void> {
+export async function instrumentsReady(): Promise<void> {
   await soundFontReady()
   await whenPresetsLoaded(Song.tracks.map((_, trackId) => trackPresetKey(trackId)))
 }
 
-function aborted(signal: AbortSignal): Promise<never> {
+export function aborted(signal: AbortSignal): Promise<never> {
   return new Promise((_, reject) => {
     const fail = () => reject(new DOMException('Cancelled', 'AbortError'))
     if (signal.aborted) fail()

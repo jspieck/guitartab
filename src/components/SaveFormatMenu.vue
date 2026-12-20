@@ -35,6 +35,15 @@
           <span class="save-menu__label">{{ option.label }}</span>
           <span class="save-menu__hint">{{ option.hint }}</span>
         </button>
+        <div class="save-menu__separator" role="separator"></div>
+        <button id="download-video" type="button" role="menuitem" class="save-menu__item" @click="chooseVideo">
+          <span class="save-menu__label">Video…</span>
+          <span class="save-menu__hint">MP4 or WebM: the tab playing, with the fretboard</span>
+        </button>
+        <button id="download-link" type="button" role="menuitem" class="save-menu__item" @click="chooseLink">
+          <span class="save-menu__label">Link</span>
+          <span class="save-menu__hint">The whole song in a link to send; nothing is uploaded</span>
+        </button>
       </div>
     </Teleport>
   </div>
@@ -44,6 +53,7 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { EXPORT_OPTIONS as options, exportSongAs, type ExportFormat } from '../utils/exportFormats'
 import AppIcon from './AppIcon.vue'
+import { DIALOGS, openDialog } from '../services/dialogs/dialogs'
 
 const open = ref(false)
 const rootRef = ref<HTMLElement | null>(null)
@@ -67,6 +77,16 @@ function toggle(): void {
 function choose(format: ExportFormat): void {
   close()
   exportSongAs(format)
+}
+
+function chooseLink(): void {
+  close()
+  void import('../services/offline/songLink').then(({ copySongLink }) => copySongLink())
+}
+
+function chooseVideo(): void {
+  close()
+  void openDialog(DIALOGS.VIDEO_EXPORT)
 }
 
 function onPointerDown(event: PointerEvent): void {
@@ -128,6 +148,12 @@ onBeforeUnmount(() => {
 .save-menu__item:focus-visible {
   background: var(--color-hover);
   outline: none;
+}
+
+.save-menu__separator {
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--color-border);
 }
 
 .save-menu__hint {

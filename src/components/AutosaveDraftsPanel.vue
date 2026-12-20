@@ -15,6 +15,12 @@
         <button type="button" class="autosave-banner__action" @click="restore(draft)">Restore</button>
       </li>
     </ul>
+    <!-- Big win 22: every draft as .gt files in one zip, e.g. before clearing the browser -->
+    <div v-if="!loading && drafts.length > 0" class="autosave-drafts__footer">
+      <button id="downloadAllDrafts" type="button" class="autosave-banner__action autosave-banner__action--muted" @click="downloadAll">
+        Download all ({{ drafts.length }}) as .zip
+      </button>
+    </div>
   </div>
 </template>
 
@@ -55,6 +61,17 @@ async function restore(draft: AutosaveSnapshot): Promise<void> {
   if (!restoreAutosave(draft)) return
   closeDraftsPanel()
   showNotification(`Restored draft of "${draft.title}"`)
+}
+
+async function downloadAll(): Promise<void> {
+  try {
+    const { downloadAllDrafts } = await import('../services/offline/draftSafety')
+    const count = await downloadAllDrafts()
+    showNotification(`${count} draft${count === 1 ? '' : 's'} downloaded as .gt files in one zip`)
+  } catch (error) {
+    console.error('Drafts could not be downloaded', error)
+    showNotification('The drafts could not be downloaded.', 'error')
+  }
 }
 
 // Mounted only while the panel is open (App renders it with v-if), so load on mount.
@@ -125,6 +142,13 @@ onMounted(() => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.autosave-drafts__footer {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 8px;
+  border-top: 1px solid var(--color-inverse-border);
 }
 
 .autosave-drafts__time {

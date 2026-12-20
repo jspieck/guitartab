@@ -314,6 +314,15 @@ body {
     width: 560px;
     max-width: min(560px, calc(100vw - 32px));
 }
+/* playing along with a recording: room for the waveform */
+#recordingModal.modal{
+    width: 640px;
+    max-width: min(640px, calc(100vw - 32px));
+}
+/* the video export: a frame preview above two columns of options */
+#videoExportModal.modal{
+    max-width: min(560px, calc(100vw - 32px));
+}
 #drumGridModal.modal{
     width: 650px;
     max-width: calc(100vw - 32px);

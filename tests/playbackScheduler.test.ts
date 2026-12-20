@@ -229,3 +229,85 @@ describe('playback scheduler', () => {
     expect(new Set(scheduled.map((entry) => entry.track))).toEqual(new Set([0, 1, 2]))
   })
 })
+
+describe('playback scheduler with a recording driving the clock (Big win 27)', () => {
+  let hooks: (typeof import('../src/stores/recordingState'))['recordingHooks']
+  const follows: {
+    now: { time: number; blockId: number; whole: number }
+    rate: number
+    ahead: { time: number; blockId: number; whole: number }[]
+  }[] = []
+  let stops = 0
+
+  beforeAll(async () => {
+    hooks = (await import('../src/stores/recordingState')).recordingHooks
+  })
+
+  beforeEach(() => {
+    follows.length = 0
+    stops = 0
+    // the recording plays bar 1 at 120 BPM and bar 2 at half that (a ritardando)
+    hooks.clock = {
+      begin: () => {},
+      tempo: (bar) => (bar.blockId === 1 ? 60 : 120),
+      follow: (now, rate, ahead) => {
+        follows.push({
+          now: { time: now.time, blockId: now.bar.blockId, whole: now.whole },
+          rate,
+          ahead: ahead.map((bar) => ({ time: bar.time, blockId: bar.bar.blockId, whole: bar.whole })),
+        })
+      },
+      stop: () => {
+        stops += 1
+      },
+    }
+  })
+
+  afterEach(() => {
+    hooks.clock = null
+  })
+
+  it('plays each bar at the tempo the recording gives it and leaves the song tempo alone', () => {
+    fillQuarters(3, 120)
+    const songTempo = Song.bpm
+    playback.start()
+    const first = scheduler.playStartAudioTime
+    vi.advanceTimersByTime(7000)
+
+    startTimesOf(0).forEach((start, index) => expect(start).toBeCloseTo(first + index * 0.5, 2))
+    // bar 2 at 60 BPM: a second per quarter
+    startTimesOf(1).forEach((start, index) => expect(start).toBeCloseTo(first + 2 + index, 2))
+    startTimesOf(2).forEach((start, index) => expect(start).toBeCloseTo(first + 6 + index * 0.5, 2))
+    // (without a recording the scheduler sets the song tempo to each bar's written tempo)
+    expect(Song.bpm).toBe(songTempo)
+  })
+
+  it('tells the recording where the clock is and when the next bar starts', () => {
+    fillQuarters(3, 120)
+    playback.start()
+    const first = scheduler.playStartAudioTime
+    vi.advanceTimersByTime(2500)
+
+    expect(follows.length).toBeGreaterThan(50)
+    const announced = follows.find((follow) => follow.ahead.length > 0)!
+    expect(announced.now.blockId).toBe(0)
+    expect(announced.ahead[0]).toMatchObject({ blockId: 1, whole: 0 })
+    expect(announced.ahead[0].time).toBeCloseTo(first + 2, 3)
+    // the clock's position runs with the audio time
+    const inBar2 = follows.find((follow) => follow.now.blockId === 1)!
+    expect(inBar2.now.whole).toBeCloseTo(((inBar2.now.time - (first + 2)) * 60) / 240, 3)
+    playback.stop()
+    expect(stops).toBe(1)
+  })
+
+  it('stretches the recording tempo with the practice speed', () => {
+    fillQuarters(2, 120)
+    practice.setPlaybackRate(0.5)
+    playback.start()
+    const first = scheduler.playStartAudioTime
+    vi.advanceTimersByTime(5000)
+
+    startTimesOf(0).forEach((start, index) => expect(start).toBeCloseTo(first + index, 2))
+    expect(follows.at(-1)!.rate).toBe(0.5)
+  })
+})

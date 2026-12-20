@@ -10,6 +10,10 @@ import { isShareLinkPage } from '../stores/sharedSongState'
  */
 export function startBackgroundServices(): void {
   startVersionCheck()
+  // offline copy, song links, two tabs, keeping the drafts (Big win 22)
+  void import('./offline/offlineServices')
+    .then(({ startOfflineServices }) => startOfflineServices())
+    .catch((error) => console.warn('[offline] did not start:', error))
   if (hasBackend()) {
     void import('./library/librarySync')
       .then(({ startLibrarySync }) => startLibrarySync())

@@ -238,7 +238,10 @@ const fileMenuEntries = computed<ToolbarMenuEntry[]>(() => [
         run: () => exportSongAs(option.format),
     })),
     { kind: 'heading', label: 'More' },
-    ...actionEntries([...FILE_MORE_ACTIONS, 'gettingStarted', 'whatsNew', 'about'].map(act)),
+    // Export video and the song link are in the folded menu and the bar's Save-as menu, not bar buttons (File would fold at 1280 px)
+    ...actionEntries(
+        [...FILE_MORE_ACTIONS.flatMap((id) => (id === 'exportAudio' ? [id, 'exportVideo', 'copySongLink'] : [id])), 'gettingStarted', 'whatsNew', 'about'].map(act),
+    ),
 ])
 
 const viewMenuEntries = computed<ToolbarMenuEntry[]>(() => [

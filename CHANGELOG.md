@@ -5,6 +5,21 @@ after an update (File → What's new). Write for players, not developers: one li
 `##` headings, `-` points; `**bold**` and `` `code` `` work inside a line. The heading is what
 "seen" remembers, so give every release a new one.
 
+## December 2026: works offline
+
+- **Works offline:** after one visit SereneTab opens and plays without an internet connection, instruments included. The footer says "Offline ready" once it's stored. In Chrome and Edge you can install it as an app (the install icon in the address bar), and the installed app opens Guitar Pro, MusicXML, MIDI and `.gt` files from your computer.
+- **Send a song as a link, no account needed:** Save as → **Link** (or File → Copy link to this song) puts the whole song into a link. Whoever opens it sees the song read-only and can make their own copy; nothing is uploaded.
+- **Two tabs, one song:** if a song is already being edited in another tab, the second tab shows it read-only, so the two can't overwrite each other's changes. "Edit here" moves the editing over, with the latest changes.
+- **Your drafts are safer:** SereneTab asks the browser to keep its storage, warns you in a private window (where drafts vanish when it closes), and Recover drafts can download all drafts at once as a zip.
+
+## December 2026: play along with a recording
+
+- **Play along with a recording:** Practice options → **Play along with a recording…** loads an MP3, WAV, Ogg, FLAC or M4A of the song. Line up its bars once (tap along on the beats, or drag bar lines on the waveform), and the recording plays with the tab: it sets the tempo, follows your loops and slows down without changing pitch. Mix it with the song's own tracks or play it alone. The file stays in your browser; nothing is uploaded, and the song remembers it.
+
+## December 2026: lesson videos
+
+- **Export a video:** Save as → **Video…** turns the song (or just the loop) into an MP4 or WebM: the tab scrolling with the playhead, the fretboard showing what to play and what comes next, and the sound. Landscape for YouTube or portrait for phones, with an optional title card and a small "Made with SereneTab" you can switch off. It's made in your browser; nothing is uploaded.
+
 ## December 2026: SereneTab 1.0
 
 SereneTab is out of its test phase. Thanks to everyone who tried it early and sent feedback.

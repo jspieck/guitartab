@@ -263,11 +263,15 @@ export class AudioGraph<Context extends BaseAudioContext = AudioContext> {
 
   masterGain: GainNode
 
+  /** the song's own tracks into the master: turned down under a recording (Big win 27) */
+  songGain: GainNode
+
   readonly masterAnalyser: AnalyserNode
 
   constructor(context: Context) {
     this.context = context
     this.masterGain = context.createGain()
+    this.songGain = context.createGain()
     this.masterAnalyser = context.createAnalyser()
   }
 
@@ -313,6 +317,8 @@ export class AudioGraph<Context extends BaseAudioContext = AudioContext> {
     limiter.release.value = 0.05
     this.masterGain = this.context.createGain()
     this.masterGain.gain.value = copyOf?.masterGain.gain.value ?? 1.0
+    this.songGain = this.context.createGain()
+    this.songGain.connect(this.masterGain)
     if (copyOf) {
       masterCompressor.applyTo(limiter)
       let previous: AudioNode = this.masterGain
@@ -375,7 +381,7 @@ export class AudioGraph<Context extends BaseAudioContext = AudioContext> {
     for (const bus of this.busses) bus.dispose()
     this.busses.length = 0
     for (let i = 0; i < channels.length; i += 1) {
-      this.busses[i] = new TrackBus(this.context, this.masterGain, {
+      this.busses[i] = new TrackBus(this.context, this.songGain, {
         volume: Song.playBackInstrument[i].volume / 100.0,
         pan: -1 + (channels[i].balance / 127) * 2,
         reverb: channels[i].reverb / 127,

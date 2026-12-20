@@ -28,10 +28,12 @@ function staticFiles(dir: string) {
   return express.static(dir, {
     index: 'index.html',
     setHeaders(res, file) {
-      // Hashed build files never change; pages and version.json must be fresh (as in .htaccess).
+      // Hashed build files never change; pages, version.json, the service worker and the app
+      // manifest must be fresh (as in .htaccess).
       if (file.includes(`${path.sep}assets${path.sep}`))
         res.set('Cache-Control', 'public, max-age=31536000, immutable')
-      else if (/\.(html|json)$/.test(file)) res.set('Cache-Control', 'no-cache')
+      else if (/\.(html|json|webmanifest)$/.test(file) || file.endsWith(`${path.sep}sw.js`))
+        res.set('Cache-Control', 'no-cache')
     },
   })
 }

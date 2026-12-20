@@ -2,6 +2,7 @@ import { watch } from 'vue'
 import Song from '../stores/song'
 import { playbackLoopVersion } from '../stores/playbackLoopState'
 import { clampPlaybackRate, practiceState, setPlaybackRate } from '../stores/practiceState'
+import { recordingLink, type RecordingLink } from '../stores/recordingState'
 import { selectionState } from '../stores/selectionState'
 import { sectionPracticeState, setSectionRates } from '../stores/sectionPracticeState'
 import { rememberSectionSpeed } from './sectionLoops'
@@ -32,6 +33,8 @@ export interface PracticeMemory {
   loop: { start: LoopEnd; end: LoopEnd } | null
   /** Speed trainer per section loop: the speed reached, by the section's first bar (Big win 28). */
   sections?: Record<string, number>
+  /** The recording to play along with: its file stays in this browser (Big win 27). */
+  recording?: RecordingLink
 }
 
 const STORAGE_PREFIX = 'guitartab:practice-song:'
@@ -51,6 +54,7 @@ export function currentPracticeMemory(): PracticeMemory {
     ...(Object.keys(sectionPracticeState.rates).length
       ? { sections: { ...sectionPracticeState.rates } }
       : {}),
+    ...(recordingLink.current ? { recording: JSON.parse(JSON.stringify(recordingLink.current)) } : {}),
   }
 }
 
@@ -66,8 +70,9 @@ function validEnd(value: unknown): value is LoopEnd {
 /** Applies remembered speed and loop; returns false for data that doesn't fit this song. */
 export function applyPracticeMemory(memory: unknown): boolean {
   if (memory == null || typeof memory !== 'object') return false
-  const { playbackRate, loop, sections } = memory as Partial<PracticeMemory>
+  const { playbackRate, loop, sections, recording } = memory as Partial<PracticeMemory>
   setSectionRates(sections)
+  linkRecording(recording != null && typeof recording === 'object' ? recording : null)
   if (typeof playbackRate === 'number') setPlaybackRate(clampPlaybackRate(playbackRate))
   if (loop != null && validEnd(loop.start) && validEnd(loop.end)) {
     const { start, end } = loop
@@ -78,6 +83,14 @@ export function applyPracticeMemory(memory: unknown): boolean {
     clearRange()
   }
   return true
+}
+
+/** The song's recording: the lazy chunk checks it and loads it from this browser's storage. */
+function linkRecording(link: RecordingLink | null): void {
+  recordingLink.current = link
+  if (link != null) {
+    void import('./recording/recordingSession').then(({ startRecordingSession }) => startRecordingSession())
+  }
 }
 
 /** Which song this is, well enough to find its practice settings again. */
@@ -114,6 +127,7 @@ export function rememberPractice(): void {
 /** After loading a song: the .gt file's own practice part, else what this browser remembers. */
 export function recallPractice(fromFile?: unknown): void {
   setSectionRates(null)
+  recordingLink.current = null
   if (applyPracticeMemory(fromFile)) return
   try {
     const stored = storage()?.getItem(`${STORAGE_PREFIX}${songMemoryKey()}`)
@@ -130,7 +144,8 @@ let timer: ReturnType<typeof setTimeout> | null = null
 export function watchPracticeMemory(): void {
   if (watching) return
   watching = true
-  watch([() => practiceState.playbackRate, playbackLoopVersion], ([rate], [previousRate]) => {
+  const recording = () => JSON.stringify(recordingLink.current)
+  watch([() => practiceState.playbackRate, playbackLoopVersion, recording], ([rate], [previousRate]) => {
     // the trainer's steps (and any speed change) while a section loops belong to that section
     if (rate !== previousRate) rememberSectionSpeed(rate)
     if (timer != null) clearTimeout(timer)

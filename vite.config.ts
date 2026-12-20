@@ -3,7 +3,8 @@ import vue from '@vitejs/plugin-vue'
 import { existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { changelogLatest, sitePlugin } from './site/vitePlugin'
-import { versionPlugin } from './site/appVersion'
+import { appVersion, versionPlugin } from './site/appVersion'
+import { serviceWorkerPlugin } from './site/serviceWorker/plugin'
 
 /**
  * The streamed SoundFont (Big win 32): `public/audio/manifest.json` (tracked; written by
@@ -95,9 +96,29 @@ const MODULE_CHUNKS: Record<string, string[]> = {
     '/src/services/gpifImport.ts',
     '/src/services/gpContainers.ts',
   ],
+  // Playing along with a recording (Big win 27): storage, decoding, the player (its worklet is
+  // a file of its own), the time map, the waveform, tapping. Loaded by the Recording dialog
+  // or when a song with a recording link opens; the link and the scheduler's hook stay at
+  // startup (stores/recordingState.ts).
+  recording: [
+    '/src/services/recording/',
+    '/src/stores/recordingSessionState.ts',
+    '/src/utils/audioTimeMap.ts',
+    '/src/utils/waveform.ts',
+  ],
+  // Offline and keeping the drafts (Big win 22): service worker client, song links, two tabs,
+  // private-window warning, drafts zip. Started after startup by backgroundServices.ts.
+  offline: ['/src/services/offline/'],
   // Audio export (Big win 29): the render plan, the offline render, WAV and Ogg Opus. Loaded
   // by the Export audio dialog.
   'audio-export': ['/src/services/audioExport/'],
+  // Lesson videos (Big win 45): timeline, frame drawing, WebCodecs, MP4 and WebM writers, and
+  // the dialog's state (not needed at startup). Loaded by the Export video dialog; uses the
+  // audio-export chunk for the sound and tab-export for the sheet.
+  'video-export': ['/src/services/videoExport/', '/src/stores/videoExportState.ts'],
+  // The white-paper export of the whole tab (SVG, PDF), shared by the PDF export, the share
+  // link preview and the lesson video. Unassigned, Rollup put it into video-export.
+  'tab-export': ['/src/services/pdfExport.ts', '/src/services/tabExportSvg.ts'],
   // Reading the SoundFont: the parser, SF3 decoding, bank building, whole-file and streamed
   // loading (Big win 32). Startup imports it with import(); playback needs only synth.ts.
   soundfont: [
@@ -332,7 +353,13 @@ export default defineConfig({
   },
   // sitePlugin: help and search pages, robots.txt, sitemap.xml, index.html's absolute URLs from SITE_URL.
   // versionPlugin: __APP_VERSION__, version.json (polled by open tabs) and assets.json (Big win 33).
-  plugins: [vue(), sitePlugin(), versionPlugin(changelogLatest)],
+  // serviceWorkerPlugin: sw.js, the offline copy of the build (Big win 22).
+  plugins: [
+    vue(),
+    sitePlugin(),
+    versionPlugin(changelogLatest),
+    serviceWorkerPlugin(() => appVersion('build')),
+  ],
   test: {
     globals: true,
     environment: 'node',
