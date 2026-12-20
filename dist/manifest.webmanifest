@@ -1,0 +1,32 @@
+{
+  "name": "SereneTab – guitar tab editor and player",
+  "short_name": "SereneTab",
+  "description": "Write, play and practise guitar tabs. Opens Guitar Pro, MusicXML and MIDI files; works offline.",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#2558c8",
+  "categories": ["music", "education", "productivity"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ],
+  "file_handlers": [
+    {
+      "action": "/",
+      "accept": {
+        "application/x-guitar-pro": [".gp", ".gpx", ".gp5", ".gp4", ".gp3"],
+        "application/x-serenetab": [".gt"],
+        "application/vnd.recordare.musicxml+xml": [".musicxml", ".xml"],
+        "application/vnd.recordare.musicxml": [".mxl"],
+        "audio/midi": [".mid", ".midi"]
+      },
+      "launch_type": "single-client"
+    }
+  ],
+  "launch_handler": { "client_mode": "auto" }
+}
