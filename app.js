@@ -139624,7 +139624,7 @@ function indexHtmlReader(staticDir) {
 }
 
 // server/src/version.ts
-var SERVER_VERSION = true ? "0.0.0+1034f81" : "0.0.0+dev";
+var SERVER_VERSION = true ? "1.0.0+1130ec2" : "0.0.0+dev";
 
 // server/src/routes/account.ts
 var updateSchema = import_joi.default.object({
@@ -154189,7 +154189,7 @@ function staticFiles(dir) {
     setHeaders(res, file) {
       if (file.includes(`${import_node_path7.default.sep}assets${import_node_path7.default.sep}`))
         res.set("Cache-Control", "public, max-age=31536000, immutable");
-      else if (/\.(html|json)$/.test(file))
+      else if (/\.(html|json|webmanifest)$/.test(file) || file.endsWith(`${import_node_path7.default.sep}sw.js`))
         res.set("Cache-Control", "no-cache");
     }
   });

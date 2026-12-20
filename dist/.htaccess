@@ -27,8 +27,9 @@
   <ElseIf "%{REQUEST_URI} =~ m#/audio/#">
     Header set Cache-Control "public, max-age=2592000"
   </ElseIf>
-  # index.html and the legal pages: always ask for the newest version (it names the new assets).
-  <ElseIf "%{REQUEST_URI} =~ m#(/|\.html|/version\.json|/assets\.json)$#">
+  # index.html and the legal pages: always ask for the newest version (it names the new assets);
+  # sw.js and the manifest too, so a deploy reaches installed apps (Big win 22).
+  <ElseIf "%{REQUEST_URI} =~ m#(/|\.html|/version\.json|/assets\.json|/sw\.js|\.webmanifest)$#">
     Header set Cache-Control "no-cache"
   </ElseIf>
 

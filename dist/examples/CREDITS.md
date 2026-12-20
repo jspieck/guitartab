@@ -1,9 +1,9 @@
 # Example songs: sources and licences
 
 The MIDI files here are unchanged copies of files from the [Mutopia Project](https://www.mutopiaproject.org),
-renamed. GuitarTab turns them into tablature when they are opened (Example songs in the File menu);
+renamed. SereneTab turns them into tablature when they are opened (Example songs in the File menu);
 the list, with the same credits, is `src/data/exampleSongs.ts`. The two band songs, "Open Road" and
-"Back Porch Shuffle", are written for GuitarTab and built in code (`src/data/demoArrangement.ts`,
+"Back Porch Shuffle", are written for SereneTab and built in code (`src/data/demoArrangement.ts`,
 `src/data/exampleShuffle.ts`).
 
 | File | Piece | Typeset / arranged by | Licence | Source |
@@ -21,5 +21,5 @@ the list, with the same credits, is `src/data/exampleSongs.ts`. The two band son
 | `bach-air.mid` | J. S. Bach: Air from Suite No. 3, BWV 1068, for flute and guitar | Mike Blackstock | Public domain | [Mutopia 1534](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1534) |
 | `last-rose-of-summer.mid` | F. Horetzky: The Last Rose of Summer | Stan Sanderson | Public domain | [Mutopia 1093](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1093) |
 
-The tablature GuitarTab makes from the Creative Commons files is an adaptation and stays under
+The tablature SereneTab makes from the Creative Commons files is an adaptation and stays under
 the same licence (ShareAlike); the song info of each example names the typesetter, licence and source.
