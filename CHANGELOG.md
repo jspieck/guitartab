@@ -5,6 +5,12 @@ after an update (File → What's new). Write for players, not developers: one li
 `##` headings, `-` points; `**bold**` and `` `code` `` work inside a line. The heading is what
 "seen" remembers, so give every release a new one.
 
+## December 2026: song sheets for strummers
+
+- **Song sheets:** File → **Song sheet** shows the song as lyrics with chords above them and chord diagrams on top. Transpose it, put on a capo (or let "Easiest" pick the capo with the simplest shapes), make the text bigger, let it scroll by itself while you play, print it or save it as a PDF.
+- **Paste a chord sheet:** paste chords-over-lyrics text or ChordPro into the song sheet's second tab and open it as a song: strummed chords with the words under the tab, ready to play along. ChordPro files (`.cho`) and plain text files open from File → Open too.
+- **Save as ChordPro:** Save as → **ChordPro (.cho)** for chord sheet apps.
+
 ## December 2026: works offline
 
 - **Works offline:** after one visit SereneTab opens and plays without an internet connection, instruments included. The footer says "Offline ready" once it's stored. In Chrome and Edge you can install it as an app (the install icon in the address bar), and the installed app opens Guitar Pro, MusicXML, MIDI and `.gt` files from your computer.

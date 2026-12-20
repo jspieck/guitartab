@@ -103,11 +103,21 @@ export function sectionHeading(line: string): string | null {
 
 // --- Plain text: chords over lyrics -------------------------------------------------------
 
+/**
+ * A chord typed one column into a word ("C" over the "u" of "out") meant the word: hand-
+ * aligned sheets are often off by one. Further inside a word it marks a syllable and stays.
+ */
+function snapToWord(lyric: string, at: number): number {
+  const inWord = /\S/.test(lyric[at] ?? '') && /\S/.test(lyric[at - 1] ?? '')
+  const wordStart = at === 1 || /\s/.test(lyric[at - 2] ?? '')
+  return inWord && wordStart ? at - 1 : at
+}
+
 /** Splits a lyric line at the columns of the chords written above it. */
 export function mergeChordLine(chordLine: string, lyricLine: string): SheetSegment[] {
   const chords: { chord: string; at: number }[] = []
   for (const match of chordLine.matchAll(/\S+/g)) {
-    if (isChordName(match[0])) chords.push({ chord: match[0], at: match.index ?? 0 })
+    if (isChordName(match[0])) chords.push({ chord: match[0], at: snapToWord(lyricLine, match.index ?? 0) })
   }
   if (chords.length === 0) return lyricLine.trim() === '' ? [] : [{ chord: null, text: lyricLine }]
   const lyric = lyricLine.replace(/\s+$/, '')
@@ -282,122 +292,128 @@ export function parseChordProLine(line: string): SheetSegment[] {
   return segments
 }
 
-/** Reads ChordPro. Directives it doesn't know are skipped; `warnings` names the kinds. */
-export function parseChordPro(text: string, warnings: string[] = []): ChordSheet {
-  const builder = new SheetBuilder()
-  const { sheet } = builder
-  let skipUntil: string | null = null
-  let inSection = false
-  for (const raw of text.replace(/\r\n?/g, '\n').split('\n')) {
-    const line = raw.replace(/\s+$/, '')
-    const directive = DIRECTIVE.exec(line.trim())
-    if (skipUntil != null) {
-      const name = directive?.[1].toLowerCase()
-      if (name === skipUntil || (name != null && SKIPPED_ENDS[name] === skipUntil)) skipUntil = null
-      continue
-    }
-    if (line.trim().startsWith('#')) continue
-    if (directive == null) {
-      if (line.trim() === '') {
-        if (!inSection) builder.paragraphBreak()
-        continue
-      }
-      const segments = parseChordProLine(line)
-      builder.addLine({ kind: 'lyrics', segments })
-      continue
-    }
-    const name = directive[1].toLowerCase().replace(/-/g, '_')
-    const value = (directive[2] ?? '').trim()
-    const section = SECTION_DIRECTIVES[name]
-    if (section != null) {
-      builder.startSection(value || section.label, section.kind)
-      inSection = true
-      continue
-    }
-    if (SECTION_ENDS.has(name)) {
-      inSection = false
-      builder.paragraphBreak()
-      continue
-    }
-    if (SKIPPED_BLOCKS[name] != null) {
-      skipUntil = SKIPPED_BLOCKS[name]
-      warnings.push(name.includes('tab') || name === 'sot' ? 'tab blocks' : 'grid and notation blocks')
-      continue
-    }
-    applyDirective(builder, sheet, name, value, warnings)
+/** Directives that set the sheet's metadata. */
+const META_DIRECTIVES: Record<string, (sheet: ChordSheet, value: string) => void> = {
+  title: (sheet, value) => (sheet.title = value),
+  t: (sheet, value) => (sheet.title = value),
+  subtitle: (sheet, value) => (sheet.subtitle = value),
+  st: (sheet, value) => (sheet.subtitle = value),
+  artist: (sheet, value) => (sheet.artist = value),
+  key: (sheet, value) => (sheet.key = value),
+  capo: (sheet, value) => (sheet.capo = Math.max(0, Math.min(12, parseInt(value, 10) || 0))),
+  tempo: (sheet, value) => {
+    const tempo = parseFloat(value)
+    sheet.tempo = Number.isFinite(tempo) && tempo > 0 ? tempo : null
+  },
+  time: (sheet, value) => {
+    if (/^\d+\/\d+$/.test(value)) sheet.time = value
+  },
+}
+const COMMENT_DIRECTIVES = new Set(['comment', 'c', 'comment_italic', 'ci', 'comment_box', 'cb', 'highlight'])
+/** Known directives with nothing to show here (layout, chord definitions, more metadata). */
+const IGNORED_DIRECTIVES = new Set([
+  'new_page',
+  'np',
+  'new_physical_page',
+  'npp',
+  'column_break',
+  'colb',
+  'columns',
+  'col',
+  'define',
+  'chord',
+  'meta',
+  'album',
+  'composer',
+  'lyricist',
+  'arranger',
+  'copyright',
+  'year',
+  'duration',
+  'sorttitle',
+])
+
+/** Reads ChordPro line by line; one method per kind of line. */
+class ChordProReader {
+  private readonly builder = new SheetBuilder()
+  private skipUntil: string | null = null
+  private inSection = false
+
+  constructor(private readonly warnings: string[]) {}
+
+  read(text: string): ChordSheet {
+    for (const raw of text.replace(/\r\n?/g, '\n').split('\n')) this.line(raw.replace(/\s+$/, ''))
+    return this.builder.finish()
   }
-  return builder.finish()
+
+  private line(line: string): void {
+    const directive = DIRECTIVE.exec(line.trim())
+    if (this.skipUntil != null) {
+      const name = directive?.[1].toLowerCase()
+      if (name === this.skipUntil || (name != null && SKIPPED_ENDS[name] === this.skipUntil))
+        this.skipUntil = null
+    } else if (directive != null) {
+      this.directive(directive[1].toLowerCase().replace(/-/g, '_'), (directive[2] ?? '').trim())
+    } else if (line.trim() === '') {
+      if (!this.inSection) this.builder.paragraphBreak()
+    } else if (!line.trim().startsWith('#')) {
+      this.builder.addLine({ kind: 'lyrics', segments: parseChordProLine(line) })
+    }
+  }
+
+  private directive(name: string, value: string): void {
+    if (this.sectionDirective(name, value)) return
+    if (SKIPPED_BLOCKS[name] != null) {
+      this.skipUntil = SKIPPED_BLOCKS[name]
+      this.warnings.push(name.includes('tab') || name === 'sot' ? 'tab blocks' : 'grid and notation blocks')
+    } else if (META_DIRECTIVES[name] != null) {
+      META_DIRECTIVES[name](this.builder.sheet, value)
+    } else if (COMMENT_DIRECTIVES.has(name)) {
+      if (value !== '') this.builder.addLine({ kind: 'comment', text: value })
+    } else if (name === 'chorus') {
+      repeatChorus(this.builder, value)
+    } else if (!IGNORED_DIRECTIVES.has(name)) {
+      this.warnings.push(`{${name}}`)
+    }
+  }
+
+  /** `{start_of_chorus: …}`, `{eoc}`, also ChordPro 6's own environments (`{start_of_intro}`). */
+  private sectionDirective(name: string, value: string): boolean {
+    const known = SECTION_DIRECTIVES[name]
+    const custom = /^start_of_(\w+)$/.exec(name)
+    if (known != null || (custom != null && SKIPPED_BLOCKS[name] == null)) {
+      const label =
+        value || known?.label || custom![1].replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase())
+      const kind =
+        known?.kind === 'chorus' || known?.kind === 'bridge'
+          ? known.kind
+          : label
+            ? kindOfLabel(label)
+            : 'verse'
+      this.builder.startSection(label, kind)
+      this.inSection = true
+      return true
+    }
+    if (
+      SECTION_ENDS.has(name) ||
+      (/^end_of_\w+$/.test(name) && !Object.values(SKIPPED_BLOCKS).includes(name))
+    ) {
+      this.inSection = false
+      this.builder.paragraphBreak()
+      return true
+    }
+    return false
+  }
 }
 
-function applyDirective(
-  builder: SheetBuilder,
-  sheet: ChordSheet,
-  name: string,
-  value: string,
-  warnings: string[],
-): void {
-  switch (name) {
-    case 'title':
-    case 't':
-      sheet.title = value
-      return
-    case 'subtitle':
-    case 'st':
-      sheet.subtitle = value
-      return
-    case 'artist':
-      sheet.artist = value
-      return
-    case 'key':
-      sheet.key = value
-      return
-    case 'capo':
-      sheet.capo = Math.max(0, Math.min(12, parseInt(value, 10) || 0))
-      return
-    case 'tempo': {
-      const tempo = parseFloat(value)
-      sheet.tempo = Number.isFinite(tempo) && tempo > 0 ? tempo : null
-      return
-    }
-    case 'time':
-      if (/^\d+\/\d+$/.test(value)) sheet.time = value
-      return
-    case 'comment':
-    case 'c':
-    case 'comment_italic':
-    case 'ci':
-    case 'comment_box':
-    case 'cb':
-    case 'highlight':
-      if (value !== '') builder.addLine({ kind: 'comment', text: value })
-      return
-    case 'chorus':
-      repeatChorus(builder, sheet, value)
-      return
-    case 'new_page':
-    case 'np':
-    case 'new_physical_page':
-    case 'npp':
-    case 'column_break':
-    case 'colb':
-    case 'define':
-    case 'chord':
-    case 'meta':
-    case 'album':
-    case 'composer':
-    case 'lyricist':
-    case 'copyright':
-    case 'year':
-    case 'duration':
-      return
-    default:
-      warnings.push(`{${name}}`)
-  }
+/** Reads ChordPro. Directives it doesn't know are skipped; `warnings` names the kinds. */
+export function parseChordPro(text: string, warnings: string[] = []): ChordSheet {
+  return new ChordProReader(warnings).read(text)
 }
 
 /** `{chorus}`: the last chorus again. */
-function repeatChorus(builder: SheetBuilder, sheet: ChordSheet, label: string): void {
-  const chorus = [...sheet.sections].reverse().find((section) => section.kind === 'chorus')
+function repeatChorus(builder: SheetBuilder, label: string): void {
+  const chorus = [...builder.sheet.sections].reverse().find((section) => section.kind === 'chorus')
   if (chorus == null) {
     builder.addLine({ kind: 'comment', text: label || 'Chorus' })
     return
@@ -429,33 +445,45 @@ function directiveLine(name: string, value: string | number): string {
 function sectionDirective(section: SheetSection): [string, string] | null {
   if (section.kind === 'chorus') return ['start_of_chorus', 'end_of_chorus']
   if (section.kind === 'bridge') return ['start_of_bridge', 'end_of_bridge']
-  // An unnamed paragraph is a verse without a label: no environment needed.
-  if (section.kind === 'verse' && section.label) return ['start_of_verse', 'end_of_verse']
+  // An unnamed paragraph is a verse without a label: no environment needed. Intros, solos
+  // and the like are labelled verses (read back by their label).
+  if (section.label) return ['start_of_verse', 'end_of_verse']
   return null
 }
 
-/** Writes ChordPro: metadata directives, then the sections (labelled environments or `{c:}`). */
-export function writeChordPro(sheet: ChordSheet): string {
+function headerLines(sheet: ChordSheet): string[] {
+  const fields: [string, string | number | null][] = [
+    ['title', sheet.title],
+    ['subtitle', sheet.subtitle],
+    ['artist', sheet.artist],
+    ['key', sheet.key],
+    ['capo', sheet.capo > 0 ? sheet.capo : null],
+    ['tempo', sheet.tempo != null ? Math.round(sheet.tempo) : null],
+    ['time', sheet.time],
+  ]
+  return fields
+    .filter(([, value]) => value != null && value !== '')
+    .map(([name, value]) => directiveLine(name, value!))
+}
+
+function sectionLines(section: SheetSection): string[] {
   const out: string[] = []
-  if (sheet.title) out.push(directiveLine('title', sheet.title))
-  if (sheet.subtitle) out.push(directiveLine('subtitle', sheet.subtitle))
-  if (sheet.artist) out.push(directiveLine('artist', sheet.artist))
-  if (sheet.key) out.push(directiveLine('key', sheet.key))
-  if (sheet.capo > 0) out.push(directiveLine('capo', sheet.capo))
-  if (sheet.tempo != null) out.push(directiveLine('tempo', Math.round(sheet.tempo)))
-  if (sheet.time) out.push(directiveLine('time', sheet.time))
+  const environment = sectionDirective(section)
+  if (environment != null)
+    out.push(section.label ? `{${environment[0]}: ${section.label}}` : `{${environment[0]}}`)
+  for (const line of section.lines) {
+    out.push(line.kind === 'comment' ? directiveLine('comment', line.text) : chordProLine(line.segments))
+  }
+  if (environment != null) out.push(`{${environment[1]}}`)
+  return out
+}
+
+/** Writes ChordPro: metadata directives, then the sections as labelled environments. */
+export function writeChordPro(sheet: ChordSheet): string {
+  const out = headerLines(sheet)
   for (const section of sheet.sections) {
     if (out.length > 0) out.push('')
-    const environment = sectionDirective(section)
-    if (environment != null) {
-      out.push(section.label ? `{${environment[0]}: ${section.label}}` : `{${environment[0]}}`)
-    } else if (section.label) {
-      out.push(directiveLine('comment', section.label))
-    }
-    for (const line of section.lines) {
-      out.push(line.kind === 'comment' ? directiveLine('comment', line.text) : chordProLine(line.segments))
-    }
-    if (environment != null) out.push(`{${environment[1]}}`)
+    out.push(...sectionLines(section))
   }
   return `${out.join('\n')}\n`
 }

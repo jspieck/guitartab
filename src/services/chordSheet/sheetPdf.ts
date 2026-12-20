@@ -1,4 +1,4 @@
-import { chordsOverLyrics, type ChordSheet } from './sheetModel'
+import { chordsOverLyrics, type ChordSheet, type SheetSection, type SheetSegment } from './sheetModel'
 
 /**
  * The song sheet as a vector PDF on A4 (audit Big win 41): title, chord diagrams, then the
@@ -188,69 +188,95 @@ function leadingSpaces(text: string): number {
   return text === '' ? Infinity : text.length - text.trimStart().length
 }
 
-/** The pages' content streams (one string per page). */
-export function layoutSheetPages(sheet: ChordSheet, options: SheetPdfOptions = {}): string[] {
-  const size = options.fontSize ?? 10.5
-  const lead = size * 1.25
-  const columns = Math.floor((PAGE_W - 2 * MARGIN) / (size * COURIER_ADVANCE))
-  const page = new PageWriter()
-  const title = sheet.title || 'Untitled'
-  page.text('F2', 20, MARGIN, page.y - 20, title)
+function drawHeader(page: PageWriter, sheet: ChordSheet, info: string): void {
+  page.text('F2', 20, MARGIN, page.y - 20, sheet.title || 'Untitled')
   page.y -= 28
   const byline = [sheet.subtitle, sheet.artist].filter(Boolean).join(' · ')
   if (byline) {
     page.text('F1', 12, MARGIN, page.y - 12, byline, 0.25)
     page.y -= 18
   }
-  if (options.info) {
-    page.text('F1', 10, MARGIN, page.y - 10, options.info, 0.35)
+  if (info) {
+    page.text('F1', 10, MARGIN, page.y - 10, info, 0.35)
     page.y -= 16
   }
-  const diagrams = options.diagrams ?? []
-  if (diagrams.length > 0) {
-    const perRow = Math.max(1, Math.floor((PAGE_W - 2 * MARGIN + DIAGRAM_GAP) / (DIAGRAM_W + DIAGRAM_GAP)))
-    page.y -= 8
-    for (let i = 0; i < diagrams.length; i += perRow) {
-      page.ensure(DIAGRAM_H)
-      diagrams.slice(i, i + perRow).forEach((diagram, j) => {
-        drawDiagram(page, diagram, MARGIN + 8 + j * (DIAGRAM_W + DIAGRAM_GAP), page.y)
-      })
-      page.y -= DIAGRAM_H
+}
+
+function drawDiagrams(page: PageWriter, diagrams: SheetDiagram[]): void {
+  if (diagrams.length === 0) return
+  const perRow = Math.max(1, Math.floor((PAGE_W - 2 * MARGIN + DIAGRAM_GAP) / (DIAGRAM_W + DIAGRAM_GAP)))
+  page.y -= 8
+  for (let i = 0; i < diagrams.length; i += perRow) {
+    page.ensure(DIAGRAM_H)
+    diagrams.slice(i, i + perRow).forEach((diagram, j) => {
+      drawDiagram(page, diagram, MARGIN + 8 + j * (DIAGRAM_W + DIAGRAM_GAP), page.y)
+    })
+    page.y -= DIAGRAM_H
+  }
+}
+
+/** Text sizes of the sections. */
+interface SectionFont {
+  size: number
+  lead: number
+  columns: number
+}
+
+function drawLyricLine(
+  page: PageWriter,
+  segments: SheetSegment[],
+  x: number,
+  width: number,
+  font: SectionFont,
+): void {
+  const pair = chordsOverLyrics(segments)
+  for (const piece of wrapPair(pair.chords, pair.lyrics, width)) {
+    const rows = [
+      ['F4', piece.chords, 0.1],
+      ['F3', piece.lyrics, 0],
+    ].filter(([, text]) => (text as string).trim() !== '') as [Font, string, number][]
+    page.ensure(rows.length * font.lead)
+    for (const [face, text, gray] of rows) {
+      page.text(face, font.size, x, page.y - font.size, text, gray)
+      page.y -= font.lead
     }
   }
+}
+
+function drawSection(page: PageWriter, section: SheetSection, font: SectionFont): void {
+  page.ensure(font.lead * 3)
+  page.y -= font.lead * 0.6
+  if (section.label) {
+    page.text('F2', font.size + 0.5, MARGIN, page.y - font.size, section.label)
+    page.y -= font.lead * 1.2
+  }
+  // Choruses indented, as chord sheets print them.
+  const indent = section.kind === 'chorus' ? font.size * COURIER_ADVANCE * 2 : 0
+  const width = font.columns - (indent > 0 ? 2 : 0)
+  for (const line of section.lines) {
+    if (line.kind === 'lyrics') {
+      drawLyricLine(page, line.segments, MARGIN + indent, width, font)
+      continue
+    }
+    page.ensure(font.lead)
+    page.text('F5', font.size, MARGIN + indent, page.y - font.size, line.text, 0.3)
+    page.y -= font.lead
+  }
+}
+
+/** The pages' content streams (one string per page). */
+export function layoutSheetPages(sheet: ChordSheet, options: SheetPdfOptions = {}): string[] {
+  const size = options.fontSize ?? 10.5
+  const font = {
+    size,
+    lead: size * 1.25,
+    columns: Math.floor((PAGE_W - 2 * MARGIN) / (size * COURIER_ADVANCE)),
+  }
+  const page = new PageWriter()
+  drawHeader(page, sheet, options.info ?? '')
+  drawDiagrams(page, options.diagrams ?? [])
   page.y -= 6
-  for (const section of sheet.sections) {
-    page.ensure(lead * 3)
-    page.y -= lead * 0.6
-    if (section.label) {
-      page.text('F2', size + 0.5, MARGIN, page.y - size, section.label)
-      page.y -= lead * 1.2
-    }
-    // Choruses indented, as chord sheets print them.
-    const indent = section.kind === 'chorus' ? size * COURIER_ADVANCE * 2 : 0
-    const width = columns - (indent > 0 ? 2 : 0)
-    for (const line of section.lines) {
-      if (line.kind === 'comment') {
-        page.ensure(lead)
-        page.text('F5', size, MARGIN + indent, page.y - size, line.text, 0.3)
-        page.y -= lead
-        continue
-      }
-      const pair = chordsOverLyrics(line.segments)
-      for (const piece of wrapPair(pair.chords, pair.lyrics, width)) {
-        const rows = (piece.chords.trim() ? 1 : 0) + (piece.lyrics.trim() ? 1 : 0)
-        page.ensure(rows * lead)
-        if (piece.chords.trim()) {
-          page.text('F4', size, MARGIN + indent, page.y - size, piece.chords, 0.1)
-          page.y -= lead
-        }
-        if (piece.lyrics.trim()) {
-          page.text('F3', size, MARGIN + indent, page.y - size, piece.lyrics)
-          page.y -= lead
-        }
-      }
-    }
-  }
+  for (const section of sheet.sections) drawSection(page, section, font)
   return page.finish()
 }
 

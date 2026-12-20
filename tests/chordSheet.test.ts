@@ -16,6 +16,7 @@ import {
 } from '../src/services/chordSheet/sheetModel'
 import { buildSongFromSheet, readableChord } from '../src/services/chordSheet/songFromSheet'
 import { sheetFromSong, type SongSource } from '../src/services/chordSheet/sheetFromSong'
+import { buildSheetPdf, layoutSheetPages, pdfString, wrapPair } from '../src/services/chordSheet/sheetPdf'
 import { songInvariantProblems } from '../src/utils/songInvariants'
 import type { GpifSong } from '../src/services/import/songData'
 
@@ -169,6 +170,13 @@ describe('reading chord sheets', () => {
     expect(sheetChords(sheet)).toEqual(['G', 'C', 'D', 'Em'])
   })
 
+  it('moves a chord one letter into a word to the word, keeps syllable chords', () => {
+    const sheet = parseChordsOverLyrics('C        G\nSing it out\n   C     D\nSing beautiful')
+    const chords = sheet.sections[0].lines.map((line) => (line.kind === 'lyrics' ? line.segments : []))
+    expect(chords[0][1]).toEqual({ chord: 'G', text: 'out' })
+    expect(chords[1].map((segment) => segment.text)).toEqual(['Sin', 'g beau', 'tiful'])
+  })
+
   it('picks the reader by what the text looks like', () => {
     expect(looksLikeChordPro(CHORDPRO)).toBe(true)
     expect(looksLikeChordPro('[C]Hello there')).toBe(true)
@@ -289,5 +297,42 @@ describe('sheet to song and back', () => {
 
   it('refuses text without chords or lyrics', () => {
     expect(() => build(parseChordPro('{title: Empty}'))).toThrow(/no chords or lyrics/)
+  })
+})
+
+describe('the song sheet PDF', () => {
+  it('escapes text for the base fonts', () => {
+    expect(pdfString('a (b) \\ c')).toBe('(a \\(b\\) \\\\ c)')
+    expect(pdfString('Grüße – “x”')).toBe('(Gr\\374\\337e \\226 \\223x\\224)')
+    expect(pdfString('日本')).toBe('(??)')
+  })
+
+  it('wraps long lines at a space without cutting a chord', () => {
+    const pieces = wrapPair(`G${' '.repeat(21)}Cmaj7`, 'Walking down the long morning road', 22)
+    expect(pieces).toEqual([
+      { chords: 'G', lyrics: 'Walking down the long' },
+      { chords: 'Cmaj7', lyrics: 'morning road' },
+    ])
+  })
+
+  it('writes a PDF whose cross-reference table points at its objects', () => {
+    const sheet = parseChordPro(CHORDPRO)
+    const bytes = buildSheetPdf(sheet, {
+      diagrams: [{ name: 'G', frets: [3, 2, 0, 0, 0, 3] }],
+      info: 'Capo 2',
+    })
+    const text = new TextDecoder('latin1').decode(bytes)
+    expect(text.startsWith('%PDF-1.4')).toBe(true)
+    const xref = Number(/startxref\n(\d+)/.exec(text)![1])
+    expect(text.slice(xref, xref + 4)).toBe('xref')
+    const offsets = [...text.slice(xref).matchAll(/^(\d{10}) 00000 n $/gm)].map((match) => Number(match[1]))
+    offsets.forEach((offset, i) => expect(text.slice(offset).startsWith(`${i + 1} 0 obj\n`)).toBe(true))
+    expect(text).toContain('(Morning Road) Tj')
+    expect(text).toContain('/BaseFont /Courier')
+  })
+
+  it('breaks long sheets onto more pages', () => {
+    const many = Array.from({ length: 80 }, (_, i) => `[G]Line number ${i} of a long [C]song`).join('\n')
+    expect(layoutSheetPages(parseChordPro(many))).toHaveLength(3)
   })
 })

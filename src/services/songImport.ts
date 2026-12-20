@@ -181,7 +181,23 @@ function parseSong(
       // .gpx and .gp hold the same GPIF XML; only the container differs.
       applyGpifSong(gp.parseGpif(gp.extractGpifXml(bytes, format), format))
     }
-  } else if (MIDI_FORMATS.includes(format)) {
+  } else {
+    applyOtherFormat(format, bytes, fileName, readers)
+  }
+  if (!Array.isArray(Song.measures[0]) || Song.measures[0].length === 0) {
+    throw new ImportError('The file contains no bars.', format)
+  }
+  finishLoading()
+}
+
+/** MIDI, MusicXML and chord sheets, through their lazy readers. */
+function applyOtherFormat(
+  format: ImportFormat,
+  bytes: Uint8Array,
+  fileName: string,
+  readers: LazyReaders,
+): void {
+  if (MIDI_FORMATS.includes(format)) {
     if (readers.midi == null || readers.applyMidi == null)
       throw new ImportError('The MIDI reader is not loaded.', format)
     readers.applyMidi(readers.midi(bytes, fileName))
@@ -192,10 +208,6 @@ function parseSong(
     if (readers.chordSheet == null) throw new ImportError('The chord sheet reader is not loaded.', format)
     applyGpifSong(readers.chordSheet(bytes))
   }
-  if (!Array.isArray(Song.measures[0]) || Song.measures[0].length === 0) {
-    throw new ImportError('The file contains no bars.', format)
-  }
-  finishLoading()
 }
 
 function decompressGt(bytes: Uint8Array): string {

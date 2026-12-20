@@ -228,7 +228,7 @@ const FILE_MORE_ACTIONS = [
 const FILE_BAR_ACTIONS = ['exampleSongs', ...FILE_MORE_ACTIONS]
 
 const fileMenuEntries = computed<ToolbarMenuEntry[]>(() => [
-    ...actionEntries([act('openFile'), act('exampleSongs'), act('jam'), act('songSheet'), act('pasteChordSheet')]),
+    ...actionEntries([act('openFile'), act('exampleSongs'), act('jam'), act('songSheet')]),
     { kind: 'heading', label: 'Save as' },
     ...EXPORT_OPTIONS.map((option): ToolbarMenuEntry => ({
         kind: 'item',

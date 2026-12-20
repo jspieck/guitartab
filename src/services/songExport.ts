@@ -86,6 +86,7 @@ export function exportSong(format: ExportFormat): void {
     } else if (format === 'gpx') {
       download(songAsGpx(), `${baseName()}.gpx`, 'application/octet-stream')
     } else if (format === 'chordpro') {
+      // From the song sheet code (lazy chord-sheet chunk).
       void import('./chordSheet/chordSheetCommands').then((sheet) => sheet.downloadSongAsChordPro())
     } else {
       download(

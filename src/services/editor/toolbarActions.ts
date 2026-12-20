@@ -201,7 +201,7 @@ export const TOOLBAR_ACTIONS: readonly ToolbarAction[] = [
     opensDialog: true,
     run: () => openDialog(DIALOGS.JAM),
   },
-  // Chords and lyrics as a song sheet; pasting or opening chord sheets (Big win 41, lazy).
+  // Chords and lyrics as a song sheet; its Paste tab opens chord sheets (Big win 41, lazy).
   {
     id: 'songSheet',
     label: 'Song sheet: chords and lyrics',
@@ -209,14 +209,6 @@ export const TOOLBAR_ACTIONS: readonly ToolbarAction[] = [
     icon: 'lyrics',
     opensDialog: true,
     run: () => openDialog(DIALOGS.SONG_SHEET, { mode: 'sheet' }),
-  },
-  {
-    id: 'pasteChordSheet',
-    label: 'Paste a chord sheet',
-    group: 'file',
-    icon: 'chords',
-    opensDialog: true,
-    run: () => openDialog(DIALOGS.SONG_SHEET, { mode: 'paste' }),
   },
   {
     // Accounts and the song library (Big win 48); shown only in builds with a backend.

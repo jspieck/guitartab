@@ -43,6 +43,7 @@ describe('SaveFormatMenu', () => {
       'download-musicxml',
       'download-midi',
       'download-midi-bars',
+      'download-chordpro',
       'download-video',
       'download-link',
     ])

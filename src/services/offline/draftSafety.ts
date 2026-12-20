@@ -86,8 +86,8 @@ export function warnInPrivateWindow(isPrivate: () => Promise<boolean> = looksLik
 
 /** A file name without characters file systems refuse, at most 60 characters. */
 export function safeFileName(title: string): string {
-  // eslint-disable-next-line no-control-regex
   const cleaned = title
+    // eslint-disable-next-line no-control-regex
     .replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()

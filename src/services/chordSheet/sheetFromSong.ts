@@ -124,6 +124,56 @@ class LineWriter {
   }
 }
 
+/** Walks the bars into sections and lines. */
+class SheetCollector {
+  private readonly line = new LineWriter()
+  private lines: SheetLine[] = []
+  private barsInLine = 0
+  private readonly songHasLines: boolean
+
+  constructor(
+    private readonly source: SongSource,
+    private readonly sheet: ChordSheet,
+    private readonly chordTrack: number,
+    private readonly lyricTrack: number,
+    private readonly barsPerLine: number,
+  ) {
+    this.songHasLines = source.measureMeta.some((meta) => meta.lineBreak === true)
+    this.startSection('')
+  }
+
+  endLine(): void {
+    const segments = this.line.finish()
+    if (segments.length > 0) this.lines.push({ kind: 'lyrics', segments })
+    this.barsInLine = 0
+  }
+
+  private startSection(label: string): void {
+    this.endLine()
+    this.lines = []
+    this.sheet.sections.push({ label, kind: label ? kindOfLabel(label) : 'verse', lines: this.lines })
+  }
+
+  private startsLine(meta: MeasureMetaInfo): boolean {
+    return this.songHasLines ? meta.lineBreak === true : this.barsInLine >= this.barsPerLine
+  }
+
+  bar(meta: MeasureMetaInfo, bar: number): void {
+    const marker = meta.marker?.text.trim()
+    if (marker) this.startSection(marker)
+    else if (this.startsLine(meta)) this.endLine()
+    // Comments a chord sheet left on a line's first beat (`{c: …}`).
+    const text = meta.lineBreak ? this.source.measures[this.chordTrack]?.[bar]?.[0]?.[0]?.text : undefined
+    if (text) this.lines.push({ kind: 'comment', text })
+    const events = barEvents(this.source, bar, Math.max(this.chordTrack, 0), Math.max(this.lyricTrack, 0))
+    for (const event of events) {
+      if (event.chord != null && this.chordTrack >= 0) this.line.chord(event.chord)
+      if (event.syllable != null && this.lyricTrack >= 0) this.line.syllable(event.syllable)
+    }
+    this.barsInLine += 1
+  }
+}
+
 function keyName(meta: MeasureMetaInfo | undefined): string {
   if (meta == null || (meta.keySignature === 0 && !meta.keyMinor)) return ''
   const key = keyFromSignature(meta.keySignature, meta.keyMinor === true)
@@ -153,35 +203,9 @@ export function sheetFromSong(
   const lyricTrack = bestTrack(source, hasLyric, preferTrack)
   if (chordTrack < 0 && lyricTrack < 0) return sheet
   sheet.capo = chordTrack >= 0 ? (source.tracks[chordTrack]?.capo ?? 0) : 0
-  const songHasLines = source.measureMeta.some((meta) => meta.lineBreak === true)
-  const line = new LineWriter()
-  let lines: SheetLine[] = []
-  let barsInLine = 0
-  const endLine = () => {
-    const segments = line.finish()
-    if (segments.length > 0) lines.push({ kind: 'lyrics', segments })
-    barsInLine = 0
-  }
-  const startSection = (label: string) => {
-    endLine()
-    lines = []
-    sheet.sections.push({ label, kind: label ? kindOfLabel(label) : 'verse', lines })
-  }
-  startSection('')
-  source.measureMeta.forEach((meta, bar) => {
-    const marker = meta.marker?.text.trim()
-    if (marker) startSection(marker)
-    else if (songHasLines ? meta.lineBreak === true : barsInLine >= barsPerLine) endLine()
-    // Comments a chord sheet left on a line's first beat (`{c: …}`).
-    const text = meta.lineBreak ? source.measures[chordTrack]?.[bar]?.[0]?.[0]?.text : undefined
-    if (text) lines.push({ kind: 'comment', text })
-    for (const event of barEvents(source, bar, Math.max(chordTrack, 0), Math.max(lyricTrack, 0))) {
-      if (event.chord != null && chordTrack >= 0) line.chord(event.chord)
-      if (event.syllable != null && lyricTrack >= 0) line.syllable(event.syllable)
-    }
-    barsInLine += 1
-  })
-  endLine()
+  const collector = new SheetCollector(source, sheet, chordTrack, lyricTrack, barsPerLine)
+  source.measureMeta.forEach((meta, bar) => collector.bar(meta, bar))
+  collector.endLine()
   sheet.sections = sheet.sections.filter((section) => section.lines.length > 0)
   return sheet
 }

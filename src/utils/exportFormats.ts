@@ -18,10 +18,5 @@ export const EXPORT_OPTIONS: readonly { format: ExportFormat; label: string; hin
 
 /** Writes the song in `format` and downloads it (the exporters load on first use). */
 export function exportSongAs(format: ExportFormat): void {
-  // ChordPro comes from the song sheet code (lazy chord-sheet chunk), not the file exporters.
-  if (format === 'chordpro') {
-    void import('../services/chordSheet/chordSheetCommands').then((sheet) => sheet.downloadSongAsChordPro())
-    return
-  }
   void import('../services/songExport').then(({ exportSong }) => exportSong(format))
 }

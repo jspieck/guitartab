@@ -20,8 +20,10 @@ const BUDGETS_KB = {
   // the dialog handlers, the Guitar Pro readers and fflate into lazy chunks; 243 KB with
   // Big win 29 (dead-note click, re-scheduling on speed changes, tie chains, the graph copy
   // for audio renders: 4.3 KB; the render itself is the lazy audio-export chunk); 236 KB after
-  // Big win 32 moved the SoundFont reader into the lazy soundfont chunk.
-  'editor-core-': 248,
+  // Big win 32 moved the SoundFont reader into the lazy soundfont chunk; 250 KB with the chord
+  // sheet entry points of Big win 41 (open .cho/.txt, Save as ChordPro, the Song sheet action:
+  // 1.5 KB; 248 had 15 bytes left).
+  'editor-core-': 250,
   'notation-': 1100,
   // The shortcut table; the key handler matches every key against it, so it can't be lazy
   // (6.9 KB with the selection, rhythm, voice and transpose keys of audit Big win 8;
@@ -42,6 +44,10 @@ const BUDGETS_KB = {
   // commands, loaded by the Jam dialog (23 KB); the song builder it shares with the demo (2 KB)
   'jam-': 28,
   'song-builder-': 4,
+  // Chord sheets and ChordPro (audit Big win 41): parser, writer, song <-> sheet, the vector PDF
+  // (25 KB); the Song sheet dialog is its own chunk
+  'chord-sheet-': 28,
+  'SongSheetModal-': 12,
   // Arranging for the player's hands (audit Big win 40): fingering planner, easy version,
   // transposing; loaded by the Arrange and track settings dialogs. The add-tracks command it
   // shares with the jam is its own small chunk.
@@ -77,8 +83,8 @@ const BUDGETS_KB = {
   'recording-': 14,
   'RecordingModal-': 16,
   // The dialog shell; each dialog is its own chunk now (each costs ~0.4 KB of preload list here;
-  // 21 KB with the share dialogs of Big win 49)
-  'ModalsContainer-': 22,
+  // 21 KB with the share dialogs of Big win 49; 22.6 KB with the Song sheet of Big win 41)
+  'ModalsContainer-': 23,
   // Share links (Big win 49): the viewer of /s/<id>, its banner, the preview drawing
   'sharedSongView-': 4,
   'SharedSongBanner-': 3,
@@ -198,6 +204,8 @@ const LAZY_CHUNKS = [
   'midi-import-',
   'example-songs-',
   'jam-',
+  'chord-sheet-',
+  'SongSheetModal-',
   'library-',
   'account-api-',
   'LibraryModal-',

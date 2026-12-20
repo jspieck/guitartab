@@ -132,6 +132,9 @@ const MODULE_CHUNKS: Record<string, string[]> = {
   // Backing tracks from a chord progression (Big win 39): parser, styles, generator, commands.
   // Loaded by the Jam dialog.
   jam: ['/src/services/jam/'],
+  // Chord sheets and ChordPro (Big win 41): reading, writing, the song sheet, its PDF. Loaded by
+  // the Song sheet dialog, Save as ChordPro and opening .cho/.txt files.
+  'chord-sheet': ['/src/services/chordSheet/'],
   // Accounts and library sync (Big win 48), loaded after startup in builds with a backend.
   library: ['/src/services/library/', '/src/stores/libraryState.ts'],
   // The account/library API client, shared by the library chunk and the account page.
@@ -204,6 +207,9 @@ const EDITOR_CORE_PATHS = [
   '/src/services/songImport.ts',
   '/src/services/import/',
   '/src/services/importErrors.ts',
+  // Import warnings: songImport counts them; unassigned, Rollup moved them into the lazy
+  // chord-sheet chunk (whose reader reports skipped parts) and editor-core imported it.
+  '/src/services/importWarnings.ts',
   '/src/services/startup.ts',
   '/src/services/appEvents.ts',
   '/src/services/songAutosave.ts',
