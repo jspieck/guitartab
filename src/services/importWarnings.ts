@@ -4,13 +4,17 @@
  * banner after loading (audit Big win 23: an import that drops something must say so).
  */
 
-export type ImportWarningKind = 'unplacedNotes' | 'extraVoiceNotes' | 'overlappingNotes'
+export type ImportWarningKind = 'unplacedNotes' | 'extraVoiceNotes' | 'overlappingNotes' | 'skippedSheetParts'
 
 // [one, several]: the count goes in front.
 const WARNING_TEXT: Record<ImportWarningKind, [string, string]> = {
   unplacedNotes: ['note that fits on no string', 'notes that fit on no string'],
   extraVoiceNotes: ['note in a third or fourth voice', 'notes in third or fourth voices'],
   overlappingNotes: ['note overlapping another in its voice', 'notes overlapping others in their voice'],
+  skippedSheetParts: [
+    'part of the chord sheet (a tab block or an unknown directive)',
+    'parts of the chord sheet (tab blocks or unknown directives)',
+  ],
 }
 
 let current: Map<ImportWarningKind, number> | null = null

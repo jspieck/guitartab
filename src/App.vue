@@ -13,7 +13,7 @@
       <!-- The desktop toolbar; phones have CompactBar instead and don't mount it. -->
       <Menu v-if="!layoutModeState.compact" />
       <!-- Shared by the toolbar's and the phone menu's "Open file". -->
-      <input :id="SONG_FILE_INPUT_ID" type="file" accept=".gp,.gpx,.gp5,.gp4,.gp3,.musicxml,.mxl,.xml,.mid,.midi,.gt" hidden
+      <input :id="SONG_FILE_INPUT_ID" type="file" accept=".gp,.gpx,.gp5,.gp4,.gp3,.musicxml,.mxl,.xml,.mid,.midi,.gt,.cho,.chopro,.chordpro,.crd,.txt" hidden
         @change="handleFileSelect" />
       <!-- Right-click, Shift+F10 or long-press on a note; a sheet on phones. -->
       <NoteMenu v-if="noteMenuState.open" :is-pressed="toolbar.isPressed" :is-disabled="toolbar.isDisabled" />

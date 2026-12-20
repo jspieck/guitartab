@@ -71,6 +71,7 @@ const HANDLER_CLASSES: Record<string, new () => BaseModalHandler> = {
   [DIALOGS.COPYRIGHT.id]: definePlainModal(DIALOGS.COPYRIGHT),
   [DIALOGS.JAM.id]: JamModalHandler,
   [DIALOGS.ARRANGE.id]: definePlainModal<{ trackId?: number }>(DIALOGS.ARRANGE),
+  [DIALOGS.SONG_SHEET.id]: definePlainModal<{ mode?: 'sheet' | 'paste' }>(DIALOGS.SONG_SHEET),
   [DIALOGS.WRITING.id]: definePlainModal<{ trackId?: number }>(DIALOGS.WRITING),
   [DIALOGS.SHARE.id]: definePlainModal<ShareDialogParams>(DIALOGS.SHARE),
   [DIALOGS.REPORT_SHARE.id]: definePlainModal<{ shareId: string }>(DIALOGS.REPORT_SHARE),

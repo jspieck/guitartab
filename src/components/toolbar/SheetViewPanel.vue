@@ -26,6 +26,18 @@
       <p v-if="scoreViewShown()" class="sheet-view__note">Standard notation shows in the Track view.</p>
     </section>
 
+    <section class="sheet-view__section" aria-labelledby="sheetViewSongSheetHeading">
+      <h3 id="sheetViewSongSheetHeading" class="sheet-view__heading">Song sheet</h3>
+      <div class="sheet-view__presets">
+        <button id="sheetViewSongSheet" type="button" class="sheet-view__chip" @click="openDialog(DIALOGS.SONG_SHEET, { mode: 'sheet' })">
+          Chords and lyrics…
+        </button>
+        <button id="sheetViewPasteSheet" type="button" class="sheet-view__chip" @click="openDialog(DIALOGS.SONG_SHEET, { mode: 'paste' })">
+          Paste a chord sheet…
+        </button>
+      </div>
+    </section>
+
     <section class="sheet-view__section" aria-labelledby="sheetViewTabHeading">
       <h3 id="sheetViewTabHeading" class="sheet-view__heading">Tab display</h3>
       <label v-for="action in tabOptions" :key="action.id" class="sheet-view__option">
@@ -123,6 +135,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import { DIALOGS, openDialog } from '../../services/dialogs/dialogs'
 import Settings, { type ScoreSpacing } from '../../stores/settingsState'
 import { songState } from '../../stores/songState'
 import { scoreViewState } from '../../stores/scoreViewState'

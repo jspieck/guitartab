@@ -228,7 +228,7 @@ const FILE_MORE_ACTIONS = [
 const FILE_BAR_ACTIONS = ['exampleSongs', ...FILE_MORE_ACTIONS]
 
 const fileMenuEntries = computed<ToolbarMenuEntry[]>(() => [
-    ...actionEntries([act('openFile'), act('exampleSongs'), act('jam')]),
+    ...actionEntries([act('openFile'), act('exampleSongs'), act('jam'), act('songSheet'), act('pasteChordSheet')]),
     { kind: 'heading', label: 'Save as' },
     ...EXPORT_OPTIONS.map((option): ToolbarMenuEntry => ({
         kind: 'item',
@@ -249,7 +249,7 @@ const viewMenuEntries = computed<ToolbarMenuEntry[]>(() => [
     { kind: 'heading', label: `Zoom ${zoomPercent.value}` },
     ...actionEntries(['zoomOut', 'zoomIn', 'fullscreen'].map(act)),
     { kind: 'heading', label: 'Tools' },
-    ...actionEntries(['chordManagerButton', 'guitarEyeToggle', 'pianoEyeToggle', 'tunerButton'].map(act)),
+    ...actionEntries(['songSheet', 'chordManagerButton', 'guitarEyeToggle', 'pianoEyeToggle', 'tunerButton'].map(act)),
 ])
 
 const zoomPercent = computed(() => `${Math.round(Settings.currentZoom * 100)}%`)

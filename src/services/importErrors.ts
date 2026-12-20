@@ -31,6 +31,11 @@ export const SUPPORTED_IMPORT_FORMATS = [
   'musicxml',
   'mxl',
   'xml',
+  'cho',
+  'chopro',
+  'chordpro',
+  'crd',
+  'txt',
 ] as const
 export type ImportFormat = (typeof SUPPORTED_IMPORT_FORMATS)[number]
 
@@ -38,6 +43,8 @@ export type ImportFormat = (typeof SUPPORTED_IMPORT_FORMATS)[number]
 export const MUSICXML_FORMATS: readonly ImportFormat[] = ['musicxml', 'mxl', 'xml']
 /** Guitar Pro 3–8: their readers are a lazy chunk too (`import/guitarProReaders.ts`). */
 export const GUITAR_PRO_FORMATS: readonly ImportFormat[] = ['gp3', 'gp4', 'gp5', 'gpx', 'gp']
+/** Chord sheets (ChordPro, chords over lyrics; Big win 41): the lazy chord-sheet chunk. */
+export const CHORD_SHEET_FORMATS: readonly ImportFormat[] = ['cho', 'chopro', 'chordpro', 'crd', 'txt']
 /** MIDI files: their reader is a lazy chunk too. */
 export const MIDI_FORMATS: readonly ImportFormat[] = ['mid', 'midi']
 

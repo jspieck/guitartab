@@ -86,6 +86,7 @@
         <button v-if="withBackend" id="compactLibrary" type="button" role="menuitem" @click="run(() => toolbarAction('library').run())">My library…</button>
         <button type="button" role="menuitem" @click="run(() => toolbarAction('exampleSongs').run())">Example songs…</button>
         <button id="compactJam" type="button" role="menuitem" @click="run(() => toolbarAction('jam').run())">Jam: backing tracks…</button>
+        <button id="compactSongSheet" type="button" role="menuitem" @click="run(() => toolbarAction('songSheet').run())">Song sheet: chords and lyrics…</button>
         <button type="button" role="menuitem" @click="run(() => toolbarAction('exportAudio').run())">Export audio…</button>
         <button type="button" role="menuitem" @click="run(() => toolbarAction('exportVideo').run())">Export video…</button>
         <button id="compactSongLink" type="button" role="menuitem" @click="run(() => toolbarAction('copySongLink').run())">Copy link to this song</button>

@@ -13,6 +13,7 @@ import { undoHistory } from './editor/editCommands'
 import { loadSongIntoEditor, resetEditorState } from './editor/trackLoading'
 import { applyGpifSong, type GpifSong } from './import/songData'
 import {
+  CHORD_SHEET_FORMATS,
   GUITAR_PRO_FORMATS,
   ImportError,
   importFormatOf,
@@ -40,7 +41,7 @@ export function openSongFile(files: FileList | null): void {
   }
   if (importFormatOf(file.name) == null) {
     showUserError(
-      'Unsupported file type. Open a Guitar Pro (.gp, .gpx, .gp5, .gp4, .gp3), MusicXML (.musicxml, .mxl), .mid or .gt file.',
+      'Unsupported file type. Open a Guitar Pro (.gp, .gpx, .gp5, .gp4, .gp3), MusicXML (.musicxml, .mxl), .mid, .gt or chord sheet (.cho, .txt) file.',
     )
     return
   }
@@ -80,6 +81,7 @@ export interface LazyReaders {
   musicXml?: (bytes: Uint8Array, format: string) => GpifSong
   midi?: (bytes: Uint8Array, fileName: string) => ImportedSong
   applyMidi?: (song: ImportedSong) => void
+  chordSheet?: (bytes: Uint8Array) => GpifSong
 }
 
 /**
@@ -105,6 +107,10 @@ async function lazyReadersFor(fileName: string): Promise<LazyReaders> {
   if (format != null && MUSICXML_FORMATS.includes(format)) {
     const { parseMusicXmlBytes } = await import('./musicXmlImport')
     return { musicXml: parseMusicXmlBytes }
+  }
+  if (format != null && CHORD_SHEET_FORMATS.includes(format)) {
+    const { songFromSheetBytes } = await import('./chordSheet/chordSheetCommands')
+    return { chordSheet: songFromSheetBytes }
   }
   if (format != null && MIDI_FORMATS.includes(format)) {
     const [{ parseMidiFile }, { applyImportedSong, buildSongFromMidi }] = await Promise.all([
@@ -182,6 +188,9 @@ function parseSong(
   } else if (MUSICXML_FORMATS.includes(format)) {
     if (readers.musicXml == null) throw new ImportError('The MusicXML reader is not loaded.', format)
     applyGpifSong(readers.musicXml(bytes, format))
+  } else if (CHORD_SHEET_FORMATS.includes(format)) {
+    if (readers.chordSheet == null) throw new ImportError('The chord sheet reader is not loaded.', format)
+    applyGpifSong(readers.chordSheet(bytes))
   }
   if (!Array.isArray(Song.measures[0]) || Song.measures[0].length === 0) {
     throw new ImportError('The file contains no bars.', format)

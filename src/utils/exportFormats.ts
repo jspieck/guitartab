@@ -1,5 +1,5 @@
 /** The formats "Save as" offers, in menu order (`services/songExport.ts` writes them). */
-export type ExportFormat = 'gt' | 'gp' | 'gpx' | 'gp5' | 'musicxml' | 'midi' | 'midi-bars'
+export type ExportFormat = 'gt' | 'gp' | 'gpx' | 'gp5' | 'musicxml' | 'midi' | 'midi-bars' | 'chordpro'
 
 export const EXPORT_OPTIONS: readonly { format: ExportFormat; label: string; hint: string }[] = [
   { format: 'gt', label: 'SereneTab (.gt)', hint: 'Everything, opens here again' },
@@ -13,9 +13,15 @@ export const EXPORT_OPTIONS: readonly { format: ExportFormat; label: string; hin
     label: 'MIDI, bars as written (.mid)',
     hint: 'Every bar once, for editing in a DAW',
   },
+  { format: 'chordpro', label: 'ChordPro (.cho)', hint: 'Chords and lyrics, for chord sheet apps' },
 ]
 
 /** Writes the song in `format` and downloads it (the exporters load on first use). */
 export function exportSongAs(format: ExportFormat): void {
+  // ChordPro comes from the song sheet code (lazy chord-sheet chunk), not the file exporters.
+  if (format === 'chordpro') {
+    void import('../services/chordSheet/chordSheetCommands').then((sheet) => sheet.downloadSongAsChordPro())
+    return
+  }
   void import('../services/songExport').then(({ exportSong }) => exportSong(format))
 }

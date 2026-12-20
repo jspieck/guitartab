@@ -53,6 +53,7 @@ export const DIALOGS = {
   EXAMPLE_SONGS: { id: 'exampleSongsModal', name: 'Example songs' },
   LIBRARY: { id: 'libraryModal', name: 'Library' },
   JAM: { id: 'jamModal', name: 'Jam' },
+  SONG_SHEET: { id: 'songSheetModal', name: 'Song sheet' },
   ARRANGE: { id: 'arrangeModal', name: 'Arrange' },
   WRITING: { id: 'writingModal', name: 'Write' },
   SHARE: { id: 'shareModal', name: 'Share' },

@@ -286,6 +286,11 @@ export interface MeasureMetaInfo {
   repeatClose?: number
   /** Alternative ending (volta) as a bitmask of the passes it plays on; absent when none. */
   repeatAlternative?: number
+  /**
+   * A lyric line of the song sheet starts at this bar (chord sheets, Big win 41); absent
+   * otherwise. Songs without any fall back to a line per few bars.
+   */
+  lineBreak?: boolean
   /** Rehearsal marker; absent when the bar has none. */
   marker?: Marker
   /** Segno, coda and fine signs on the bar (jump targets); absent when none. */
