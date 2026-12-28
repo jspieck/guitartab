@@ -1,5 +1,6 @@
 import { defineConfig } from 'vitest/config'
 import vue from '@vitejs/plugin-vue'
+import type { Plugin } from 'vite'
 import { existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { changelogLatest, sitePlugin } from './site/vitePlugin'
@@ -327,8 +328,42 @@ function manualChunks(id: string): string | undefined {
   return undefined
 }
 
+/**
+ * Song from audio is a trial for the dev server. Its import is dead code in a build, but Vite
+ * would still write its worker, model and WebAssembly files (megabytes), and the service worker
+ * would store them for every visitor: the build gets an empty module in its place.
+ */
+function withoutTrials(): Plugin {
+  const EMPTY = '\0trial'
+  return {
+    name: 'without-trials',
+    apply: 'build',
+    enforce: 'pre',
+    resolveId: (id) => (id.endsWith('/TranscribeModal.vue') ? EMPTY : null),
+    load: (id) => (id === EMPTY ? 'export default null' : null),
+  }
+}
+
 // https://vitejs.dev/config/
 export default defineConfig({
+  // Reached only through a worker (services/transcription/, a trial on the dev server): found
+  // there on first use, they would make the dev server reload the page.
+  optimizeDeps: {
+    include: ['@tensorflow/tfjs-core', '@tensorflow/tfjs-converter', '@tensorflow/tfjs-backend-wasm'],
+    // Bundled ahead, its workers' addresses break (its README).
+    exclude: ['unblend', 'onnxruntime-web'],
+  },
+  resolve: {
+    // Vite 4 takes the package's entry for Node otherwise. Only `unblend` uses it.
+    alias: [
+      {
+        find: /^onnxruntime-web$/,
+        replacement: fileURLToPath(
+          new URL('node_modules/onnxruntime-web/dist/ort.bundle.min.mjs', import.meta.url),
+        ),
+      },
+    ],
+  },
   build: {
     rollupOptions: {
       // The editor, and the account page (Big win 48), which loads neither the editor nor its chunks.
@@ -363,6 +398,7 @@ export default defineConfig({
   // versionPlugin: __APP_VERSION__, version.json (polled by open tabs) and assets.json (Big win 33).
   // serviceWorkerPlugin: sw.js, the offline copy of the build (Big win 22).
   plugins: [
+    withoutTrials(),
     vue(),
     sitePlugin(),
     versionPlugin(changelogLatest),

@@ -9,7 +9,9 @@ import { AudioLog, FakeAudioContext, type FakeNode } from './helpers/fakeAudioCo
  * MIDI pitches, the metronome and stopping. The logs are file snapshots: they were recorded
  * from the old `assets/js/audioEngine.ts` before it was split, so a refactor has to keep the
  * graph. (Differences since then: a skipped note no longer creates a source node, and a
- * trill's curve spans the note instead of `start + 2 × duration`.) The effects (chorus,
+ * trill's curve spans the note instead of `start + 2 × duration`. Since 2026-12-28 a trill
+ * changes the pitch instead of the volume, a slide climbs in frets, vibrato grows on `detune`,
+ * and palm mutes, harmonics, swells, staccato, the whammy bar and legato are heard.) The effects (chorus,
  * reverb) are stand-ins here; `effects.ts` has its own test.
  */
 
@@ -244,9 +246,38 @@ describe('audio engine notes', () => {
     ['slap', () => player.playFret(0, 0, 0, 3, 1, 1, 0.5, beat(), note({ slap: true }), 'guitar', null)],
     // short and percussive: cut to 0.12 s, accented attack, soft body, quick fade
     ['ghost', () => player.playFret(0, 0, 0, 3, 0.6, 1, 0.5, beat(), note({ ghost: true }), 'guitar', null)],
+    // touched at the 7th fret, sounds an octave and a fifth above the open string
     [
       'harmonic',
-      () => player.playFret(0, 0, 0, 3, 1, 1, 0.5, beat(), note({ artificialStyle: 0 }), 'guitar', null),
+      () => player.playFret(0, 0, 0, 7, 1, 1, 0.5, beat(), note({ artificialStyle: 'N.H.' }), 'guitar', null),
+    ],
+    [
+      'palm mute',
+      () => player.playFret(0, 0, 0, 3, 1, 1, 0.5, beat(), note({ palmMute: true }), 'guitar', null),
+    ],
+    [
+      'staccato',
+      () => player.playFret(0, 0, 0, 3, 1, 1, 0.5, beat(), note({ stacatto: true }), 'guitar', null),
+    ],
+    [
+      'swell',
+      () => player.playFret(0, 0, 0, 3, 1, 1, 1, beat({ effects: { fadeIn: true } }), note(), 'guitar', null),
+    ],
+    [
+      'whammy bar',
+      () => {
+        const tremoloBar = [
+          { position: 0, value: 0 },
+          { position: 30, value: -50 },
+          { position: 60, value: 0 },
+        ]
+        return player.playFret(0, 0, 0, 3, 1, 1, 1, beat({ effects: { tremoloBar } }), note(), 'guitar', null)
+      },
+    ],
+    // no pick: a soft attack, quieter, and the start of the sample skipped
+    [
+      'legato',
+      () => player.playFret(0, 0, 0, 3, 1, 1, 0.5, beat(), note(), 'guitar', null, true, { legato: true }),
     ],
     [
       'trill',

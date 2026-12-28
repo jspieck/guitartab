@@ -15,7 +15,7 @@
         v-for="row in rows"
         :key="row.string"
         class="fretboard__string"
-        :class="{ 'is-selected': input && row.string === selectedString, 'is-sounding': soundingStrings.has(row.string) }"
+        :class="{ 'is-wound': row.wound, 'is-selected': input && row.string === selectedString, 'is-sounding': soundingStrings.has(row.string) }"
         :style="{ '--gauge': `${row.gauge}px` }"
         :data-string="row.string"
       >
@@ -57,7 +57,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { stringLine } from '../utils/tabStrings'
-import { columnOfNeckFret, fretboardColumns, type FretboardMark } from '../utils/fretboard'
+import { columnOfNeckFret, fretboardColumns, fretWidths, woundStrings, type FretboardMark } from '../utils/fretboard'
 
 /**
  * A guitar neck in the DOM, highest string on top like the tab. Shows marks (sounding notes,
@@ -95,7 +95,7 @@ const rows = computed(() => {
   const count = strings.value
   return Array.from({ length: count }, (_, string) => string)
     .sort((a, b) => stringLine(a, count) - stringLine(b, count))
-    .map((string) => ({ string, label: count - string, gauge: 1 + ((count - 1 - string) / (count - 1)) * 2 }))
+    .map((string) => ({ string, label: count - string, gauge: 1 + ((count - 1 - string) / (count - 1)) * 2.4, wound: string < woundStrings(count) }))
 })
 
 // a scale dot lies under everything else
@@ -124,7 +124,10 @@ function markAt(string: number, column: number): FretboardMark | undefined {
 const capoColumn = computed(() => (props.input || capo.value === 0 ? -1 : columnOfNeckFret(capo.value, capo.value, false)))
 
 const boardStyle = computed(() => ({
-  '--fretboard-columns': columns.value.length - 1,
+  // the phone's input board keeps equal columns: every fret is a touch target
+  '--fretboard-tracks': props.input
+    ? `repeat(${columns.value.length - 1}, var(--fretboard-fret))`
+    : fretWidths(columns.value.length - 1).map((width) => `minmax(0, ${width.toFixed(3)}fr)`).join(' '),
   '--fretboard-row': props.input ? `${Math.round(Math.min(38, Math.max(28, 216 / strings.value)))}px` : '1fr',
 }))
 
@@ -150,12 +153,15 @@ onMounted(() => revealNeckFret(props.focusNeckFret))
 <style scoped>
 .fretboard {
   --fretboard-open: 0.6fr;
-  --fretboard-fret: minmax(0, 1fr);
   position: relative;
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background: var(--wood-900);
+  /* Rosewood: fine pores along the neck over slow changes of tone. */
+  background:
+    repeating-linear-gradient(0.4deg, transparent 0 3px, color-mix(in srgb, var(--gray-1000) 22%, transparent) 3px 4px, transparent 4px 9px),
+    repeating-linear-gradient(-0.3deg, transparent 0 11px, color-mix(in srgb, var(--wood-600) 26%, transparent) 11px 13px, transparent 13px 23px),
+    linear-gradient(90deg, var(--wood-800), var(--wood-700) 22%, color-mix(in srgb, var(--wood-800) 85%, var(--gray-1000)) 47%, var(--wood-700) 74%, var(--wood-800));
   user-select: none;
 }
 
@@ -192,7 +198,11 @@ onMounted(() => revealNeckFret(props.focusNeckFret))
   height: 100%;
   padding: 4px 0;
   box-sizing: border-box;
-  box-shadow: inset 0 0 11px 0 color-mix(in srgb, var(--gray-1000) 75%, transparent);
+  /* cream binding along both edges, the board rounding off towards them */
+  box-shadow:
+    inset 0 2px 0 var(--wood-100),
+    inset 0 -2px 0 var(--wood-100),
+    inset 0 0 14px 0 color-mix(in srgb, var(--gray-1000) 70%, transparent);
 }
 
 .fretboard--input .fretboard__neck {
@@ -203,7 +213,7 @@ onMounted(() => revealNeckFret(props.focusNeckFret))
 .fretboard__inlays,
 .fretboard__numbers {
   display: grid;
-  grid-template-columns: var(--fretboard-open) repeat(var(--fretboard-columns), var(--fretboard-fret));
+  grid-template-columns: var(--fretboard-open) var(--fretboard-tracks);
 }
 
 .fretboard__string {
@@ -227,14 +237,25 @@ onMounted(() => revealNeckFret(props.focusNeckFret))
   inset-inline: 0;
   top: calc(50% - var(--gauge) / 2);
   height: var(--gauge);
-  background: var(--string-400);
-  box-shadow: 0 1px 0 var(--string-800);
+  /* a plain steel string: round, so lit from above, with its shadow on the wood */
+  background: linear-gradient(to bottom, var(--steel-100), var(--steel-300) 45%, var(--steel-600));
+  box-shadow: 0 2px 2px color-mix(in srgb, var(--gray-1000) 55%, transparent);
   pointer-events: none;
   z-index: 1;
 }
 
+/* Wound with bronze wire. */
+.fretboard__string.is-wound::before {
+  background:
+    repeating-linear-gradient(100deg, transparent 0 1px, color-mix(in srgb, var(--gray-1000) 38%, transparent) 1px 2px),
+    linear-gradient(to bottom, var(--string-300), var(--string-400) 45%, var(--string-600));
+}
+
+/* A sounding string swings: a soft blur either side of it. */
 .fretboard__string.is-sounding::before {
-  background: var(--string-300);
+  box-shadow:
+    0 0 3px 1px color-mix(in srgb, var(--steel-100) 60%, transparent),
+    0 2px 2px color-mix(in srgb, var(--gray-1000) 55%, transparent);
 }
 
 .fretboard__inlays {
@@ -259,8 +280,10 @@ onMounted(() => revealNeckFret(props.focusNeckFret))
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: var(--gray-350);
-  opacity: 0.85;
+  /* mother-of-pearl */
+  background: conic-gradient(from 40deg, var(--gray-50), var(--steel-300), var(--ivory-50), var(--gray-350), var(--ivory-200), var(--gray-50));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--gray-1000) 45%, transparent);
+  opacity: 0.9;
 }
 
 .fretboard__cell {
@@ -286,18 +309,19 @@ onMounted(() => revealNeckFret(props.focusNeckFret))
   inset-block: 0;
   inset-inline-end: 0;
   width: 3px;
-  background: var(--gray-350);
+  background: linear-gradient(90deg, var(--steel-600), var(--steel-100) 45%, var(--steel-600));
+  box-shadow: 1px 0 2px color-mix(in srgb, var(--gray-1000) 45%, transparent);
   pointer-events: none;
 }
 
-/* The nut. */
+/* Beyond the nut (made of bone) the headstock starts. */
 .fretboard__cell:first-child {
-  background: color-mix(in srgb, var(--wood-800) 70%, transparent);
+  background: color-mix(in srgb, var(--wood-500) 22%, transparent);
 }
 
 .fretboard__cell:first-child::after {
   width: 6px;
-  background: var(--gray-250);
+  background: linear-gradient(90deg, var(--ivory-200), var(--ivory-50) 40%, var(--wood-300));
 }
 
 button.fretboard__cell {
@@ -325,6 +349,7 @@ button.fretboard__cell:focus-visible {
   height: 12px;
   border-radius: 50%;
   background: var(--red-300);
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--gray-1000) 60%, transparent);
   pointer-events: none;
 }
 
@@ -348,6 +373,12 @@ button.fretboard__cell:focus-visible {
   font: 600 9px/1 var(--font-ui);
   pointer-events: auto;
   cursor: pointer;
+}
+
+/* Narrow frets high up the neck would cut the dots. */
+.layout-compact .fretboard:not(.fretboard--input) .fretboard__inlay {
+  width: 7px;
+  height: 7px;
 }
 
 /* Phones: 25 columns on a narrow neck leave no room for letters. */
@@ -389,9 +420,10 @@ button.fretboard__cell:focus-visible {
   position: absolute;
   inset-block: -4px;
   inset-inline-end: 4px;
-  width: 8px;
+  width: 9px;
   border-radius: 3px;
-  background: var(--gray-800);
+  background: linear-gradient(90deg, var(--gray-900), var(--gray-600) 40%, var(--gray-850));
+  box-shadow: 0 2px 4px color-mix(in srgb, var(--gray-1000) 60%, transparent);
   z-index: 2;
 }
 

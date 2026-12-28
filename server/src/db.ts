@@ -37,6 +37,13 @@ export class Feedback extends Model<InferAttributes<Feedback>, InferCreationAttr
   declare createdAt: CreationOptional<Date>
 }
 
+/** Big win 36: how often something happened on a day (`usage.ts`); nothing about who. */
+export class UsageCount extends Model<InferAttributes<UsageCount>, InferCreationAttributes<UsageCount>> {
+  declare day: string
+  declare name: string
+  declare count: number
+}
+
 export class User extends Model<InferAttributes<User>, InferCreationAttributes<User>> {
   declare id: string
   declare email: string
@@ -136,6 +143,7 @@ export interface Database {
   sequelize: Sequelize
   ErrorReport: typeof ErrorReport
   Feedback: typeof Feedback
+  UsageCount: typeof UsageCount
   User: typeof User
   UserSession: typeof UserSession
   EmailToken: typeof EmailToken
@@ -196,8 +204,23 @@ export function openDatabase(config: ServerConfig): Database {
     sequelize,
     ErrorReport: ErrorReportModel,
     Feedback: FeedbackModel,
+    UsageCount: initUsageModel(sequelize),
     ...initAccountModels(sequelize),
   }
+}
+
+/** Big win 36: daily totals (table from 20261228-01-usage-counts). */
+function initUsageModel(sequelize: Sequelize) {
+  class UsageCountModel extends UsageCount {}
+  UsageCountModel.init(
+    {
+      day: { type: DataTypes.STRING(10), primaryKey: true },
+      name: { type: DataTypes.STRING(32), primaryKey: true },
+      count: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
+    },
+    { sequelize, tableName: 'usage_counts', timestamps: false },
+  )
+  return UsageCountModel
 }
 
 /** Big win 48: accounts and the song library (tables from 20261213-01-accounts-and-library). */

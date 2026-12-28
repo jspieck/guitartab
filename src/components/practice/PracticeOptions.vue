@@ -26,6 +26,10 @@
       <input id="bigBeatEnabled" v-model="practiceState.bigBeat" type="checkbox" />
       Big beat counter (also counts in)
     </label>
+    <label class="practice-options__row practice-options__row--check">
+      <input id="humanFeelEnabled" v-model="Settings.humanFeel" type="checkbox" />
+      Play like a person, not a machine
+    </label>
 
     <fieldset class="practice-options__group">
       <legend>Speed trainer</legend>
@@ -88,6 +92,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { practiceState, setPlaybackRate } from '../../stores/practiceState'
+import Settings from '../../stores/settingsState'
 import { practiceDockState } from '../../stores/practiceDockState'
 import { playbackLoopState } from '../../stores/playbackLoopState'
 import { sectionPracticeState } from '../../stores/sectionPracticeState'

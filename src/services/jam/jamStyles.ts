@@ -17,6 +17,8 @@ import type { NoteLengthCode } from '../../types/tab'
  * three, `F`/`S` boogie: root with fifth/sixth, palm muted, `C` keys chord (top four strings),
  * `-` hold, `.` rest. A chord change cuts a held note and strikes it again.
  *
+ * `d` is a lighter strum down that stays on the low strings.
+ *
  * A part may list several bars; they take turns while a chord lasts (walking up, then down).
  */
 
@@ -57,6 +59,8 @@ export type DrumPattern = Partial<Record<DrumName, string>>
 
 export interface StylePatterns {
   drums: DrumPattern
+  /** Rows that replace the drums' in every second bar: a drummer varies the kick, not the beat. */
+  drumsTurn?: DrumPattern
   bass: string[]
   guitar: string[]
   keys: string[]
@@ -97,19 +101,25 @@ export const JAM_STYLES: readonly JamStyle[] = [
       '4/4': {
         drums: {
           kick: 'x... .... x.x. ....',
-          snare: '.... x... .... x...',
+          snare: '.... X..g .g.. X...',
           hat: 'x.x. x.x. x.x. x.x.',
         },
-        bass: bars('R-R- R-R- R-R- R-A-'),
-        guitar: bars('D--- P-P- D-P- P-P-'),
+        drumsTurn: {
+          kick: 'x... ..x. x... ..x.',
+          openHat: '.... .... .... ..x.',
+          hat: 'x.x. x.x. x.x. x...',
+        },
+        bass: bars('R-R- R-R- R-R- R-A-', 'R-R- R-8- R-R- 5-A-'),
+        guitar: bars('D--- P-P- D-P- P-P-', 'D--- P-P- P-D- P-P-'),
         keys: bars('C--- ---- ---- ----'),
       },
       '3/4': {
         drums: {
           kick: 'x... .... x...',
-          snare: '.... x... ....',
+          snare: '.... X... ..g.',
           hat: 'x.x. x.x. x.x.',
         },
+        drumsTurn: { kick: 'x... ..x. x...' },
         bass: bars('R-R- R-R- R-A-'),
         guitar: bars('D--- P-P- P-P-'),
         keys: bars('C--- ---- ----'),
@@ -132,8 +142,9 @@ export const JAM_STYLES: readonly JamStyle[] = [
           stick: '.... x... .... x...',
           hat: 'x.x. x.x. x.x. x.x.',
         },
-        bass: bars('R--- ---- R--- 5---'),
-        guitar: bars('B-A- A-A- B-A- A-A-'),
+        drumsTurn: { kick: 'x... .... x.x. ....' },
+        bass: bars('R--- ---- R--- 5-A-', 'R--- --5- 8--- 5-A-'),
+        guitar: bars('Q-A- A-A- B-A- A-A-'),
         keys: bars('C--- ---- ---- ----'),
       },
       '3/4': {
@@ -142,8 +153,9 @@ export const JAM_STYLES: readonly JamStyle[] = [
           stick: '.... x... x...',
           hat: 'x.x. x.x. x.x.',
         },
+        drumsTurn: { kick: 'x... .... ..x.' },
         bass: bars('R--- ---- 5---'),
-        guitar: bars('B-A- A-A- A-A-'),
+        guitar: bars('Q-A- A-A- A-A-'),
         keys: bars('C--- ---- ----'),
       },
       '6/8': {
@@ -152,8 +164,9 @@ export const JAM_STYLES: readonly JamStyle[] = [
           stick: '...... x.....',
           hat: 'x.x.x. x.x.x.',
         },
-        bass: bars('R----- 5-----'),
-        guitar: bars('B-A-A- A-A-A-'),
+        drumsTurn: { kick: 'x..... ....x.' },
+        bass: bars('R----- 5-----', 'R----- 5---A-'),
+        guitar: bars('Q-A-A- B-A-A-'),
         keys: bars('C----- ------'),
       },
     },
@@ -171,12 +184,13 @@ export const JAM_STYLES: readonly JamStyle[] = [
       '12/8': {
         drums: {
           kick: 'x.. ... x.. ...',
-          snare: '... x.. ... x..',
+          snare: '..g X.. ..g X..',
           hat: 'x.x x.x x.x x.x',
         },
+        drumsTurn: { kick: 'x.. ... x.. ..x' },
         bass: bars('R-R R-R 5-5 6-A', 'R-R R-R 5-5 6-5'),
         guitar: bars('F-F S-S F-F S-S'),
-        keys: bars('C-- --- --- ---'),
+        keys: bars('C-- --- --- ---', '..C ... ..C ...'),
       },
     },
   },
@@ -197,9 +211,10 @@ export const JAM_STYLES: readonly JamStyle[] = [
           hat: 'x.x. x.x. x.x. x...',
           openHat: '.... .... .... ..x.',
         },
-        bass: bars('R..R ..8. R.x. 5.7.'),
-        guitar: bars('T.XX T.XT X.XX T.XT'),
-        keys: bars('.... ..C. .... ..C.'),
+        drumsTurn: { kick: 'x..x ..x. ..x. ....', snare: '.g.. X..g .g.g X...' },
+        bass: bars('R..R ..8. R.x. 5.7.', 'R.xR ..8. .xR. 7.A.'),
+        guitar: bars('T.XX T.XT X.XX T.XT', 'T.XX T.XX XTXX T.XT'),
+        keys: bars('.... ..C. .... ..C.', '.... ..C. ...C ....'),
       },
     },
   },
@@ -219,9 +234,9 @@ export const JAM_STYLES: readonly JamStyle[] = [
           stick: 'x..x ..x. ..x. .x..',
           hat: 'x.x. x.x. x.x. x.x.',
         },
-        bass: bars('R--- --5- 5--- ----'),
-        guitar: bars('Q--T B-T- Q-T- BT--'),
-        keys: bars('C--- ---- ---- ----'),
+        bass: bars('R--- --5- 5--- --R-', 'R--- --5- 5--- --A-'),
+        guitar: bars('Q--T B-T- Q-T- BT--', 'Q-T- B--T QT-- B-T-'),
+        keys: bars('..C- ---- C--- ---.', '.... C--- ..C- ----'),
       },
     },
   },
@@ -239,10 +254,12 @@ export const JAM_STYLES: readonly JamStyle[] = [
         drums: {
           kick: 'xxxx xxxx xxxx xxxx',
           snare: '.... x... .... x...',
-          ride: 'x.x. x.x. x.x. x.x.',
+          ride: 'x... x... x... x...',
         },
-        bass: bars('R-RR R-RR R-RR R-RR'),
-        guitar: bars('P-PP P-PP P-PP D---'),
+        // the double kick gallops with the guitar in between
+        drumsTurn: { kick: 'x.xx x.xx x.xx x...', crash: '.... .... .... x...', ride: 'x... x... x... ....' },
+        bass: bars('R-RR R-RR R-RR R-RR', 'R-RR R-RR R-RR R-A-'),
+        guitar: bars('P-PP P-PP P-PP D---', 'P-PP P-PP D--- D---'),
         keys: bars('C--- ---- ---- ----'),
       },
     },
@@ -261,12 +278,13 @@ export const JAM_STYLES: readonly JamStyle[] = [
       '12/8': {
         drums: {
           kick: 'x.. ... x.. ...',
-          snare: '... x.. ... x..',
+          snare: '..g X.. .gg X..',
           ride: 'xxx xxx xxx xxx',
         },
-        bass: bars('R-- 3-- 5-- 6--', '8-- 6-- 5-- 3--'),
-        guitar: bars('D-U D-U D-U D-U'),
-        keys: bars('C-- --- --- ---'),
+        drumsTurn: { kick: 'x.. ..x x.. ...', snare: '..g X.. ..g X..' },
+        bass: bars('R-- 3-- 5-- 6-A', '8-- 6-x 5-- 3-A'),
+        guitar: bars('D-U d-U D-U d-U', 'D-- d-U D-U d-.'),
+        keys: bars('C-- --- --- ---', 'C-- --- ..C ..C'),
       },
     },
   },

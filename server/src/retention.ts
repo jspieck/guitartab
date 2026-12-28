@@ -2,15 +2,18 @@ import { Op } from 'sequelize'
 import type { ServerConfig } from './config'
 import type { Database } from './db'
 import { deleteShares } from './shares'
+import { dayOf } from './usage'
 
 /**
  * Deletes error reports older than REPORT_RETENTION_DAYS (30) and feedback older than
  * FEEDBACK_RETENTION_DAYS (365), as the privacy page promises, plus expired logins, used e-mail
- * links, deleted songs' tombstones, long-expired share links and old handled reports. Runs on
- * start and twice a day.
+ * links, deleted songs' tombstones, long-expired share links, old handled reports and usage
+ * totals older than 25 months. Runs on start and twice a day.
  */
 
 const DAY_MS = 24 * 60 * 60 * 1000
+/** Two years to compare, plus the running month. */
+const USAGE_DAYS = 25 * 31
 const INTERVAL_MS = 12 * 60 * 60 * 1000
 
 export async function pruneOldRows(
@@ -26,6 +29,7 @@ export async function pruneOldRows(
   const feedback = await db.Feedback.destroy({
     where: { createdAt: { [Op.lt]: new Date(now - config.feedbackRetentionDays * DAY_MS) } },
   })
+  await db.UsageCount.destroy({ where: { day: { [Op.lt]: dayOf(now - USAGE_DAYS * DAY_MS) } } })
   const accounts = await pruneAccountRows(db, config.library?.tombstoneDays ?? 30, now)
   return { reports, feedback, accounts }
 }

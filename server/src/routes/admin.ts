@@ -7,6 +7,7 @@ import { rateLimit, requireAdmin } from '../http'
 import { tailLog } from '../logger'
 import { SHARE_ID_PATTERN, SHARE_LIMITS } from '../../../src/types/backendApi'
 import { shareView } from '../shares'
+import { usageByMonth } from '../usage'
 
 /**
  * Views for the site owner (logs, error reports, feedback, reported share links), behind
@@ -74,6 +75,13 @@ export function adminRoutes(db: Database, config: ServerConfig): Router {
     })
     res.set('Cache-Control', 'no-store')
     res.json(rows)
+  })
+
+  /** Starts and feature use per month (Big win 36), newest first; `?months=` (default 12). */
+  router.get('/usage', async (req: Request, res: Response) => {
+    const months = Number.parseInt(String(req.query.months ?? ''), 10)
+    res.set('Cache-Control', 'no-store')
+    res.json(await usageByMonth(db, months > 0 ? Math.min(months, 25) : 12))
   })
 
   shareAdminRoutes(router, db, config)

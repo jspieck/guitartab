@@ -3,6 +3,7 @@ import type { QueryInterface, Sequelize } from 'sequelize'
 import * as reportsAndFeedback from './migrations/20261206-01-reports-and-feedback'
 import * as accountsAndLibrary from './migrations/20261213-01-accounts-and-library'
 import * as shares from './migrations/20261213-02-shares'
+import * as usageCounts from './migrations/20261228-01-usage-counts'
 
 /**
  * Schema changes, in order. The list is explicit (no file glob) so the esbuild bundle contains
@@ -22,6 +23,7 @@ const MIGRATIONS: [string, Migration][] = [
   ['20261206-01-reports-and-feedback', reportsAndFeedback],
   ['20261213-01-accounts-and-library', accountsAndLibrary],
   ['20261213-02-shares', shares],
+  ['20261228-01-usage-counts', usageCounts],
 ]
 
 type Logger = Pick<Console, 'info' | 'warn' | 'error' | 'debug'> | undefined

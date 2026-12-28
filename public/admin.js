@@ -125,6 +125,34 @@ async function load() {
   }
 }
 
+/** One row per event, one column per month (oldest first), the most used on top. */
+function usageTable(months) {
+  const columns = [...months].reverse()
+  const names = [...new Set(columns.flatMap(({ counts }) => Object.keys(counts)))]
+  const total = (name) => columns.reduce((sum, { counts }) => sum + (counts[name] || 0), 0)
+  names.sort((a, b) => total(b) - total(a))
+  const table = element('table')
+  const head = element('tr')
+  head.append(...['Event', ...columns.map(({ month }) => month)].map((text) => element('th', text)))
+  table.append(head)
+  for (const name of names) {
+    const row = element('tr')
+    row.append(element('th', name), ...columns.map(({ counts }) => element('td', String(counts[name] || 0))))
+    table.append(row)
+  }
+  return table
+}
+
+async function loadUsage() {
+  if (!token()) return
+  try {
+    const months = await api('GET', 'usage?months=6')
+    $('usage').replaceChildren(months.length ? usageTable(months) : element('p', 'Nothing counted yet.'))
+  } catch (error) {
+    $('usage').replaceChildren(element('p', error.message))
+  }
+}
+
 async function act(path, body) {
   try {
     await api('POST', path, body || {})
@@ -139,6 +167,7 @@ $('tokenForm').addEventListener('submit', (event) => {
   sessionStorage.setItem(TOKEN_KEY, $('token').value.trim())
   $('token').value = ''
   void load()
+  void loadUsage()
 })
 
 $('lookupForm').addEventListener('submit', async (event) => {
@@ -155,3 +184,4 @@ $('lookupForm').addEventListener('submit', async (event) => {
 $('showAll').addEventListener('change', () => void load())
 
 void load()
+void loadUsage()

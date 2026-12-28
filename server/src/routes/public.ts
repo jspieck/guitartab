@@ -8,13 +8,16 @@ import {
   type ErrorReportPayload,
   type FeedbackPayload,
   type HealthResponse,
+  USAGE_EVENTS,
+  type UsagePayload,
 } from '../../../src/types/backendApi'
 import type { ServerConfig } from '../config'
 import type { Database } from '../db'
 import { rateLimit, sendError, withTimeout } from '../http'
+import { countUsage } from '../usage'
 import { SERVER_VERSION } from '../version'
 
-/** The endpoints anyone may call: health, error reports, feedback. */
+/** The endpoints anyone may call: health, error reports, feedback, usage counts. */
 
 const DB_TIMEOUT_MS = 3000
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -32,6 +35,14 @@ const feedbackSchema = Joi.object<FeedbackPayload>({
   contact: Joi.string().trim().allow('').max(FEEDBACK_LIMITS.contact).default(''),
   mood: Joi.string().valid('happy', 'neutral', 'unhappy', '').default(''),
   appVersion: Joi.string().trim().min(1).max(FEEDBACK_LIMITS.appVersion).required(),
+})
+
+const usageSchema = Joi.object<UsagePayload>({
+  events: Joi.array()
+    .items(Joi.string().valid(...USAGE_EVENTS))
+    .min(1)
+    .max(USAGE_EVENTS.length)
+    .required(),
 })
 
 /**
@@ -110,6 +121,16 @@ function feedbackHandler(db: Database) {
   }
 }
 
+/** Big win 36: adds to today's totals; nothing about the request itself is stored. */
+function usageHandler(db: Database) {
+  return async (req: Request, res: Response) => {
+    const { value, error } = usageSchema.validate(req.body)
+    if (error) return sendError(res, 400, 'VALIDATION_INVALID')
+    await countUsage(db, value.events)
+    res.status(204).end()
+  }
+}
+
 export function publicRoutes(db: Database, config: ServerConfig): Router {
   const router = Router()
   router.get('/health', healthHandler(db))
@@ -124,6 +145,12 @@ export function publicRoutes(db: Database, config: ServerConfig): Router {
     rateLimit({ windowMs: 60 * 60 * 1000, max: 5 }),
     express.json({ limit: '16kb' }),
     feedbackHandler(db),
+  )
+  router.post(
+    '/usage',
+    rateLimit({ windowMs: 10 * 60 * 1000, max: 60 }),
+    express.json({ limit: '2kb' }),
+    usageHandler(db),
   )
   return router
 }

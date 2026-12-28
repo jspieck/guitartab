@@ -68,6 +68,13 @@
             and browser. Never your songs.
           </label>
         </div>
+        <div v-if="usageCounted" class="modal-checkbox-row">
+          <input id="aboutUsageCounts" v-model="Settings.usageCounts" type="checkbox" />
+          <label for="aboutUsageCounts">
+            Count that the app was started and which features were opened. Only daily totals, nothing
+            about you.
+          </label>
+        </div>
       </section>
       <!-- Scrolls on its own, so keyboard users must be able to focus it. -->
       <div class="modal-surface-block copyright-table-wrap" tabindex="0" role="region" aria-label="Credits">
@@ -102,9 +109,11 @@ import { ref } from "vue"
 import Settings from "../stores/settingsState"
 import { hasBackend } from "../services/backend/backendUrl"
 import { FEEDBACK_RESULT_TEXT, sendFeedback } from "../services/backend/feedback"
+import { usageCountsAvailable } from "../services/backend/usage"
 import { FEEDBACK_LIMITS, type FeedbackMood } from "../types/backendApi"
 
 const backendAvailable = hasBackend()
+const usageCounted = usageCountsAvailable()
 
 const MOODS: { value: FeedbackMood; label: string }[] = [
   { value: 'happy', label: 'Good' },

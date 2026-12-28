@@ -6,6 +6,8 @@ interface ImportMetaEnv {
    * no error reports, no feedback form, no accounts or library (services/backend/backendUrl.ts).
    */
   readonly VITE_BACKEND_URL?: string
+  /** `on`: count starts and feature use (services/backend/usage.ts); only once the privacy pages say so. */
+  readonly VITE_USAGE_COUNTS?: string
 }
 
 /** Title of the newest CHANGELOG.md entry, set at build time by site/vitePlugin.ts (Big win 34). */

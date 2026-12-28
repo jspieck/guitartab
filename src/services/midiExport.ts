@@ -1,5 +1,6 @@
 import type { Beat, MeasureMetaInfo, Note, Track } from '../types/song'
 import Duration from '../utils/duration'
+import { soundingFret } from '../utils/harmonics'
 import { velocityOf } from '../utils/noteVelocity'
 import { buildPlayOrder } from './playback/playOrder'
 
@@ -299,7 +300,12 @@ function writeBeat(
       open.end = at + length
       return
     }
-    const pitch = pitchOf(context.track, context.drums, string, note.fret)
+    const pitch = pitchOf(
+      context.track,
+      context.drums,
+      string,
+      context.drums ? note.fret : soundingFret(note),
+    )
     if (pitch == null) return
     const delay = strumDelay(beat, string, strings.length)
     playNote(context, note, pitch, beat, at + delay, length - delay, key)

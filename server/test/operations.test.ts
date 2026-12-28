@@ -45,7 +45,12 @@ describe('retention', () => {
 
   it('records the applied migrations', async () => {
     expect(await migrationStatus(t.db.sequelize)).toEqual({
-      applied: ['20261206-01-reports-and-feedback', '20261213-01-accounts-and-library', '20261213-02-shares'],
+      applied: [
+        '20261206-01-reports-and-feedback',
+        '20261213-01-accounts-and-library',
+        '20261213-02-shares',
+        '20261228-01-usage-counts',
+      ],
       pending: [],
     })
   })

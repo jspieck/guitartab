@@ -18,6 +18,7 @@ type MeasureMeta = import('../src/types/song').MeasureMetaInfo
 type Interval = import('../src/types/song').Interval
 
 let Song: SongType
+let Settings: (typeof import('../src/stores/settingsState'))['default']
 let plan: typeof import('../src/services/audioExport/renderPlan')
 let render: typeof import('../src/services/audioExport/audioRender')
 let wav: typeof import('../src/services/audioExport/wavFile')
@@ -25,6 +26,7 @@ let ogg: typeof import('../src/services/audioExport/oggOpus')
 
 beforeAll(async () => {
   Song = (await import('../src/stores/song')).default
+  Settings = (await import('../src/stores/settingsState')).default
   plan = await import('../src/services/audioExport/renderPlan')
   render = await import('../src/services/audioExport/audioRender')
   wav = await import('../src/services/audioExport/wavFile')
@@ -149,6 +151,16 @@ describe('render scheduling', () => {
 
   beforeEach(() => {
     Song.initEmptySong()
+    Settings.humanFeel = false // exact times
+  })
+
+  it('sounds the same in every render, also with a human feel', () => {
+    Settings.humanFeel = true
+    setSong([[0, 1, 2, 3].map((fret) => beat('q', { 0: note(fret), 1: note(fret) }))])
+    const result = plan.buildRenderPlan(Song.measureMeta, options())
+    const first = renderAll(result)
+    expect(first).not.toContain('t0 s0 f1 at=0.5 dur=0.5')
+    expect(renderAll(result)).toEqual(first)
   })
 
   it('ties a note on over any number of beats and bars', () => {

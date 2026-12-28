@@ -7,6 +7,10 @@ import type { Beat, Note } from '../types/song'
 
 export const DEFAULT_VELOCITY = 100
 const GHOST_VELOCITY = 45
+const MAX_VELOCITY = 127
+/** What `>` and `^` add to the beat's dynamic. */
+const ACCENT_VELOCITY = 14
+const HEAVY_ACCENT_VELOCITY = 26
 
 export const DYNAMIC_VELOCITY: Record<string, number> = {
   ppp: 16,
@@ -19,7 +23,13 @@ export const DYNAMIC_VELOCITY: Record<string, number> = {
   fff: 127,
 }
 
-export function velocityOf(beat: Pick<Beat, 'dynamic'>, note: Pick<Note, 'ghost'> | null): number {
+export function velocityOf(
+  beat: Pick<Beat, 'dynamic'>,
+  note: (Pick<Note, 'ghost'> & Partial<Pick<Note, 'accentuated' | 'heavyAccentuated'>>) | null,
+): number {
   const velocity = (beat.dynamic != null ? DYNAMIC_VELOCITY[beat.dynamic] : undefined) ?? DEFAULT_VELOCITY
-  return note?.ghost ? Math.min(velocity, GHOST_VELOCITY) : velocity
+  if (note?.ghost) return Math.min(velocity, GHOST_VELOCITY)
+  if (note?.heavyAccentuated) return Math.min(MAX_VELOCITY, velocity + HEAVY_ACCENT_VELOCITY)
+  if (note?.accentuated) return Math.min(MAX_VELOCITY, velocity + ACCENT_VELOCITY)
+  return velocity
 }

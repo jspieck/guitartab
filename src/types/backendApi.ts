@@ -30,6 +30,38 @@ export interface FeedbackPayload {
 
 export type FeedbackMood = 'happy' | 'neutral' | 'unhappy'
 
+/**
+ * What the usage totals count (Big win 36): the app opening (`start`; `phone` when it opens in
+ * the phone layout), the first Play, and the first time each feature opens in a page load.
+ */
+export const USAGE_EVENTS = [
+  'start',
+  'phone',
+  'play',
+  'arrange',
+  'audio-export',
+  'drum-grid',
+  'examples',
+  'jam',
+  'library',
+  'listen',
+  'mixer',
+  'practice',
+  'recording',
+  'share',
+  'song-sheet',
+  'tuner',
+  'video-export',
+  'writing',
+] as const
+
+export type UsageEvent = (typeof USAGE_EVENTS)[number]
+
+/** `POST /api/usage`: only names from the list above; no id, no time, nothing about the visitor. */
+export interface UsagePayload {
+  events: UsageEvent[]
+}
+
 /** `GET /api/health`. */
 export interface HealthResponse {
   status: 'ok' | 'error'

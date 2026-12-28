@@ -9,6 +9,10 @@
         <span>Or type chords and get a band to play along with.</span>
         <button id="exampleSongsJam" type="button" class="modal-secondary-button" @click="openJam">Jam…</button>
       </div>
+      <div v-if="withTranscription" class="example-songs-jam">
+        <span>Or turn a recording of one guitar or bass into a draft tab (trial).</span>
+        <button id="exampleSongsTranscribe" type="button" class="modal-secondary-button" @click="openTranscription">From audio…</button>
+      </div>
       <div class="example-songs-list">
         <section v-for="group in groups" :key="group.kind" class="example-songs-group"
           :aria-labelledby="`exampleSongs-${group.kind}`">
@@ -62,6 +66,14 @@ const error = ref('')
 function openJam(): void {
   closeDialog(DIALOGS.EXAMPLE_SONGS)
   void openDialog(DIALOGS.JAM)
+}
+
+// Only on the dev server (ModalsContainer has no such dialog in a build).
+const withTranscription = import.meta.env.DEV
+
+function openTranscription(): void {
+  closeDialog(DIALOGS.EXAMPLE_SONGS)
+  void openDialog(DIALOGS.TRANSCRIBE)
 }
 
 async function open(song: ExampleSong, play: boolean): Promise<void> {

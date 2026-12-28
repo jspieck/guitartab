@@ -63,6 +63,11 @@ test.describe('practice transport', () => {
   test.beforeEach(async ({ page }) => {
     await waitForEditorShell(page)
     await waitForSoundFont(page)
+    // These tests measure the written time: a "person" plays each beat a few milliseconds late.
+    await page.evaluate(async () => {
+      const { default: Settings } = await import('/src/stores/settingsState.ts')
+      Settings.humanFeel = false
+    })
     await recordAudio(page)
   })
 

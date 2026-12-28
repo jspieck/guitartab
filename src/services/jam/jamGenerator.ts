@@ -128,6 +128,8 @@ interface BarPlan {
   barsIntoChord: number
   fill: 'none' | 'small' | 'big'
   crash: boolean
+  /** Every second bar, where the drums take their variation. */
+  turn: boolean
 }
 
 function planBars(bars: ProgressionBar[], count: number, info: MeterInfo): BarPlan[] {
@@ -161,7 +163,7 @@ function planBars(bars: ProgressionBar[], count: number, info: MeterInfo): BarPl
     const last = i === count - 1
     const fill = last || position % 8 === 0 ? 'big' : position % 4 === 0 ? 'small' : 'none'
     // Bar 1 and every phrase start after a fill.
-    plans.push({ slots, barsIntoChord: runLength, fill, crash: i % 4 === 0 })
+    plans.push({ slots, barsIntoChord: runLength, fill, crash: i % 4 === 0, turn: i % 2 === 1 })
   }
   return plans
 }
@@ -254,6 +256,8 @@ function guitarNotes(style: JamStyle, voicingOf: (chord: ParsedChord) => Voicing
     switch (symbol) {
       case 'D':
         return { notes: spec(full), extra: DOWN }
+      case 'd':
+        return { notes: spec(full.slice(0, 4)), extra: DOWN }
       case 'U':
         return { notes: spec(full.slice(-4)), extra: UP }
       case 'X':
@@ -410,12 +414,14 @@ function addFill(grid: Hit[][], size: 'small' | 'big', info: MeterInfo): void {
     const step = info.steps - length + j
     const drum = toms[Math.floor((j * toms.length) / length)]
     const kick: Hit[] = j === length - spacing ? [{ drum: 'kick' }] : []
-    grid[step] = j % spacing === 0 ? [{ drum }, ...kick] : []
+    // the first hit on each drum is the strong one
+    const first = j === 0 || toms[Math.floor(((j - 1) * toms.length) / length)] !== drum
+    grid[step] = j % spacing === 0 ? [first ? { drum, more: { accentuated: true } } : { drum }, ...kick] : []
   }
 }
 
-function drumBar(pattern: Record<string, string>, plan: BarPlan, info: MeterInfo): Beat[] {
-  const grid = drumGrid(pattern, info)
+function drumBar({ drums, drumsTurn }: StylePatterns, plan: BarPlan, info: MeterInfo): Beat[] {
+  const grid = drumGrid({ ...drums, ...(plan.turn ? drumsTurn : {}) }, info)
   if (plan.crash) addCrash(grid)
   if (plan.fill !== 'none') addFill(grid, plan.fill, info)
   return drumGridBeats(grid, info)
@@ -489,7 +495,7 @@ function voicer(style: JamStyle, library: Map<string, Chord> | undefined): (chor
 
 function endingPlan(tonic: ParsedChord, info: MeterInfo, diagram: Chord): BarPlan {
   const slot: Slot = { chord: tonic, start: 0, end: info.steps, showName: true, next: tonic, diagram }
-  return { slots: [slot], barsIntoChord: 0, fill: 'none', crash: true }
+  return { slots: [slot], barsIntoChord: 0, fill: 'none', crash: true, turn: false }
 }
 
 function letRing(beats: Beat[]): Beat[] {
@@ -502,7 +508,7 @@ function buildPart(part: JamPart, ctx: JamContext): { track: Track; bars: Beat[]
   const { style, patterns, info, plans, ending } = ctx
   const held = (symbol: string) => symbol + '-'.repeat(info.steps - 1)
   if (part === 'drums') {
-    const bars = plans.map((plan) => drumBar(patterns.drums as Record<string, string>, plan, info))
+    const bars = plans.map((plan) => drumBar(patterns, plan, info))
     if (ending) bars.push(drumGridBeats(endingDrums(info), info))
     return { track: track('Drums', new Array(DRUM_SLOTS).fill(0), 0, 9, COLORS.drums), bars }
   }

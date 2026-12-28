@@ -53,6 +53,8 @@ export const DIALOGS = {
   EXAMPLE_SONGS: { id: 'exampleSongsModal', name: 'Example songs' },
   LIBRARY: { id: 'libraryModal', name: 'Library' },
   JAM: { id: 'jamModal', name: 'Jam' },
+  // A trial: only the dev server has its component (ModalsContainer).
+  TRANSCRIBE: { id: 'transcribeModal', name: 'Song from audio' },
   SONG_SHEET: { id: 'songSheetModal', name: 'Song sheet' },
   ARRANGE: { id: 'arrangeModal', name: 'Arrange' },
   WRITING: { id: 'writingModal', name: 'Write' },

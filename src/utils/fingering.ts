@@ -87,17 +87,6 @@ export function fretOf(pitch: number, string: number, instrument: FretInstrument
   return fret >= 0 && fret <= instrument.maxFret ? fret : null
 }
 
-/** Natural harmonics by node fret: semitones above the open string they sound. */
-export const HARMONIC_NODES: Readonly<Record<number, number>> = {
-  12: 12,
-  7: 19,
-  19: 19,
-  5: 24,
-  24: 24,
-  4: 28,
-  9: 28,
-  16: 28,
-}
 /** The node to play for a harmonic `interval` semitones above the open string (lowest-hanging first). */
 const NODE_FOR_INTERVAL: Readonly<Record<number, number>> = { 12: 12, 19: 7, 24: 5, 28: 4 }
 

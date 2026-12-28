@@ -63,6 +63,17 @@ Retention (as the privacy page says): reports are deleted after 30 days, feedbac
 days, on start and twice a day. No IP addresses are stored; the rate limiter keeps them in memory
 for at most an hour.
 
+### Usage counts
+
+`GET /api/admin/usage?months=12` (or the table in `admin.html`): totals per month and event, from
+the table `usage_counts` (day, name, count; nothing about visitors; kept 25 months). It stays
+empty until the app is built with the GitHub variable `USAGE_COUNTS=on`. Set that only after the
+privacy pages name the counter (text in HANDOVER 3.73).
+
+Visits, pages and features from the web server's log, without any counter: download the access
+logs (Plesk → Protokolle) and run `node scripts/usage-report.mjs access_ssl_log access_ssl_log.1.gz`
+in the repository. It prints no addresses.
+
 ## 4. Database backups
 
 ### Routine (netcup Plesk)

@@ -16,7 +16,15 @@ gain#4.gain.setTargetAtTime(0, 1.5, 0.001302883446)
 source#1.start(1)
 source#1.stop(1.565)
 source#1.connect(gain#4)
-source#1.playbackRate.setValueCurveAtTime(Float32Array(4096), 1, 0.5)
+create oscillator#1
+oscillator#1.frequency.value = 5.4
+create gain#5
+gain#5.gain.setValueAtTime(0, 1.15)
+gain#5.gain.linearRampToValueAtTime(28, 1.33)
+oscillator#1.connect(gain#5)
+gain#5.connect(source#1.detune)
+oscillator#1.start(1.15)
+oscillator#1.stop(1.5)
 gain#4.connect(gain#1)
 source#1.addEventListener(ended)
 => gain#1

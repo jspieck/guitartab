@@ -4,7 +4,6 @@ import { showNotification } from '../../stores/notificationState'
 import Duration from '../../utils/duration'
 import { maxFretFor } from '../../utils/keyboardShortcuts'
 import {
-  HARMONIC_NODES,
   foldIntoRange,
   planFingering,
   planSummary,
@@ -13,6 +12,7 @@ import {
   type FretInstrument,
   type PlanBeat,
 } from '../../utils/fingering'
+import { HARMONIC_NODES } from '../../utils/harmonics'
 import { simplifyBar, type EasyOptions, type SourceEvent } from '../../utils/easyVersion'
 import { transposeChordName, transposeKeyFifths } from '../../utils/songTranspose'
 import {

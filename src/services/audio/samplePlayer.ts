@@ -1,5 +1,15 @@
 import Song, { type Beat, type Note } from '../../stores/song'
-import { makeBend, makeTrill, makeVibrato } from './audioModulation'
+import { getPlaybackRate } from '../../stores/practiceState'
+import {
+  applyPitchEffects,
+  type Articulation,
+  harmonicShape,
+  legatoLevel,
+  legatoOffset,
+  legatoVoice,
+  palmMuteShape,
+  swellShape,
+} from './articulation'
 import { sampleProgram, trackAmp, soundingProgram } from './ampModel'
 import { audioGraph, type AudioGraph } from './audioGraph'
 import { FIRST_DRUM_NOTE, isDrumAudible, noteToDrum } from './drumKit'
@@ -10,6 +20,7 @@ import {
   scheduleVolumeEnvelope,
 } from './soundFont/envelope'
 import { synth, type SynthNote } from './soundFont/synth'
+import { soundingFret } from '../../utils/harmonics'
 import { DEFAULT_VELOCITY, velocityOf } from '../../utils/noteVelocity'
 import { presetKey } from '../../stores/soundFontState'
 
@@ -18,7 +29,7 @@ export { velocityOf }
 
 /**
  * Plays notes from the SoundFont: picks the program and key for a fret, shapes the
- * SoundFont's envelope and the note's effects (trill, bend, slide, vibrato) and routes it
+ * SoundFont's envelope and the note's techniques (`articulation.ts`) and routes it
  * into the track's bus (drums: the drum piece's bus). Keeps the sounding notes so a voice
  * or everything can be stopped.
  */
@@ -84,6 +95,7 @@ function startVoice(
   peak: number,
   start: number,
   duration: number,
+  offset: number,
 ) {
   const source = context.createBufferSource()
   source.buffer = res.buffer
@@ -93,7 +105,8 @@ function startVoice(
   source.loopEnd = res.loopEnd
   const envelope = context.createGain()
   const end = scheduleVolumeEnvelope(envelope.gain, res, peak, start, duration) + 0.05
-  source.start(start)
+  if (offset > 0) source.start(start, offset)
+  else source.start(start)
   source.stop(end)
   const filter = createNoteFilter(context, res, start)
   source.connect(filter ?? envelope)
@@ -237,17 +250,24 @@ function isDeadNote(noteEffects: Note | null, instrumentId: number): boolean {
   return noteEffects?.dead === true && !noteEffects.slap && instrumentId !== DRUM_CHANNEL
 }
 
-/** How long a note sounds before its release: let ring adds half a second, ghost and dead notes are cut short. */
+/** A staccato note is let go halfway. */
+const STACCATO = 0.5
+
+/**
+ * How long a note sounds before its release: let ring as long as the string rings (`ring`)
+ * and half a second more, staccato half, ghost and dead notes are cut short.
+ */
 function soundingLength(
   trackId: number,
   noteEffects: Note | null,
   duration: number,
-  ghost: boolean,
-  dead: boolean,
+  shape: NoteShape,
+  ring: number | undefined,
 ): number {
-  if (dead) return DEAD_LENGTH + DEAD_FADE
-  if (ghost) return Math.min(duration, GHOST_LENGTH) + GHOST_FADE
-  return Song.tracks[trackId].letItRing || noteEffects?.letRing ? duration + 0.5 : duration
+  if (shape === 'dead') return DEAD_LENGTH + DEAD_FADE
+  if (shape === 'ghost') return Math.min(duration, GHOST_LENGTH) + GHOST_FADE
+  if (Song.tracks[trackId].letItRing || noteEffects?.letRing) return (ring ?? duration) + 0.5
+  return noteEffects?.stacatto ? duration * STACCATO : duration
 }
 
 /** What a note cuts off when it starts: its string, or for drums its exclusive class (null: nothing). */
@@ -262,36 +282,70 @@ function chokeKeyOf(
   return onString ? `${trackId}:${string}` : null
 }
 
-/**
- * One effect per note (trill, bend, slide, vibrato, in that order), so they don't fight over
- * the same parameter. Returns the gain the note leaves through (the trill adds one).
- */
-function applyNoteEffect(
+type NoteShape = 'dead' | 'ghost' | 'palmMute' | 'harmonic' | 'swell' | null
+
+/** The technique that shapes the whole note, all its voices (one per note, in this order). */
+function shapeOf(noteEffects: Note | null, beat: Beat, instrumentId: number): NoteShape {
+  if (isDeadNote(noteEffects, instrumentId)) return 'dead'
+  if (isMutedGhost(noteEffects, instrumentId)) return 'ghost'
+  if (noteEffects == null || instrumentId === DRUM_CHANNEL) return null
+  if (noteEffects.palmMute) return 'palmMute'
+  if (noteEffects.fadeIn || beat.effects?.fadeIn) return 'swell'
+  return noteEffects.artificialStyle ? 'harmonic' : null
+}
+
+/** The nodes of a shape in front of `output`; `key` is the sounding MIDI key. */
+function shapeInput(
   context: BaseAudioContext,
-  bpm: number | undefined,
-  noteEffects: Note,
-  source: AudioBufferSourceNode,
-  envelope: GainNode,
-  slideRatio: number | null,
+  shape: NoteShape,
+  output: AudioNode,
+  key: number,
   start: number,
   duration: number,
-): GainNode {
-  if (noteEffects.trill != null) {
-    const trillGain = context.createGain()
-    trillGain.gain.setValueAtTime(0, start)
-    envelope.connect(trillGain)
-    makeTrill(trillGain, duration, start, bpm)
-    return trillGain
+): AudioNode {
+  switch (shape) {
+    case 'dead':
+      return deadShape(context, output, start)
+    case 'ghost':
+      return ghostShape(context, output, start, duration)
+    case 'palmMute':
+      return palmMuteShape(context, output, key, start)
+    case 'harmonic':
+      return harmonicShape(context, output, key)
+    case 'swell':
+      return swellShape(context, output, start, duration)
+    default:
+      return output
   }
-  if (noteEffects.bendObj != null) {
-    makeBend(noteEffects.bendObj, source, duration, start, source.playbackRate.value)
-  } else if (noteEffects.slide && slideRatio != null) {
-    source.playbackRate.setValueAtTime(source.playbackRate.value, start + duration * 0.8)
-    source.playbackRate.exponentialRampToValueAtTime(source.playbackRate.value * slideRatio, start + duration)
-  } else if (noteEffects.vibrato) {
-    makeVibrato(source, duration, start, bpm)
-  }
-  return envelope
+}
+
+/** A kit piece the drum mixer has muted (or left out of a solo). */
+function isSilentDrum(note: number): boolean {
+  return noteToDrum.get(note) != null && !isDrumAudible(note)
+}
+
+/** A harmonic sounds higher than the fret it is played at. */
+function soundsAtFret(noteEffects: Note | null, fret: number, instr: string): number {
+  return noteEffects && instr !== 'drums' ? soundingFret({ ...noteEffects, fret }) : fret
+}
+
+/** Shaped notes (muted, harmonics, swells) keep their own attack. */
+function playsLegato(articulation: Articulation, drums: boolean, shape: NoteShape): boolean {
+  return articulation.legato === true && !drums && shape == null
+}
+
+/** Starts one voice of a note; a legato one softly, past its pick attack. */
+function startLayer(
+  context: BaseAudioContext,
+  layer: SynthNote,
+  legato: boolean,
+  volume: number,
+  start: number,
+  duration: number,
+) {
+  const voice = legato ? legatoVoice(layer) : layer
+  const offset = legato ? legatoOffset(layer) : 0
+  return startVoice(context, voice, volume * voice.gain, start, duration, offset)
 }
 
 class SamplePlayer {
@@ -370,7 +424,8 @@ class SamplePlayer {
    * Plays a fret on a string of a track at `start` (audio clock) for `duration` seconds.
    * `instr` is the track's playback instrument ('drums' routes to the drum buses);
    * `nextFret` is where a slide goes; `onString` false for pitches that sit on no real string
-   * (they don't cut off each other). Returns the note's output gain (all its voices pass
+   * (they don't cut off each other); `articulation` is what the notes around it make of it.
+   * Returns the note's output gain (all its voices pass
    * it), or null when nothing sounds (muted drum, SoundFont not loaded).
    */
   playFret(
@@ -386,51 +441,48 @@ class SamplePlayer {
     instr: string,
     nextFret: number | null,
     onString = true,
+    articulation: Articulation = {},
   ): GainNode | null {
     const { context } = this.graph
-    const { instrumentId, channelIndex, note } = sf2Target(trackId, string, fret)
-    const ghost = isMutedGhost(noteEffects, instrumentId)
-    const dead = isDeadNote(noteEffects, instrumentId)
-    const duration = soundingLength(trackId, noteEffects, durationIn, ghost, dead)
-    if (instrumentId === DRUM_CHANNEL && noteToDrum.get(note) != null && !isDrumAudible(note)) {
-      return null
-    }
+    const { instrumentId, channelIndex, note } = sf2Target(
+      trackId,
+      string,
+      soundsAtFret(noteEffects, fret, instr),
+    )
+    const drums = instrumentId === DRUM_CHANNEL
+    const shape = shapeOf(noteEffects, beat, instrumentId)
+    const duration = soundingLength(trackId, noteEffects, durationIn, shape, articulation.ring)
+    if (drums && isSilentDrum(note)) return null
     const voices = synth.noteOn(instrumentId, note, velocityOf(beat, noteEffects), channelIndex)
     // The sample and envelope come from the SoundFont; without it (not loaded yet) skip the note.
     if (voices == null) return null
     const [first] = voices
-    const chokeKey = chokeKeyOf(
-      trackId,
-      instrumentId === DRUM_CHANNEL,
-      first.exclusiveClass,
-      string,
-      onString,
-    )
+    const chokeKey = chokeKeyOf(trackId, drums, first.exclusiveClass, string, onString)
     // a stereo pair or stacked layers share their sends: the first zone's
     const routed = this.outputFor(trackId, note, instr, chokeKey, start, first)
     if (routed == null) return null
     const output = routed.choke
     const choke = chokeKey != null ? { key: chokeKey, previous: routed.previous } : null
-    const volume = volumeOfBeat(volumeIn, beat)
-    const slideRatio = nextFret != null ? 2 ** ((nextFret - fret) / 12) : null
-    const into = dead
-      ? deadShape(context, output, start)
-      : ghost
-        ? ghostShape(context, output, start, durationIn)
-        : output
-    const bpm = this.effectBpm ?? undefined
+    const legato = playsLegato(articulation, drums, shape)
+    const volume = volumeOfBeat(volumeIn, beat) * (legato ? legatoLevel(articulation.slid) : 1)
+    const into = shapeInput(context, shape, output, note, start, durationIn)
     const keep = (source: AudioBufferSourceNode) => {
       this.playing.add({ source, gain: output.gain, trackId, voiceId, start: this.beatStart ?? start, choke })
       source.addEventListener('ended', this.forgetSource)
     }
-    if (dead) keep(deadClick(context, output, note, volume, start))
-    for (const voice of voices) {
-      const { source, out } = startVoice(context, voice, volume * voice.gain, start, duration)
-      const voiceOut =
-        noteEffects != null
-          ? applyNoteEffect(context, bpm, noteEffects, source, out, slideRatio, start, duration)
-          : out
-      panVoice(context, voiceOut, voice.pan, into)
+    if (shape === 'dead') keep(deadClick(context, output, note, volume, start))
+    const pitch = {
+      slideFrets: nextFret != null ? nextFret - fret : null,
+      fret,
+      program: instrumentId,
+      bpm: this.effectBpm ?? Song.bpm * getPlaybackRate(),
+      start,
+      duration: Math.min(duration, durationIn),
+    }
+    for (const layer of voices) {
+      const { source, out } = startLayer(context, layer, legato, volume, start, duration)
+      if (noteEffects != null && !drums) applyPitchEffects(context, source, noteEffects, beat, pitch)
+      panVoice(context, out, layer.pan, into)
       keep(source)
     }
     return output

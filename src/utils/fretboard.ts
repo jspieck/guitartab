@@ -40,6 +40,24 @@ export function inlayCount(neckFret: number): number {
   return SINGLE_INLAYS.has(neckFret) ? 1 : 0
 }
 
+/** A real neck halves its spacing every 12 frets; drawn that way, fret 24 is too narrow for a dot. */
+const FRET_DAMPING = 1.6
+
+/** Relative widths of frets 1…frets, narrowing towards the body (they add up to `frets`). */
+export function fretWidths(frets = FRETBOARD_FRETS): number[] {
+  const widths = Array.from({ length: frets }, (_, index) => 2 ** (-index / (12 * FRET_DAMPING)))
+  const total = widths.reduce((sum, width) => sum + width, 0)
+  return widths.map((width) => (width * frets) / total)
+}
+
+/**
+ * How many of the low strings are wound: all but the plain top three, and every string of a
+ * bass (four or five strings).
+ */
+export function woundStrings(count: number): number {
+  return count === 4 || count === 5 ? count : Math.max(0, count - 3)
+}
+
 /** The neck fret drawn in column 0: the capo when counting from it, else the nut. */
 export function firstNeckFret(capo: number, fromCapo: boolean): number {
   return fromCapo ? Math.max(0, capo) : 0

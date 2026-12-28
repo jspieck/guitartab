@@ -19,6 +19,22 @@
   color: var(--text);
   font: inherit;
 }
+.usage {
+  overflow-x: auto;
+}
+.usage table {
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.usage th,
+.usage td {
+  padding: 4px 12px;
+  border-bottom: 1px solid var(--rule);
+  text-align: right;
+}
+.usage th:first-child {
+  text-align: left;
+}
 button {
   padding: 6px 12px;
   border: 1px solid var(--rule);

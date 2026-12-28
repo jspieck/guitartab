@@ -25,7 +25,17 @@
             <title>{{ (label || ariaLabel) + ': ' + displayText }} (double-click to reset)</title>
             <path class="rk-track" :d="trackPath" />
             <path v-if="valuePath" class="rk-value" :d="valuePath" />
+            <defs v-if="ridged">
+                <linearGradient :id="capId" x1="0" y1="0" x2="0.35" y2="1">
+                    <stop offset="0" class="rk-cap-light" />
+                    <stop offset="1" class="rk-cap-dark" />
+                </linearGradient>
+            </defs>
             <circle class="rk-body" :cx="C" :cy="C" :r="BODY_R" />
+            <g v-if="ridged" pointer-events="none">
+                <circle class="rk-knurl" :cx="C" :cy="C" :r="BODY_R - 1.2" />
+                <circle :cx="C" :cy="C" :r="BODY_R - 4" :fill="`url(#${capId})`" />
+            </g>
             <line class="rk-pointer" :x1="pointerStart.x" :y1="pointerStart.y" :x2="pointerEnd.x" :y2="pointerEnd.y" />
         </svg>
         <span v-if="showValue" class="rk-readout">{{ displayText }}</span>
@@ -54,6 +64,8 @@ const props = withDefaults(defineProps<{
     color?: string
     disabled?: boolean
     showValue?: boolean
+    /** drawn like an amp's knob, with a ridged edge */
+    ridged?: boolean
 }>(), {
     defaultValue: undefined,
     scale: 'linear',
@@ -65,6 +77,7 @@ const props = withDefaults(defineProps<{
     color: 'var(--ap-accent, #5aa2ff)',
     disabled: false,
     showValue: true,
+    ridged: false,
 })
 
 const emit = defineEmits<{ 'update:modelValue': [value: number] }>()
@@ -78,6 +91,7 @@ const START_ANGLE = 135 // degrees, clockwise from +x (SVG coordinates): bottom-
 const DRAG_PIXELS_FOR_FULL_RANGE = 180
 
 const labelId = `rk-label-${useId()}`
+const capId = `rk-cap-${useId()}`
 
 const dragging = ref(false)
 let dragStartY = 0
@@ -238,6 +252,19 @@ function reset() {
     stroke: var(--ap-knob-edge, var(--gray-650));
     stroke-width: 1;
     filter: drop-shadow(0 1.5px 1.5px color-mix(in srgb, var(--gray-1000) 45%, transparent));
+}
+/* the ridged edge the fingers grip, round a cap lit from above */
+.rk-knurl {
+    fill: none;
+    stroke: var(--ap-knob-knurl, var(--gray-900));
+    stroke-width: 2.4;
+    stroke-dasharray: 1.1 1.5;
+}
+.rk-cap-light {
+    stop-color: color-mix(in srgb, var(--gray-0) 26%, var(--ap-knob-body, var(--gray-750)));
+}
+.rk-cap-dark {
+    stop-color: color-mix(in srgb, var(--gray-1000) 30%, var(--ap-knob-body, var(--gray-750)));
 }
 .rk-pointer {
     stroke: var(--ap-knob-pointer, var(--ap-text, var(--gray-150)));

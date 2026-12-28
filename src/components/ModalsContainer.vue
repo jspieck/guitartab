@@ -59,6 +59,8 @@ const DIALOG_COMPONENTS: Record<string, Component> = {
   [DIALOGS.WRITING.id]: lazy(() => import('./WritingModal.vue')),
   [DIALOGS.SHARE.id]: lazy(() => import('./sharing/ShareModal.vue')),
   [DIALOGS.REPORT_SHARE.id]: lazy(() => import('./sharing/ReportShareModal.vue')),
+  // Song from audio is a trial: builds leave it out, with its model and TensorFlow.js.
+  ...(import.meta.env.DEV ? { [DIALOGS.TRANSCRIBE.id]: lazy(() => import('./TranscribeModal.vue')) } : {}),
 }
 
 const mountedDialogs = computed(() => dialogState.mounted.filter((id) => DIALOG_COMPONENTS[id] != null))

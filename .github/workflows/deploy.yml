@@ -105,6 +105,8 @@ jobs:
           SITE_NOINDEX: ${{ matrix.target == 'staging' && '1' || '' }}
           # Error reports and the feedback form (services/backend/backendUrl.ts).
           VITE_BACKEND_URL: ${{ env.BACKEND_URL }}
+          # Usage totals (services/backend/usage.ts): `on` once the privacy pages name them.
+          VITE_USAGE_COUNTS: ${{ vars.USAGE_COUNTS }}
       - name: Build the server
         if: env.BACKEND_URL != ''
         run: npm run build:server

@@ -5,6 +5,13 @@ after an update (File → What's new). Write for players, not developers: one li
 `##` headings, `-` points; `**bold**` and `` `code` `` work inside a line. The heading is what
 "seen" remembers, so give every release a new one.
 
+## December 2026: sounds and looks more like the real thing
+
+- **Playing techniques you can hear:** palm mutes, accents, staccato, hammer-ons and pull-offs, tremolo picking, harmonics, volume swells and the whammy bar now sound the way they're written. Trills jump between two notes, slides move fret by fret, and vibrato builds up like a finger's.
+- **Plays like a person:** tiny differences in timing and force between notes, strums and drum hits. Prefer it exact? Switch it off in the practice options: **Play like a person, not a machine**.
+- **Instruments redrawn:** a rosewood neck with real fret spacing and wound strings, piano keys that sink when pressed, and an amp that shows its speakers.
+- **Better band parts:** the demo song, the blues shuffle and the jam styles got new strumming, bass lines and drum fills, with less repetition.
+
 ## December 2026: song sheets for strummers
 
 - **Song sheets:** File → **Song sheet** shows the song as lyrics with chords above them and chord diagrams on top. Transpose it, put on a capo (or let "Easiest" pick the capo with the simplest shapes), make the text bigger, let it scroll by itself while you play, print it or save it as a PDF.

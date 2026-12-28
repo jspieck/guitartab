@@ -264,7 +264,7 @@ useAnimationLoop(isOpen, () => {
     gap: 4px;
 }
 .tm-master-inserts {
-    margin-top: 26px;
+    margin-top: 60px; /* level with the tracks' EQ and Comp (no icon, mute or solo here) */
 }
 .tm-fx {
     min-width: 30px;

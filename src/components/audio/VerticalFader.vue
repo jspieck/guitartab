@@ -170,7 +170,8 @@ function onKeyDown(event: KeyboardEvent) {
     top: 50%;
     height: 2px;
     margin-top: -1px;
-    background: var(--ap-text);
+    /* in the strip's colour, lightened so dark track colours stay visible */
+    background: color-mix(in srgb, var(--group-color, var(--ap-text)) 65%, var(--gray-0));
     border-radius: 1px;
 }
 .vf-track:active .vf-cap {

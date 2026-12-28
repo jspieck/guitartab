@@ -1,14 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
-import { bendRateFactor, generateCurve, makeBend, setEffectGain } from '../src/services/audio/audioModulation'
+import { bendRateFactor, makeBend, setEffectGain } from '../src/services/audio/audioModulation'
 
 describe('audioModulation', () => {
-  it('generateCurve returns a fixed-length LFO ending at 1', () => {
-    const values = generateCurve(1, 2, 0.1, 1)
-    expect(values).toHaveLength(4096)
-    expect(values[values.length - 1]).toBe(1)
-    expect(values[0]).toBeCloseTo(1, 5)
-  })
-
   it('makeBend schedules exponential playback-rate ramps', () => {
     const setValueAtTime = vi.fn()
     const exponentialRampToValueAtTime = vi.fn()

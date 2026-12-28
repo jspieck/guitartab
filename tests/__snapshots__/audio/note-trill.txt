@@ -16,10 +16,6 @@ gain#4.gain.setTargetAtTime(0, 1.5, 0.001302883446)
 source#1.start(1)
 source#1.stop(1.565)
 source#1.connect(gain#4)
-create gain#5
-gain#5.gain.setValueAtTime(0, 1)
-gain#4.connect(gain#5)
-gain#5.gain.setValueCurveAtTime(Float32Array(4096), 1, 0.5)
-gain#5.connect(gain#1)
+gain#4.connect(gain#1)
 source#1.addEventListener(ended)
 => gain#1

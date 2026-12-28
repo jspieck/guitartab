@@ -97,6 +97,18 @@
   --string-600: #958963;
   --string-800: #4f4935;
   --indigo-700: #424a70;
+  --wood-600: #6b452b;
+  --wood-700: #4f301b;
+  --steel-100: #eceae4;
+  --steel-300: #c3c4c6;
+  --steel-600: #77797d;
+  --ivory-50: #fffdf6;
+  --ivory-200: #ece7d8;
+  --felt: #7c1f28;
+  --brass: #c9a45c;
+  --tolex-800: #26231f;
+  --tolex-900: #181613;
+  --lamp: #ff5a3c;
 
   /* Data colours that stay the same in both themes (EQ bands, chart series). */
   --viz-orange: #ff8a65;

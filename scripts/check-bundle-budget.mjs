@@ -22,8 +22,9 @@ const BUDGETS_KB = {
   // for audio renders: 4.3 KB; the render itself is the lazy audio-export chunk); 236 KB after
   // Big win 32 moved the SoundFont reader into the lazy soundfont chunk; 250 KB with the chord
   // sheet entry points of Big win 41 (open .cho/.txt, Save as ChordPro, the Song sheet action:
-  // 1.5 KB; 248 had 15 bytes left).
-  'editor-core-': 250,
+  // 1.5 KB; 248 had 15 bytes left); 254 KB with the playing techniques and the human feel of
+  // HANDOVER 3.73 (articulation.ts, humanFeel.ts: 5 KB; every note played needs them).
+  'editor-core-': 256,
   'notation-': 1100,
   // The shortcut table; the key handler matches every key against it, so it can't be lazy
   // (6.9 KB with the selection, rhythm, voice and transpose keys of audit Big win 8;
@@ -259,6 +260,16 @@ if (eagerLazy.length > 0 || startupBytes > STARTUP_BUDGET_KB * 1024) {
   console.error(
     `Startup JS: ${Math.round(startupBytes / 1024)} KB (limit ${STARTUP_BUDGET_KB} KB) in ${startup.join(', ')}`,
   )
+  process.exit(1)
+}
+
+// Song from audio is a dev-server trial (withoutTrials in vite.config.ts): its model and
+// WebAssembly (megabytes) would be in every visitor's offline copy.
+const trialFiles = readdirSync(DIST_ASSETS).filter((name) =>
+  /^(tfjs-|basic-?pitch|ort[.-]|onnx-worker|i?stft-worker)/i.test(name),
+)
+if (trialFiles.length > 0) {
+  console.error(`Files of a dev-only trial in the build: ${trialFiles.join(', ')}`)
   process.exit(1)
 }
 

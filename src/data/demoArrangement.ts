@@ -69,29 +69,51 @@ function mutedStrum(name: string): NoteSpec[] {
 const down = effects({ stroke: { strokeType: 'down', strokeLength: 32 } })
 const up = effects({ stroke: { strokeType: 'up', strokeLength: 32 } })
 
+/** What an upstroke catches: the thin strings only. */
+const topStrings = (name: string) => strum(name).filter(([string]) => string >= 2)
+/** A light downstroke between the big ones doesn't reach the thinnest strings. */
+const lowStrings = (name: string) => strum(name).filter(([string]) => string <= 4)
+
 /** Strum pattern D – D U – D U (quarter, eighth, eighth, quarter, eighth, eighth). */
 function strumBar(
   name: string,
   first: Partial<Beat> = {},
   { mutedUps = false, accent = false } = {},
 ): Beat[] {
-  const upStrum = () => (mutedUps ? mutedStrum(name) : strum(name))
+  const upStrum = () => (mutedUps ? mutedStrum(name) : topStrings(name))
   return [
     g('q', strum(name, accent ? { accentuated: true } : {}), { ...down, chord: diagram(name), ...first }),
-    g('e', strum(name), down),
+    g('e', strum(name, { accentuated: true }), down),
     g('e', upStrum(), up),
-    g('q', strum(name), down),
-    g('e', strum(name), down),
+    g('q', lowStrings(name), down),
+    g('e', strum(name, { accentuated: true }), down),
     g('e', upStrum(), up),
   ]
 }
 
-/** Eighth-note arpeggio over the strings in `order`, every note ringing. */
+/** The answer to it, D – D U – U D U: the upstroke after beat 2 rings over beat 3. */
+function pushedBar(name: string, first: Partial<Beat> = {}): Beat[] {
+  return [
+    g('q', strum(name), { ...down, chord: diagram(name), ...first }),
+    g('e', strum(name, { accentuated: true }), down),
+    g('q', topStrings(name), up),
+    g('e', topStrings(name), up),
+    g('e', strum(name, { accentuated: true }), down),
+    g('e', topStrings(name), up),
+  ]
+}
+
+/**
+ * Eighth-note arpeggio over the strings in `order`, every note ringing: thumb and finger pinch
+ * on beat 1, the thumb comes back with the D string on beat 3.
+ */
 function arpeggio(name: string, order: number[], first: Partial<Beat> = {}): Beat[] {
   const shape = SHAPES[name]
-  return order.map((string, i) =>
-    g('e', [[string, shape[string], { letRing: true }]], i === 0 ? { chord: diagram(name), ...first } : {}),
-  )
+  return order.map((string, i) => {
+    const picked = i === 0 ? [string, 4] : i === 4 ? [2, string] : [string]
+    const notes = picked.map((s): NoteSpec => [s, shape[s], { letRing: true }])
+    return g('e', notes, i === 0 ? { chord: diagram(name), ...first } : {})
+  })
 }
 
 // ---------------------------------------------------------------------------
@@ -103,9 +125,9 @@ const rhythm: Beat[][] = [
   arpeggio('C', [1, 2, 3, 4, 5, 4, 3, 2]),
   arpeggio('G', [0, 1, 2, 3, 4, 5, 4, 3]),
   strumBar('Am', { dynamic: 'mf', dynamicPresent: true, text: 'strum D - D U - D U' }, { accent: true }),
-  strumBar('F'),
+  pushedBar('F'),
   strumBar('C', { text: 'muted upstrokes' }, { mutedUps: true }),
-  strumBar('G'),
+  pushedBar('G'),
   // 2nd ending: three hits, the last one ringing
   [
     g('q', strum('G', { accentuated: true }), { ...down, chord: diagram('G') }),
@@ -113,9 +135,9 @@ const rhythm: Beat[][] = [
     g('h', strum('G', { letRing: true }), down),
   ],
   strumBar('Dm', { dynamic: 'f', dynamicPresent: true }),
-  strumBar('F'),
+  pushedBar('F'),
   strumBar('E'),
-  strumBar('E'),
+  pushedBar('E'),
   [
     g('w', strum('Am', { letRing: true, heavyAccentuated: true }), {
       ...effects({ stroke: { strokeType: 'down', strokeLength: 8 } }),
@@ -212,14 +234,16 @@ const lead: Beat[][] = [
     g('q', [[5, 5, vib]]),
     g('e', [[5, 8, hammer]], { text: 'pull-off' }),
     g('e', [[5, 5]]),
-    g('q', [[4, 6, bend(100)]]),
-    g('q', [[4, 5]]),
+    g('q', [[4, 6, { ...bend(100), ...vib }]]),
+    // breathes before the triplets
+    g('e', [[4, 5]]),
+    g('e'),
   ],
   [
-    g('e', [[4, 8]], { tuplet: 3, text: 'triplets' }),
-    g('e', [[4, 6]], { tuplet: 3 }),
+    g('e', [[4, 8, { accentuated: true }]], { tuplet: 3, text: 'triplets' }),
+    g('e', [[4, 6, hammer]], { tuplet: 3 }),
     g('e', [[4, 5]], { tuplet: 3 }),
-    g('e', [[3, 7]], { tuplet: 3 }),
+    g('e', [[3, 7, { accentuated: true }]], { tuplet: 3 }),
     g('e', [[3, 5]], { tuplet: 3 }),
     g('e', [[3, 7]], { tuplet: 3 }),
     g('h', [[3, 5, vib]]),
@@ -228,7 +252,7 @@ const lead: Beat[][] = [
     g('h', [[4, 9, { tremoloPicking: true, tremoloPickingLength: 's' }]], { text: 'tremolo picking' }),
     g('e', [[4, 6]]),
     g('e', [[4, 9]]),
-    g('q', [[4, 5]]),
+    g('q', [[4, 5, vib]]),
   ],
   [
     g('q', [[5, 7, { trill: { fret: 8, period: 1 } }]], { text: 'trill' }),
@@ -284,16 +308,33 @@ function octaveBar(name: string, { slapPop = false, text = '' } = {}): Beat[] {
   })
 }
 
+/**
+ * With the kick drum: root on 1, the "and" of 2 and 3, a dead note before the push, the octave
+ * on 4 and a step (`approach`) into the next bar's root.
+ */
+function grooveBar(name: string, approach: NoteSpec): Beat[] {
+  const [root, octave] = roots[name]
+  const [string, fret] = root
+  return [
+    b('q', [root]),
+    b('e', [[string, fret, { dead: true }]]),
+    b('e', [root]),
+    b('q', [root]),
+    b('e', [octave]),
+    b('e', [approach]),
+  ]
+}
+
 const quarters = (...notes: NoteSpec[]) => notes.map((note) => b('q', [note]))
 
 const bass: Beat[][] = [
   [b('h', [[1, 0]]), b('h', [[1, 0]])],
-  [b('h', [[0, 1]]), b('h', [[0, 1]])],
+  [b('h', [[0, 1]]), b('q', [[0, 1]]), b('q', [[1, 2]])],
   [b('h', [[1, 3]]), b('h', [[1, 3]])],
   [b('h', [[0, 3]]), b('q', [[0, 3]]), b('q', [[0, 4]])],
-  octaveBar('Am'),
-  octaveBar('F'),
-  octaveBar('C'),
+  grooveBar('Am', [0, 3]),
+  grooveBar('F', [1, 2]),
+  grooveBar('C', [0, 2]),
   octaveBar('G', { slapPop: true, text: 'slap & pop' }),
   // 2nd ending: walk up G A B C# into D
   quarters([0, 3], [1, 0], [1, 2], [1, 4]),
@@ -309,22 +350,26 @@ const bass: Beat[][] = [
 // Drums (General MIDI)
 
 const ghostSnare: DrumHit = [SNARE, { ghost: true }]
+const accentSnare: DrumHit = [SNARE, { accentuated: true }]
 const accentCrash: DrumHit = [CRASH, { accentuated: true }]
 
 /**
- * Eight eighths: `top` cymbal on each, kick on 1, the "and" of 2 and 3, snare on 2 and 4,
- * optionally a ghost note on the "and" of 3.
+ * Eight eighths: `top` cymbal on each, kick on 1, the "and" of 2 and 3 (`push`: and of 4),
+ * snare on 2 and 4, optionally ghost notes in the gaps: the sixteenths before beat 2 and 4.
  */
-function rockBar(top: number, { crash = false, openEnd = false, ghosts = false, text = '' } = {}): Beat[] {
-  const kick = new Set([0, 3, 4])
+function rockBar(
+  top: number,
+  { crash = false, openEnd = false, ghosts = false, push = false, text = '' } = {},
+): Beat[] {
+  const kick = new Set(push ? [0, 3, 4, 7] : [0, 3, 4])
   const snare = new Set([2, 6])
-  return Array.from({ length: 8 }, (_, i) => {
+  return Array.from({ length: 8 }, (_, i) => i).flatMap((i) => {
     const cymbal: DrumHit = i === 0 && crash ? accentCrash : i === 7 && openEnd ? OPEN_HAT : top
     const hits: DrumHit[] = [cymbal]
     if (kick.has(i)) hits.push(KICK)
     if (snare.has(i)) hits.push(SNARE)
-    if (ghosts && i === 5) hits.push(ghostSnare)
-    return d('e', hits, i === 0 && text ? { text } : {})
+    if (ghosts && (i === 1 || i === 5)) return [d('s', hits), d('s', [ghostSnare])]
+    return [d('e', hits, i === 0 && text ? { text } : {})]
   })
 }
 
@@ -342,36 +387,37 @@ const drums: Beat[][] = [
   // Snare pickup into the riff
   [...softBar().slice(0, 6), d('e', [SNARE]), d('e', [SNARE, KICK])],
   rockBar(HAT, { crash: true, ghosts: true, text: 'ghost notes' }),
+  rockBar(HAT, { ghosts: true, push: true }),
   rockBar(HAT, { ghosts: true }),
-  rockBar(HAT, { ghosts: true }),
-  rockBar(HAT, { ghosts: true, openEnd: true }),
+  rockBar(HAT, { ghosts: true, openEnd: true, push: true }),
   // 2nd ending: snare and toms into the solo
   [
     d('e', [HAT, KICK]),
     d('e', [HAT]),
+    d('e', [accentSnare]),
     d('e', [SNARE]),
-    d('e', [SNARE]),
+    d('s', [[TOM_HIGH, { accentuated: true }]]),
     d('s', [TOM_HIGH]),
-    d('s', [TOM_HIGH]),
+    d('s', [[TOM_LOW, { accentuated: true }]]),
     d('s', [TOM_LOW]),
-    d('s', [TOM_LOW]),
-    d('e', [SNARE, KICK]),
+    d('e', [accentSnare, KICK]),
     d('e', [SNARE]),
   ],
-  rockBar(RIDE, { crash: true }),
-  rockBar(RIDE),
-  rockBar(RIDE),
+  rockBar(RIDE, { crash: true, ghosts: true }),
+  rockBar(RIDE, { ghosts: true, push: true }),
+  rockBar(RIDE, { crash: true, ghosts: true }),
   // Fill: two beats of groove, then sixteenths down the toms
   [
     d('q', [RIDE, KICK]),
     d('q', [RIDE, SNARE]),
-    d('s', [SNARE]),
-    d('s', [SNARE]),
+    // it starts from ghost notes and grows
+    d('s', [ghostSnare]),
+    d('s', [ghostSnare]),
     d('s', [SNARE]),
     d('s', [SNARE]),
     d('s', [TOM_HIGH]),
-    d('s', [TOM_HIGH]),
-    d('s', [TOM_LOW]),
+    d('s', [[TOM_HIGH, { accentuated: true }]]),
+    d('s', [[TOM_LOW, { accentuated: true }]]),
     d('s', [TOM_LOW, KICK]),
   ],
   [d('q', [accentCrash, KICK]), d('h'), d('q')],

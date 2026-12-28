@@ -134,6 +134,8 @@ beforeAll(async () => {
 })
 
 beforeEach(() => {
+  // the logs pin exact times; what a player's unevenness adds is tested in notePerformance.test.ts
+  Settings.humanFeel = false
   vi.useFakeTimers({
     toFake: ['setInterval', 'clearInterval', 'setTimeout', 'clearTimeout', 'Date', 'requestAnimationFrame'],
   })

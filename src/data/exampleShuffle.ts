@@ -8,11 +8,13 @@ import {
   d,
   diagramOf,
   type DrumHit,
+  effects,
   g,
   GUITAR,
   HAT,
   KICK,
   type NoteSpec,
+  OPEN_HAT,
   plainBars,
   type Shape,
   SNARE,
@@ -53,17 +55,19 @@ function shuffle(make: (duration: 'q' | 'e', extra: Partial<Beat>) => Beat, firs
 
 const BOOGIE: Record<ChordName, number> = { A7: 1, D7: 2, E7: 0 }
 
-function boogieBar(name: ChordName, first: Partial<Beat> = {}): Beat[] {
+/** Up to the 6th and back, or (`up`) on to the flat 7th; the backbeats on 2 and 4 leaned on. */
+function boogieBar(name: ChordName, first: Partial<Beat> = {}, up = false): Beat[] {
   const root = BOOGIE[name]
   const pm: Partial<Note> = { palmMute: true }
-  return [2, 4, 2, 4].flatMap((top, i) =>
+  const leaned: Partial<Note> = { palmMute: true, accentuated: true }
+  return (up ? [2, 4, 5, 4] : [2, 4, 2, 4]).flatMap((top, i) =>
     shuffle(
       (duration, extra) =>
         g(
           duration,
           [
-            [root, 0, pm],
-            [root + 1, top, pm],
+            [root, 0, duration === 'q' && i % 2 === 1 ? leaned : pm],
+            [root + 1, top, duration === 'q' && i % 2 === 1 ? leaned : pm],
           ],
           extra,
         ),
@@ -77,7 +81,7 @@ const rhythm: Beat[][] = [
     const changed = i === 0 || CHORDS[i - 1] !== name
     const first: Partial<Beat> =
       i === 0 ? { text: 'boogie, palm muted', dynamic: 'mf', dynamicPresent: true } : {}
-    const bar = boogieBar(name, first)
+    const bar = boogieBar(name, first, i % 2 === 1)
     if (!changed) delete bar[0].chord
     return bar
   }),
@@ -103,6 +107,9 @@ const bend = (value: number) => ({
   ],
 })
 const vib = { vibrato: true }
+const hammer = { pullDown: true }
+/** The minor third nudged a quarter tone sharp: the blue note. */
+const curl = bend(25)
 const t3 = (notes: NoteSpec[], extra: Partial<Beat> = {}) => g('e', notes, { tuplet: 3, ...extra })
 
 const lead: Beat[][] = [
@@ -117,7 +124,7 @@ const lead: Beat[][] = [
     t3([[3, 5]]),
     g('h', [[3, 7, { ...bend(100), ...vib }]], { text: 'full bend' }),
   ],
-  [g('q', [[3, 7]]), t3([[3, 5]]), t3([[2, 7]]), t3([[2, 5]]), g('h', [[2, 7, vib]])],
+  [g('q', [[3, 7, hammer]]), t3([[3, 5, curl]]), t3([[2, 7, hammer]]), t3([[2, 5]]), g('h', [[2, 7, vib]])],
   [g('w')],
   [g('w')],
   [
@@ -127,7 +134,12 @@ const lead: Beat[][] = [
     t3([[4, 5]]),
     g('h', [[5, 5, vib]]),
   ],
-  [g('q', [[5, 8, bend(50)]], { text: 'half bend' }), g('q', [[5, 5]]), g('h', [[4, 5, vib]])],
+  [
+    g('q', [[5, 8, bend(50)]], { text: 'half bend' }),
+    t3([[5, 5]]),
+    g('q', [], { tuplet: 3 }),
+    g('h', [[4, 5, vib]]),
+  ],
   [t3([[5, 5]]), t3([[4, 8]]), t3([[4, 5]]), t3([[3, 7]]), t3([[3, 5]]), t3([[2, 7]]), g('h', [[3, 9, vib]])],
   [g('w', [[4, 7, { ...vib, letRing: true }]])],
   [
@@ -152,7 +164,7 @@ const lead: Beat[][] = [
 ]
 
 // ---------------------------------------------------------------------------
-// Organ: sustained 7th chords from the IV chord on
+// Organ: 7th chords from the IV chord on, held or (every other bar) stabbed ahead of beat 4
 
 const VOICINGS: Record<ChordName, NoteSpec[]> = {
   A7: [
@@ -175,18 +187,31 @@ const VOICINGS: Record<ChordName, NoteSpec[]> = {
   ],
 }
 
+const stab = (name: ChordName) =>
+  VOICINGS[name].map(([string, fret]): NoteSpec => [string, fret, { stacatto: true }])
+
 const organ: Beat[][] = [
-  ...CHORDS.map((name, i) =>
-    i < 4
-      ? [g('w')]
-      : [
-          g(
-            'w',
-            VOICINGS[name],
-            i === 4 ? { text: 'organ enters', dynamic: 'mp', dynamicPresent: true } : {},
-          ),
-        ],
-  ),
+  ...CHORDS.map((name, i) => {
+    if (i < 4) return [g('w')]
+    // the volume pedal opens on the first chord
+    if (i === 4)
+      return [
+        g('w', VOICINGS[name], {
+          ...effects({ fadeIn: true }),
+          text: 'organ enters',
+          dynamic: 'mp',
+          dynamicPresent: true,
+        }),
+      ]
+    if (i % 2 === 0) return [g('w', VOICINGS[name])]
+    return [
+      g('h', VOICINGS[name]),
+      g('q', [], { tuplet: 3 }),
+      g('e', stab(name), { tuplet: 3 }),
+      g('q', [], { tuplet: 3 }),
+      g('e', stab(name), { tuplet: 3 }),
+    ]
+  }),
   [g('w', VOICINGS.A7)],
 ]
 
@@ -245,22 +270,39 @@ function barsIntoChord(i: number): number {
   return count
 }
 
-// Up through a chord's odd bars, back down through its even ones.
-const bass: Beat[][] = [
-  ...CHORDS.map((name, i) => WALK[name][barsIntoChord(i) % 2].map((note) => b('q', [note]))),
-  [b('w', [[1, 0, { letRing: true }]])],
-]
+/** Bars whose last note leads into the next chord's root by a half step. */
+const APPROACH: Record<number, NoteSpec> = { 5: [0, 4], 7: [0, 1], 11: [0, 4] }
+
+/** Up through a chord's odd bars, back down through its even ones, where beat 2 skips. */
+function walkingBar(name: ChordName, i: number): Beat[] {
+  const down = barsIntoChord(i) % 2 === 1
+  return WALK[name][down ? 1 : 0].flatMap((note, beatIndex) => {
+    const played = beatIndex === 3 ? (APPROACH[i] ?? note) : note
+    if (!down || beatIndex !== 1) return [b('q', [played])]
+    const [string, fret] = played
+    return shuffle((duration, extra) =>
+      b(duration, [duration === 'q' ? played : [string, fret, { dead: true }]], extra),
+    )
+  })
+}
+
+const bass: Beat[][] = [...CHORDS.map(walkingBar), [b('w', [[1, 0, { letRing: true }]])]]
 
 // ---------------------------------------------------------------------------
-// Drums: shuffled hi-hat, kick on 1 and 3, snare on 2 and 4
+// Drums: shuffled hi-hat, kick on 1 and 3, snare on 2 and 4 with ghost notes leading to them
 
 const accentCrash: DrumHit = [CRASH, { accentuated: true }]
 
-function shuffleBar({ crash = false } = {}): Beat[] {
+const ghostSnare: DrumHit = [SNARE, { ghost: true }]
+
+/** `lift`: the hi-hat opens on the last note, ahead of a chord change. */
+function shuffleBar({ crash = false, lift = false } = {}): Beat[] {
   return [0, 1, 2, 3].flatMap((beatIndex) => {
     const long: DrumHit[] = [beatIndex === 0 && crash ? accentCrash : HAT]
     long.push(beatIndex % 2 === 0 ? KICK : SNARE)
-    const short: DrumHit[] = [HAT, ...(beatIndex === 3 ? [KICK] : [])]
+    const short: DrumHit[] = [beatIndex === 3 && lift ? OPEN_HAT : HAT]
+    short.push(beatIndex === 3 ? KICK : ghostSnare)
+    if (beatIndex === 1) short.pop()
     return [d('q', long, { tuplet: 3 }), d('e', short, { tuplet: 3 })]
   })
 }
@@ -274,7 +316,9 @@ const fill: Beat[] = [
 
 const drums: Beat[][] = [
   shuffleBar({ crash: true }),
-  ...CHORDS.slice(1, -1).map((_, i) => shuffleBar({ crash: i === 3 })),
+  ...CHORDS.slice(1, -1).map((name, i) =>
+    shuffleBar({ crash: i === 3 || i === 7, lift: CHORDS[i + 2] !== name }),
+  ),
   fill,
   [d('q', [accentCrash, KICK]), d('h'), d('q')],
 ]

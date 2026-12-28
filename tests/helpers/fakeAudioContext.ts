@@ -231,6 +231,10 @@ export class FakeAudioContext {
     return new FakeNode(this.log, 'oscillator', { frequency: 440, detune: 0 }, { type: 'sine' })
   }
 
+  createConstantSource(): FakeNode {
+    return new FakeNode(this.log, 'constant', { offset: 1 })
+  }
+
   createBiquadFilter(): FakeNode {
     return new FakeNode(this.log, 'biquad', { frequency: 350, Q: 1, gain: 0, detune: 0 }, { type: 'lowpass' })
   }

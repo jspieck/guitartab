@@ -155,7 +155,13 @@ describe('jam generator', () => {
       for (const meter of styleMeters(style)) {
         const patterns = style.patterns[meter]!
         const length = METERS[meter].steps
-        const all = [...Object.values(patterns.drums), ...patterns.bass, ...patterns.guitar, ...patterns.keys]
+        const all = [
+          ...Object.values({ ...patterns.drums }),
+          ...Object.values({ ...patterns.drumsTurn }),
+          ...patterns.bass,
+          ...patterns.guitar,
+          ...patterns.keys,
+        ]
         for (const pattern of all)
           expect(steps(pattern), `${style.id} ${meter} ${pattern}`).toHaveLength(length)
       }

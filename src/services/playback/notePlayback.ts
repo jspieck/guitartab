@@ -1,14 +1,19 @@
 import Song, { type Beat, type Note } from '../../stores/song'
+import Settings from '../../stores/settingsState'
 import Duration from '../../utils/duration'
+import { soundingProgram } from '../audio/ampModel'
+import { type Articulation, isFretted } from '../audio/articulation'
 import { samplePlayer, type SamplePlayer } from '../audio/samplePlayer'
-import { nextBeatRef } from './songCursor'
+import { chordSpread, lateness, metricWeight, strumWeight } from './humanFeel'
+import { nextBeatRef, ticksBefore } from './songCursor'
 import { spw } from './tempo'
 import { listeningHooks } from '../../stores/listeningMarksState'
 
 /**
  * How a scheduled beat sounds: which of its notes play (mute/solo, ties), how long (a tie
- * chain into the following beats adds their lengths), strums, grace notes and ghost notes,
- * handed to the sample player with their start on the audio clock.
+ * chain into the following beats adds their lengths), strums, grace notes, tremolo picking,
+ * legato and let ring, and a player's small unevenness (`humanFeel.ts`), handed to the sample
+ * player with their start on the audio clock.
  */
 
 /** A beat in a voice; `sequenceIndex` places it in the scheduler's bar sequence (or a render's bar list). */
@@ -38,12 +43,82 @@ function isAudible(trackId: number): boolean {
   return !own.mute && (!anySolo || own.solo) && own.volume >= 5 && trackId !== listeningHooks.mutedTrack
 }
 
+const ACCENT = 1.25
+const HEAVY_ACCENT = 1.5
+
 /**
  * Ghost notes play softer (only themselves, not the other notes of the chord); the sample
  * player also makes them short and percussive (`ghostShape`), which is what keeps them audible.
+ * Accented notes stand out.
  */
 function volumeOf(note: Note): number {
-  return note.ghost ? 0.6 : 1.0
+  if (note.ghost) return 0.6
+  if (note.heavyAccentuated) return HEAVY_ACCENT
+  return note.accentuated ? ACCENT : 1.0
+}
+
+/** The beat before `ref` in bar order, or null at the song start. */
+function beatBefore(trackId: number, voiceId: number, ref: BeatRef): Beat | null {
+  if (ref.beatId > 0) return beatAt(trackId, voiceId, { ...ref, beatId: ref.beatId - 1 })
+  const previous = Song.measures[trackId][ref.blockId - 1]?.[voiceId]
+  return previous?.[previous.length - 1] ?? null
+}
+
+/** Whether the string already sounds as the note starts: hammered, pulled off, slid into, tapped. */
+function legatoOf(note: Note, before: Note | null | undefined): Articulation {
+  const moved = before != null && before.fret !== note.fret
+  const slid = moved && before.slide
+  return { legato: note.tap || slid || (moved && before.pullDown), slid }
+}
+
+/**
+ * How long a let-ring note rings: until its string is played again, the chord changes or the
+ * bar ends (a tie chain keeps its length).
+ */
+function ringLength(
+  trackId: number,
+  voiceId: number,
+  string: number,
+  ref: BeatRef,
+  duration: number,
+  length: number,
+  next: BeatRef | null,
+  target: PlayTarget,
+  after: (ref: BeatRef) => BeatRef | null,
+): number {
+  let ring = duration
+  let at = next
+  for (let step = 0; step < MAX_TIE_CHAIN && at != null; step += 1) {
+    if (at.blockId !== ref.blockId || at.beatId <= ref.beatId) break
+    const beat = beatAt(trackId, voiceId, at)
+    if (beat == null || beat.chord || (beat.notes[string] != null && !beat.notes[string]?.tied)) break
+    ring += (Duration.getDurationOfNote(beat, false) / 64) * target.secondsPerWhole
+    at = after(at)
+  }
+  return Math.max(ring, length)
+}
+
+/** The effects of a grace note that slides into its note. */
+const SLIDING = { slide: true } as Note
+/** Tremolo picking faster than this (seconds) can't be told apart from a single note. */
+const MIN_PICK_STEP = 0.02
+const UPSTROKE = 0.86
+
+/** How much later (seconds) a written strum reaches a string. */
+function strumDelay(trackId: number, string: number, beat: Beat, secondsPerWhole: number): number {
+  const stroke = beat.effects?.stroke
+  if (string === -1 || stroke == null) return 0
+  // strokeLength is 128 for 1/128 and 8 for an eighth; spread over the strings
+  const delay = (1 / stroke.strokeLength / (2 * 6)) * secondsPerWhole
+  // Strings are stored lowest first: a down strum reaches string 0 first, an up strum last.
+  return delay * (stroke.strokeType === 'down' ? string : Song.tracks[trackId].numStrings - 1 - string)
+}
+
+/** Seconds between the strokes of a tremolo-picked note; 0 when it is picked once. */
+function pickStep(note: Note, duration: number, secondsPerWhole: number): number {
+  if (!note.tremoloPicking) return 0
+  const step = (Duration.getDurationOfType(note.tremoloPickingLength) / 64) * secondsPerWhole
+  return step > MIN_PICK_STEP && step < duration ? step : 0
 }
 
 /** One note of a beat, at `start` (audio clock) for `duration` seconds; `nextBeat` is the beat played after it. */
@@ -58,38 +133,67 @@ function playNote(
   durationIn: number,
   volume: number,
   nextBeat: Beat | null,
+  articulation: Articulation,
 ): void {
   const { player, secondsPerWhole } = target
-  let start = startIn
-  let duration = durationIn
-  const stroke = beat.effects?.stroke
-  if (string !== -1 && stroke != null) {
-    // strokeLength is 128 for 1/128 and 8 for an eighth; spread over the strings
-    const delay = (1 / stroke.strokeLength / (2 * 6)) * secondsPerWhole
-    // Strings are stored lowest first: a down strum reaches string 0 first, an up strum last.
-    const order = stroke.strokeType === 'down' ? string : Song.tracks[trackId].numStrings - 1 - string
-    start += delay * order
-    duration -= delay * order
-  }
+  const delay = strumDelay(trackId, string, beat, secondsPerWhole)
+  const start = startIn + delay
+  const duration = durationIn - delay
 
   // where a slide goes
   const nextFret = nextBeat?.notes?.[string]?.fret ?? null
   const instr = Song.playBackInstrument[trackId].instrument
   const { fret } = note
-  const play = (playFret: number, at: number, length: number, effects: Note | null) =>
-    player.playFret(trackId, voiceId, string, playFret, volume, at, length, beat, effects, instr, nextFret)
+  const play = (
+    playFret: number,
+    at: number,
+    length: number,
+    effects: Note | null,
+    level = 1,
+    how = articulation,
+    slideTo = nextFret,
+  ) => {
+    const loudness = volume * level
+    player.playFret(
+      trackId,
+      voiceId,
+      string,
+      playFret,
+      loudness,
+      at,
+      length,
+      beat,
+      effects,
+      instr,
+      slideTo,
+      true,
+      how,
+    )
+  }
   if (instr === 'drums') {
-    player.playFret(trackId, voiceId, 0, fret, volume, start, duration, beat, null, instr, nextFret)
+    player.playFret(trackId, voiceId, 0, fret, volume, start, duration, beat, note, instr, nextFret)
     return
   }
-  if (note.graceObj == null) {
+  const step = pickStep(note, duration, secondsPerWhole)
+  if (step > 0) {
+    // picked again and again, the upstrokes lighter
+    const count = Math.round(duration / step)
+    for (let i = 0; i < count; i += 1) {
+      play(fret, start + i * step, duration / count, note, i % 2 === 0 ? 1 : UPSTROKE, {})
+    }
+    return
+  }
+  const grace = note.graceObj
+  if (grace == null) {
     play(fret, start, duration, note)
     return
   }
   // the grace note sounds for its own length, then the note itself with its effects
-  const graceLength = (Duration.getDurationOfType(note.graceObj.duration) / 64) * secondsPerWhole
-  play(note.graceObj.fret, start, graceLength, null)
-  play(fret, start + graceLength, duration, note)
+  const graceLength = (Duration.getDurationOfType(grace.duration) / 64) * secondsPerWhole
+  const slides = grace.transition === 'slide' || grace.transition === 'bending'
+  play(grace.fret, start, graceLength, slides ? SLIDING : null, 1, {}, slides ? fret : null)
+  const legato = slides || grace.transition === 'hammer'
+  play(fret, start + graceLength, duration, note, 1, { ...articulation, legato, slid: slides })
 }
 
 function beatAt(trackId: number, voiceId: number, ref: BeatRef | null): Beat | null {
@@ -122,6 +226,47 @@ export function tiedLength(
   return length
 }
 
+const EVEN = { late: 0, level: 1 }
+
+/**
+ * How late and how loud each string of a beat comes with `Settings.humanFeel` on: the beat's
+ * place in the bar, the strings one after the other, a strum's weight. Off: exactly as written.
+ */
+function feelOf(
+  trackId: number,
+  voiceId: number,
+  ref: BeatRef,
+  beat: Beat,
+): (string: number) => { late: number; level: number } {
+  if (!Settings.humanFeel) return () => EVEN
+  const { blockId, beatId } = ref
+  const program = soundingProgram(trackId)
+  const drums = Song.playBackInstrument[trackId].instrument === 'drums'
+  const { numerator, denominator } = Song.measureMeta[blockId]
+  const weight = metricWeight(
+    ticksBefore(Song, trackId, blockId, voiceId, beatId),
+    numerator,
+    denominator,
+    drums,
+  )
+  const seed = [trackId, blockId, beatId, ref.sequenceIndex ?? 0]
+  const late = lateness(drums, ...seed)
+  const strings = Array.from(beat.notes, (note, string) => (note == null ? -1 : string)).filter((s) => s >= 0)
+  const stroke = beat.effects?.stroke
+  return (string) => {
+    // a drummer's hands and feet land together, each hit weighs the same
+    if (drums) return { late, level: weight }
+    const order = strings.indexOf(string)
+    if (stroke == null) {
+      const spread = chordSpread(order, strings.length, isFretted(program), ...seed, string)
+      return { late: late + spread, level: weight }
+    }
+    const up = stroke.strokeType === 'up'
+    const met = up ? strings.length - 1 - order : order
+    return { late, level: weight * strumWeight(met, strings.length, up) }
+  }
+}
+
 /** An object, so tests can spy on what gets scheduled. */
 export const notePlayback = {
   /**
@@ -148,13 +293,35 @@ export const notePlayback = {
     const after =
       target.after ?? ((ref: BeatRef) => nextBeatRef(Song, trackId, ref.blockId, voiceId, ref.beatId))
 
+    const ref = { blockId, beatId, sequenceIndex: following?.sequenceIndex }
+    const before = beatBefore(trackId, voiceId, ref)
+    const feel = feelOf(trackId, voiceId, ref, beat)
+
     target.player.beatStart = start
     try {
       for (let string = 0; string < Song.tracks[trackId].numStrings; string += 1) {
         const note = chord[string]
         if (note == null || note.tied) continue
         const length = tiedLength(trackId, voiceId, string, duration, next, target, after)
-        playNote(target, trackId, voiceId, string, beat, note, start, length, volumeOf(note), nextBeat)
+        const articulation = legatoOf(note, before?.notes[string])
+        if (note.letRing || Song.tracks[trackId].letItRing) {
+          articulation.ring = ringLength(trackId, voiceId, string, ref, duration, length, next, target, after)
+        }
+        const { late, level } = feel(string)
+        const volume = volumeOf(note) * level
+        playNote(
+          target,
+          trackId,
+          voiceId,
+          string,
+          beat,
+          note,
+          start + late,
+          length,
+          volume,
+          nextBeat,
+          articulation,
+        )
       }
       // notes recorded from MIDI that fit no string
       for (const note of beat.otherNotes ?? []) {

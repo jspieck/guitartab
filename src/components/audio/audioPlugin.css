@@ -353,6 +353,8 @@
 
 .mx-fader-row {
     display: flex;
+    /* the faders of all strips stand on one line, also the master's (it has fewer controls) */
+    margin-top: auto;
     gap: 4px;
     align-items: stretch;
 }
@@ -374,6 +376,11 @@
 }
 
 .mx-db {
+    min-width: 48px;
+    padding: 2px 4px;
+    border-radius: 4px;
+    background: var(--ap-inset);
+    text-align: center;
     color: var(--ap-text);
     font-size: 11px;
     font-weight: 600;

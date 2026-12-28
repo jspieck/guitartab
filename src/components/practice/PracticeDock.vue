@@ -245,6 +245,23 @@ const aheadPitches = computed(() => ahead.value.map((notes) => new Set(notes.map
     height: 84px;
 }
 
+/* The keys fill the dock at every window size (guitarTab.scss shrinks them in small windows). */
+#content .practiceDock__keys :deep(.piano ul) {
+    height: 84px;
+}
+
+.practiceDock__keys :deep(.piano ul li) {
+    width: 1.786%;
+}
+
+.practiceDock__keys :deep(.piano ul li .key) {
+    height: 100%;
+}
+
+.practiceDock__keys :deep(.piano ul li .upper-key) {
+    height: 67.5%;
+}
+
 /* Phones: a lower neck, the keys scroll sideways */
 .layout-compact .practiceDock__neck {
     height: 96px;

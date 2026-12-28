@@ -36,6 +36,10 @@ export interface AppSettings {
    * `services/backend/errorReports.ts`). Switched off in About.
    */
   errorReports: boolean
+  /** Usage totals (Big win 36, `services/backend/usage.ts`; only in builds that count). Switched off in About. */
+  usageCounts: boolean
+  /** Playback with a player's small differences in timing and loudness (`playback/humanFeel.ts`). */
+  humanFeel: boolean
   /** Runtime only, not persisted. */
   songPlaying: boolean
 }
@@ -64,6 +68,8 @@ const DEFAULTS: AppSettings = {
   scoreView: false,
   scoreSpacing: 'normal',
   errorReports: true,
+  usageCounts: true,
+  humanFeel: true,
   songPlaying: false,
 }
 
@@ -84,6 +90,8 @@ const PERSISTED_KEYS: PersistedSettingKey[] = [
   'scoreView',
   'scoreSpacing',
   'errorReports',
+  'usageCounts',
+  'humanFeel',
 ]
 
 /** Comparing note positions (in whole notes) with floating-point sums. */
