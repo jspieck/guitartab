@@ -138410,6 +138410,26 @@ var ValidationErrorItemOrigin = import_index.default.ValidationErrorItemOrigin;
 var ValidationErrorItemType = import_index.default.ValidationErrorItemType;
 
 // src/types/backendApi.ts
+var USAGE_EVENTS = [
+  "start",
+  "phone",
+  "play",
+  "arrange",
+  "audio-export",
+  "drum-grid",
+  "examples",
+  "jam",
+  "library",
+  "listen",
+  "mixer",
+  "practice",
+  "recording",
+  "share",
+  "song-sheet",
+  "tuner",
+  "video-export",
+  "writing"
+];
 var REPORT_LIMITS = {
   message: 1e3,
   stack: 8e3,
@@ -139624,7 +139644,7 @@ function indexHtmlReader(staticDir) {
 }
 
 // server/src/version.ts
-var SERVER_VERSION = true ? "1.0.0+ffdfc42" : "0.0.0+dev";
+var SERVER_VERSION = true ? "1.0.0+311f756" : "0.0.0+dev";
 
 // server/src/routes/account.ts
 var updateSchema = import_joi.default.object({
@@ -139778,6 +139798,50 @@ function dataRoutes(router, db, config2, json2, sensitive) {
 // server/src/routes/admin.ts
 var import_express2 = __toESM(require_express2());
 var import_joi2 = __toESM(require_lib9());
+
+// server/src/usage.ts
+function dayOf(time) {
+  return new Date(time).toISOString().slice(0, 10);
+}
+async function addOne(db, day, name2) {
+  const increment = async () => {
+    const [changed] = await db.UsageCount.update({ count: literal("count + 1") }, { where: { day, name: name2 } });
+    return changed > 0;
+  };
+  if (await increment())
+    return;
+  try {
+    await db.UsageCount.create({ day, name: name2, count: 1 });
+  } catch (error2) {
+    if (!(error2 instanceof UniqueConstraintError))
+      throw error2;
+    await increment();
+  }
+}
+async function countUsage(db, events, now = Date.now()) {
+  const day = dayOf(now);
+  for (const name2 of new Set(events))
+    await addOne(db, day, name2);
+}
+async function usageByMonth(db, months, now = Date.now()) {
+  const first = new Date(now);
+  first.setUTCDate(1);
+  first.setUTCMonth(first.getUTCMonth() - (months - 1));
+  const rows = await db.UsageCount.findAll({
+    where: { day: { [Op.gte]: dayOf(first.getTime()) } },
+    raw: true
+  });
+  const byMonth = /* @__PURE__ */ new Map();
+  for (const { day, name: name2, count } of rows) {
+    const month = day.slice(0, 7);
+    const counts = byMonth.get(month) ?? {};
+    counts[name2] = (counts[name2] ?? 0) + Number(count);
+    byMonth.set(month, counts);
+  }
+  return [...byMonth].sort(([a], [b]) => b.localeCompare(a)).map(([month, counts]) => ({ month, counts }));
+}
+
+// server/src/routes/admin.ts
 var DAY_MS = 24 * 60 * 60 * 1e3;
 function daysOf(req, fallback) {
   const days = Number.parseInt(String(req.query.days ?? ""), 10);
@@ -139827,6 +139891,11 @@ function adminRoutes(db, config2) {
     });
     res.set("Cache-Control", "no-store");
     res.json(rows);
+  });
+  router.get("/usage", async (req, res) => {
+    const months = Number.parseInt(String(req.query.months ?? ""), 10);
+    res.set("Cache-Control", "no-store");
+    res.json(await usageByMonth(db, months > 0 ? Math.min(months, 25) : 12));
   });
   shareAdminRoutes(router, db, config2);
   return router;
@@ -153620,6 +153689,9 @@ var feedbackSchema = import_joi4.default.object({
   mood: import_joi4.default.string().valid("happy", "neutral", "unhappy", "").default(""),
   appVersion: import_joi4.default.string().trim().min(1).max(FEEDBACK_LIMITS.appVersion).required()
 });
+var usageSchema = import_joi4.default.object({
+  events: import_joi4.default.array().items(import_joi4.default.string().valid(...USAGE_EVENTS)).min(1).max(USAGE_EVENTS.length).required()
+});
 function reportFingerprint(message, stack) {
   const frames = stack.split("\n").map((line) => line.trim()).filter((line) => line && line !== message && !line.startsWith(`Error: ${message}`)).slice(0, 2).map((line) => line.replace(/:\d+:\d+\)?$/, "").replace(/-[A-Za-z0-9_-]{8}\.js/g, ".js"));
   return import_node_crypto13.default.createHash("sha1").update([message, ...frames].join("\n")).digest("hex");
@@ -153682,6 +153754,15 @@ function feedbackHandler(db) {
     res.status(204).end();
   };
 }
+function usageHandler(db) {
+  return async (req, res) => {
+    const { value, error: error2 } = usageSchema.validate(req.body);
+    if (error2)
+      return sendError(res, 400, "VALIDATION_INVALID");
+    await countUsage(db, value.events);
+    res.status(204).end();
+  };
+}
 function publicRoutes(db, config2) {
   const router = (0, import_express4.Router)();
   router.get("/health", healthHandler(db));
@@ -153696,6 +153777,12 @@ function publicRoutes(db, config2) {
     rateLimit({ windowMs: 60 * 60 * 1e3, max: 5 }),
     import_express4.default.json({ limit: "16kb" }),
     feedbackHandler(db)
+  );
+  router.post(
+    "/usage",
+    rateLimit({ windowMs: 10 * 60 * 1e3, max: 60 }),
+    import_express4.default.json({ limit: "2kb" }),
+    usageHandler(db)
   );
   return router;
 }
@@ -154258,6 +154345,8 @@ var ErrorReport = class extends Model {
 };
 var Feedback = class extends Model {
 };
+var UsageCount = class extends Model {
+};
 var User = class extends Model {
 };
 var UserSession = class extends Model {
@@ -154323,8 +154412,22 @@ function openDatabase(config2) {
     sequelize,
     ErrorReport: ErrorReportModel,
     Feedback: FeedbackModel,
+    UsageCount: initUsageModel(sequelize),
     ...initAccountModels(sequelize)
   };
+}
+function initUsageModel(sequelize) {
+  class UsageCountModel extends UsageCount {
+  }
+  UsageCountModel.init(
+    {
+      day: { type: DataTypes.STRING(10), primaryKey: true },
+      name: { type: DataTypes.STRING(32), primaryKey: true },
+      count: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 }
+    },
+    { sequelize, tableName: "usage_counts", timestamps: false }
+  );
+  return UsageCountModel;
 }
 function initAccountModels(sequelize) {
   return { ...initUserModels(sequelize), ...initLibraryModels(sequelize), ...initShareModels(sequelize) };
@@ -154648,11 +154751,30 @@ async function down3(queryInterface) {
   await queryInterface.dropTable("shares");
 }
 
+// server/src/migrations/20261228-01-usage-counts.ts
+var usage_counts_exports = {};
+__export(usage_counts_exports, {
+  down: () => down4,
+  up: () => up4
+});
+async function up4(queryInterface) {
+  await queryInterface.createTable("usage_counts", {
+    // YYYY-MM-DD (UTC); a day is the finest detail stored
+    day: { type: DataTypes.STRING(10), primaryKey: true },
+    name: { type: DataTypes.STRING(32), primaryKey: true },
+    count: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 }
+  });
+}
+async function down4(queryInterface) {
+  await queryInterface.dropTable("usage_counts");
+}
+
 // server/src/migrator.ts
 var MIGRATIONS = [
   ["20261206-01-reports-and-feedback", reports_and_feedback_exports],
   ["20261213-01-accounts-and-library", accounts_and_library_exports],
-  ["20261213-02-shares", shares_exports]
+  ["20261213-02-shares", shares_exports],
+  ["20261228-01-usage-counts", usage_counts_exports]
 ];
 function createMigrator(sequelize, logger = void 0) {
   const context = sequelize.getQueryInterface();
@@ -154683,6 +154805,7 @@ async function migrationStatus(sequelize) {
 
 // server/src/retention.ts
 var DAY_MS4 = 24 * 60 * 60 * 1e3;
+var USAGE_DAYS = 25 * 31;
 var INTERVAL_MS = 12 * 60 * 60 * 1e3;
 async function pruneOldRows(db, config2, now = Date.now()) {
   const reports = await db.ErrorReport.destroy({
@@ -154691,6 +154814,7 @@ async function pruneOldRows(db, config2, now = Date.now()) {
   const feedback = await db.Feedback.destroy({
     where: { createdAt: { [Op.lt]: new Date(now - config2.feedbackRetentionDays * DAY_MS4) } }
   });
+  await db.UsageCount.destroy({ where: { day: { [Op.lt]: dayOf(now - USAGE_DAYS * DAY_MS4) } } });
   const accounts = await pruneAccountRows(db, config2.library?.tombstoneDays ?? 30, now);
   return { reports, feedback, accounts };
 }
