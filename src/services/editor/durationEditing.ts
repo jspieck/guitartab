@@ -1,4 +1,5 @@
-import Song from '../../stores/song'
+import Song, { type Beat } from '../../stores/song'
+import { EPSILON } from '../../stores/settingsState'
 import type { Dots } from '../../utils/durationReplacer'
 import { tupletState } from '../../stores/tupletState'
 import { selectionState } from '../../stores/selectionState'
@@ -9,7 +10,7 @@ import Duration from '../../utils/duration'
 import { isRestDuration, noteLengthOf, restOf } from '../../utils/durationUtils'
 import { changeBeatDurationViaReplacer } from './durationReplacerAdapter'
 import { barWidthChangesRows } from './measureLayoutEngine'
-import { addNoteToBlock, tupletOnlyRests } from './noteCommands'
+import { tupletOnlyRests } from './noteCommands'
 import { redrawTrack } from './layoutInvalidation'
 import type { TabDurationHost } from './durationCommands'
 
@@ -66,39 +67,9 @@ export function isNotePlaceable(
         showNotification('Not enough space in the bar.', 'error')
         return false
       }
-    } else {
-      const startTupletId = blockObj[beatId].tupletId
-      // new duration is longer than previous duration
-      // check if so many rests can be deleted that note length is reached
-      const diff = newDuration - previousDuration
-
-      let reachedSpace = 0
-      for (let p = beatId + 1; p < blockObj.length; p += 1) {
-        // check for rests that can be deleted
-        if (blockObj[p].tuplet == null || blockObj[p].tupletId !== startTupletId) {
-          break
-        } else if (blockObj[p].duration.length !== 1) {
-          reachedSpace += Duration.getDurationOfNote(blockObj[p], true)
-          if (reachedSpace >= diff) {
-            const currentDiff = reachedSpace - diff
-            if (!(
-              currentDiff < 1 ||
-              (currentDiff - Math.floor(currentDiff) === 0.25 && currentDiff < 3.25)
-            )) {
-              break
-            }
-          }
-        }
-      }
-      const currentDiff = reachedSpace - diff
-      if (
-        reachedSpace < diff ||
-        (currentDiff > 0 && currentDiff < 1) ||
-        (currentDiff - Math.floor(currentDiff) === 0.25 && currentDiff < 3.25)
-      ) {
-        showNotification('Not enough space in the bar.', 'error')
-        return false
-      }
+    } else if (planTupletGrowth(blockObj, beatId, newDuration - previousDuration) == null) {
+      showNotification('Not enough space in the bar.', 'error')
+      return false
     }
   }
   return true
@@ -147,14 +118,9 @@ export function setTuplet(
     const notes = []
     for (let k = 0; k < Song.tracks[trackId].numStrings; k += 1) {
       if (beat.notes[k] != null) {
-        if (beat.notes[k]!.tieBegin) {
-          notes[k] = { fret: beat.notes[k]!.fret, tied: true }
-        } else if (beat.notes[k]!.tied) {
-          const noteTiedTo = beat.notes[k]!.tiedTo
-          const { fret } = Song.measures[trackId][noteTiedTo.blockId][voiceId][noteTiedTo.beatId].notes[
-            k
-          ] ?? { fret: -1 }
-          notes[k] = { fret, tied: true }
+        // a tied note has the fret of the note it continues
+        if (beat.notes[k]!.tieBegin || beat.notes[k]!.tied) {
+          notes[k] = { ...Song.defaultNote(), fret: beat.notes[k]!.fret, tied: true }
         }
       }
     }
@@ -180,8 +146,7 @@ export function setTuplet(
     // only keep selected note and delete rest
     const nextBeat = Song.getBeat({ trackId, blockId, voiceId, beatId })
     const tupletIdToSearchFor = nextBeat.tupletId
-    // '' marks a cleared slot; keep the beat's length rather than storing an empty one
-    nextBeat.duration = tupletState.groups[nextBeat.tupletId].originalDuration || nextBeat.duration
+    nextBeat.duration = tupletState.groups[nextBeat.tupletId]?.originalDuration || nextBeat.duration
     // dont keep dot if tuplet is eliminated
     nextBeat.dotted = false
     nextBeat.doubleDotted = false
@@ -202,8 +167,6 @@ export function setTuplet(
         i -= 1
       }
     }
-    // The removed group's own id (the beat's id was reset above; this used to write groups[-1]).
-    tupletState.groups[tupletIdToSearchFor] = { originalDuration: '' }
     selectionState.cursor.beatId = beatId
   }
   // New notes take the length of the beat the cursor lands on.
@@ -211,118 +174,104 @@ export function setTuplet(
   return true
 }
 
-/** Takes `diff` ticks from the rests after a tuplet beat, filling any remainder with short rests. */
-function deleteRestForTuplet(
-  trackId: number,
-  blockId: number,
-  voiceId: number,
+type RestValue = Pick<Beat, 'duration' | 'dotted' | 'doubleDotted'>
+
+/** Every note value up to a quarter, longest first, with and without dots. */
+const SHORT_VALUES: { value: RestValue; ticks: number }[] = (['q', 'e', 's', 't', 'z', 'o'] as const)
+  .flatMap((code) =>
+    [
+      { dotted: false, doubleDotted: false },
+      { dotted: true, doubleDotted: false },
+      { dotted: false, doubleDotted: true },
+    ].map((dots) => {
+      const value: RestValue = { duration: restOf(code), ...dots }
+      return { value, ticks: Duration.getDurationOfNote({ ...value, tuplet: null }, true) }
+    }),
+  )
+  .sort((left, right) => right.ticks - left.ticks)
+
+/**
+ * Rests that add up to exactly `ticks` (plain ones first, then the fewest for a remainder that
+ * needs dots), or null when no note values do (a quarter of a tick, left by dots on 64ths).
+ */
+function restsFor(ticks: number): RestValue[] | null {
+  const rests: RestValue[] = []
+  let left = ticks
+  while (left >= Duration.getDurationOfType('e') || (left > EPSILON && isPlainSum(left))) {
+    const longest = Duration.greatestNoteValueIn(left)
+    rests.push({ duration: restOf(Duration.typeToString(longest)), dotted: false, doubleDotted: false })
+    left -= longest
+  }
+  for (let count = 0; count <= 3; count += 1) {
+    const rest = exactly(left, count)
+    if (rest != null) return [...rests, ...rest]
+  }
+  return null
+}
+
+/** Plain values add up to it: a multiple of a 128th. */
+const isPlainSum = (ticks: number) => Math.abs(ticks * 2 - Math.round(ticks * 2)) < EPSILON
+
+/** `count` short values that make exactly `ticks`. */
+function exactly(ticks: number, count: number): RestValue[] | null {
+  if (count === 0) return Math.abs(ticks) < EPSILON ? [] : null
+  for (const { value, ticks: length } of SHORT_VALUES) {
+    const others = length <= ticks + EPSILON ? exactly(ticks - length, count - 1) : null
+    if (others != null) return [value, ...others]
+  }
+  return null
+}
+
+/**
+ * The rests of its group a tuplet beat takes to grow by `ticks` (the notes between them move
+ * right), and what goes back as shorter rests after the last one. Null without enough of them.
+ */
+function planTupletGrowth(
+  bar: readonly Beat[],
   beatId: number,
-  diff: number,
-) {
-  const blockObj = Song.measures[trackId][blockId][voiceId]
-  const startTupletId = blockObj[beatId].tupletId
-  const startTuplet = blockObj[beatId].tuplet
-  // Delete all found rest notes and move notes after the deleted rests to new position
-  let reachedSpace = 0
-  let currentDiff: number
-  let p: number
-  for (p = beatId + 1; p < blockObj.length; p += 1) {
-    // MOVE NOTES RIGHT
-    if (blockObj[p].duration.length !== 1) {
-      reachedSpace += Duration.getDurationOfNote(blockObj[p], true)
-      blockObj.splice(p, 1)
-      p -= 1
-
-      if (reachedSpace >= diff) {
-        currentDiff = reachedSpace - diff
-        if (!(
-          (currentDiff > 0 && currentDiff < 1) ||
-          (currentDiff - Math.floor(currentDiff) === 0.25 && currentDiff < 3.25)
-        )) {
-          p += 1
-          break
-        }
-      }
-    }
+  ticks: number,
+): { taken: number[]; givenBack: RestValue[] } | null {
+  const { tupletId } = bar[beatId]
+  const taken: number[] = []
+  let reached = 0
+  for (let i = beatId + 1; i < bar.length; i += 1) {
+    if (bar[i].tuplet == null || bar[i].tupletId !== tupletId) break
+    if (!isRestDuration(bar[i].duration)) continue
+    taken.push(i)
+    reached += Duration.getDurationOfNote(bar[i], true)
+    const givenBack = reached >= ticks - EPSILON ? restsFor(reached - ticks) : null
+    if (givenBack != null) return { taken, givenBack }
   }
+  return null
+}
 
-  currentDiff = reachedSpace - diff
-  // insert new rest that not too much gets deleted
-  // (e.g. quarter rest deleted, but only eighth needed)
-  let insertPosition = p
-  if (currentDiff - Math.floor(currentDiff) === 0.25) {
-    // add a dotted 64th and double dotted 64th
-    blockObj.splice(insertPosition, 0, {
-      ...Song.defaultMeasure(),
-      ...{
-        duration: 'zr',
-        dotted: true,
-        notes: [],
-        tuplet: startTuplet,
-        tupletId: startTupletId,
-      },
-    })
-    p += 1
-    insertPosition += 1
-    blockObj.splice(insertPosition, 0, {
-      ...Song.defaultMeasure(),
-      ...{
-        duration: 'zr',
-        doubleDotted: true,
-        notes: [],
-        tuplet: startTuplet,
-        tupletId: startTupletId,
-      },
-    })
-    p += 1
-    currentDiff -= 3.25
-  } else if (currentDiff - Math.floor(currentDiff) === 0.5) {
-    // add a dotted 64th and double dotted 64th
-    blockObj.splice(insertPosition, 0, {
-      ...Song.defaultMeasure(),
-      ...{
-        duration: 'zr',
-        dotted: true,
-        notes: [],
-        tuplet: startTuplet,
-        tupletId: startTupletId,
-      },
-    })
-    p += 1
-    currentDiff -= 1.5
-  } else if (currentDiff - Math.floor(currentDiff) === 0.75) {
-    // add a double dotted 64th
-    blockObj.splice(insertPosition, 0, {
-      ...Song.defaultMeasure(),
-      ...{
-        duration: 'zr',
-        doubleDotted: true,
-        notes: [],
-        tuplet: startTuplet,
-        tupletId: startTupletId,
-      },
-    })
-    p += 1
-    currentDiff -= 1.75
+function tupletRests(like: Beat, rests: readonly RestValue[]): Beat[] {
+  const { tuplet, tupletId } = like
+  return rests.map((rest) => ({ ...Song.defaultMeasure(), ...rest, notes: [], tuplet, tupletId }))
+}
+
+/**
+ * Makes a tuplet beat `ticks` longer (or shorter, below 0), its group keeping its length. False
+ * (nothing changed) when the group's rests don't allow it.
+ */
+function resizeInTuplet(bar: Beat[], beatId: number, ticks: number): boolean {
+  if (ticks <= 0) {
+    const rests = restsFor(-ticks)
+    if (rests == null) return false
+    bar.splice(beatId + 1, 0, ...tupletRests(bar[beatId], rests))
+    return true
   }
+  const plan = planTupletGrowth(bar, beatId, ticks)
+  if (plan == null) return false
+  const last = plan.taken[plan.taken.length - 1]
+  bar.splice(last + 1, 0, ...tupletRests(bar[beatId], plan.givenBack))
+  for (const i of plan.taken.reverse()) bar.splice(i, 1)
+  return true
+}
 
-  for (let l = 0, n = currentDiff; l < n; l += 1) {
-    if (currentDiff <= 0) break
-    // fill with greatest 2potence and fill the rest with eighths
-    const nearest2Potence = Duration.greatestNoteValueIn(currentDiff)
-    // if note smaller 16th the block gets bigger and we have to rescale
-    currentDiff -= nearest2Potence
-
-    blockObj.splice(p + l, 0, {
-      ...Song.defaultMeasure(),
-      ...{
-        duration: restOf(Duration.typeToString(nearest2Potence)),
-        notes: [],
-        tuplet: startTuplet,
-        tupletId: startTupletId,
-      },
-    })
-  }
+function notEnoughSpace(): { applied: false; rescale: false } {
+  showNotification('Not enough space in the bar.', 'error')
+  return { applied: false, rescale: false }
 }
 
 /**
@@ -355,151 +304,14 @@ export function changeBeatDuration(
       noteLength,
       previousDots,
     )
-    if (!result.success) {
-      showNotification('Not enough space in the bar.', 'error')
-      return { applied: false, rescale: false }
-    }
+    if (!result.success) return notEnoughSpace()
     return { applied: true, rescale: result.rescaleNeeded }
   }
 
-  // Tuplet path — kept as-is for now (complex tuplet-specific rules)
-  let rescaleNecessary = false
-  if (newDuration < previousDuration) {
-    let diff = previousDuration - newDuration
-    blockObj[beatId].duration = noteLength
-    let preNotes = 1
-
-    const tupletIdToSearchFor = blockObj[beatId].tupletId
-    let startSearchIndex = 0
-    let endSearchIndex = blockObj.length
-    let isFirst = true
-    for (let w = 0; w < blockObj.length; w += 1) {
-      if (blockObj[w].tuplet != null && blockObj[w].tupletId === tupletIdToSearchFor) {
-        if (isFirst) {
-          startSearchIndex = w
-          isFirst = false
-        }
-      } else if (!isFirst) {
-        endSearchIndex = w
-        break
-      }
-    }
-
-    // Handle fractional tick remainders
-    const EPS = 1e-9
-    const frac = diff - Math.floor(diff + EPS)
-
-    if (Math.abs(frac - 0.5) < EPS) {
-      let noteFound = false
-      for (let w = startSearchIndex; w < endSearchIndex; w += 1) {
-        if (w !== beatId && Math.abs(Duration.getDurationOfNote(blockObj[w], true) - 1.5) < EPS) {
-          blockObj[w].doubleDotted = false
-          blockObj[w].dotted = false
-          noteFound = true
-          break
-        }
-      }
-      if (noteFound) {
-        addNoteToBlock(trackId, blockId, voiceId, beatId + 1, 'zr', true, blockObj[beatId], false, false)
-        diff = Math.floor(diff + EPS)
-        preNotes += 1
-      } else if (previousDuration >= newDuration + 1.5 - EPS) {
-        addNoteToBlock(trackId, blockId, voiceId, beatId + 1, 'zr', true, blockObj[beatId], true, false)
-        diff = previousDuration - (newDuration + 1.5)
-        preNotes += 1
-      } else {
-        return { applied: false, rescale: false }
-      }
-    } else if (Math.abs(frac - 0.75) < EPS) {
-      let noteFound = false
-      for (let w = startSearchIndex; w < endSearchIndex; w += 1) {
-        if (w !== beatId && Math.abs(Duration.getDurationOfNote(blockObj[w], true) - 1.75) < EPS) {
-          blockObj[w].doubleDotted = false
-          blockObj[w].dotted = true
-          noteFound = true
-          break
-        }
-      }
-      if (noteFound) {
-        addNoteToBlock(trackId, blockId, voiceId, beatId + 1, 'zr', true, blockObj[beatId], false, false)
-        diff = Math.floor(diff + EPS)
-        preNotes += 1
-      } else if (previousDuration >= newDuration + 1.75 - EPS) {
-        addNoteToBlock(trackId, blockId, voiceId, beatId + 1, 'zr', true, blockObj[beatId], false, true)
-        diff = previousDuration - (newDuration + 1.75)
-        preNotes += 1
-      } else {
-        return { applied: false, rescale: false }
-      }
-    } else if (Math.abs(frac - 0.25) < EPS) {
-      let noteFound = false
-      for (let w = startSearchIndex; w < endSearchIndex; w += 1) {
-        if (w !== beatId && Math.abs(Duration.getDurationOfNote(blockObj[w], true) - 1.75) < EPS) {
-          blockObj[w].doubleDotted = false
-          blockObj[w].dotted = false
-          noteFound = true
-          break
-        }
-      }
-      if (noteFound) {
-        addNoteToBlock(trackId, blockId, voiceId, beatId + 1, 'zr', true, blockObj[beatId], false, false)
-        diff = Math.floor(diff + EPS)
-        preNotes += 1
-      } else if (previousDuration >= newDuration + 3.25 - EPS) {
-        addNoteToBlock(trackId, blockId, voiceId, beatId + 1, 'zr', true, blockObj[beatId], true, false)
-        addNoteToBlock(trackId, blockId, voiceId, beatId + 1, 'zr', true, blockObj[beatId], false, true)
-        diff = previousDuration - (newDuration + 3.25)
-        preNotes += 2
-      } else {
-        return { applied: false, rescale: false }
-      }
-    }
-
-    for (let l = 0, n = diff; l < n; l += 1) {
-      if (diff <= 0) break
-      const nearest2Potence = Duration.greatestNoteValueIn(diff)
-      if (nearest2Potence <= Duration.getDurationOfType('s')) {
-        rescaleNecessary = true
-      }
-      diff -= nearest2Potence
-
-      addNoteToBlock(
-        trackId,
-        blockId,
-        voiceId,
-        beatId + preNotes + l,
-        restOf(Duration.typeToString(nearest2Potence)),
-        true,
-        blockObj[beatId],
-        false,
-        false,
-      )
-    }
-  } else if (newDuration === previousDuration) {
-    blockObj[beatId].duration = noteLength
-  } else {
-    const startTupletId = blockObj[beatId].tupletId
-    const diff = newDuration - previousDuration
-    let reachedSpace = 0
-    for (let p = beatId + 1; p < blockObj.length; p += 1) {
-      if (reachedSpace >= diff) break
-      if (blockObj[p].tuplet == null || blockObj[p].tupletId !== startTupletId) {
-        break
-      } else if (blockObj[p].duration.length !== 1) {
-        reachedSpace += Duration.getDurationOfNote(blockObj[p], true)
-      }
-    }
-    if (reachedSpace >= diff) {
-      // The requested length, like the other branches; the input state still held the old one
-      // here, so the rests were taken but the note kept its length (incomplete tuplet).
-      blockObj[beatId].duration = noteLength
-      deleteRestForTuplet(trackId, blockId, voiceId, beatId, diff)
-      rescaleNecessary = true
-    } else {
-      showNotification('Not enough space in the bar.', 'error')
-      return { applied: false, rescale: false }
-    }
-  }
+  if (!resizeInTuplet(blockObj, beatId, newDuration - previousDuration)) return notEnoughSpace()
+  blockObj[beatId].duration = noteLength
+  // The group has other beats now, which may need another width.
+  const rescaleNecessary = newDuration !== previousDuration
   // set to rest if no note is set
   let isRest = true
   for (let i = 0; i < Song.tracks[trackId].numStrings; i += 1) {

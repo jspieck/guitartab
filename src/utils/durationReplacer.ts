@@ -173,7 +173,7 @@ export class DurationReplacer {
 
       const dotted = base + base / 2
       const doubleDotted = base + base / 2 + base / 4
-      // '' for remainders below a 128th (tuplet rounding); their ticks still count.
+      // '' for remainders below a 128th; their ticks still count (`changeDuration` refuses those).
       const code = DurationReplacer.codeFromTicks(base) as NoteLengthCode
 
       if (doubleDotted <= remaining + EPS && doubleDotted - remaining > -EPS) {
@@ -381,22 +381,14 @@ export class DurationReplacer {
       return { beats: result, rescaleNeeded: false, success: true }
     }
 
-    if (newTicks < oldTicks) {
-      const { beats: newBeats, rescaleNeeded } = DurationReplacer.shrink(
-        beats,
-        beatIndex,
-        newDurationCode,
-        dots,
-      )
-      return { beats: newBeats, rescaleNeeded, success: true }
-    }
-
-    const {
-      beats: newBeats,
-      rescaleNeeded,
-      success,
-    } = DurationReplacer.grow(beats, beatIndex, newDurationCode, dots)
-    return { beats: newBeats, rescaleNeeded, success }
+    const changed =
+      newTicks < oldTicks
+        ? { ...DurationReplacer.shrink(beats, beatIndex, newDurationCode, dots), success: true }
+        : DurationReplacer.grow(beats, beatIndex, newDurationCode, dots)
+    // Dots on the shortest notes can leave less than a 128th over, which no rest fills.
+    const unfillable = changed.insertedRests.some((rest) => rest.ticks < DURATION_TICKS.o)
+    if (unfillable) return { beats: [...beats], rescaleNeeded: false, success: false }
+    return { beats: changed.beats, rescaleNeeded: changed.rescaleNeeded, success: changed.success }
   }
 
   // ── Utility: verify measure integrity ───────────────────────────────────

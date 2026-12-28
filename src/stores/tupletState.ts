@@ -6,11 +6,14 @@ import type { BeatDuration } from '../types/tab'
  * duration changes, removing the tuplet and classical notation need.
  */
 export const tupletState = {
-  /** The replaced length per tuplet id; '' for a removed tuplet. */
+  /** The replaced length per tuplet id. Entries stay when a tuplet is removed: undo brings it back. */
   groups: [] as { originalDuration: BeatDuration | '' }[],
-  /** Id for the next tuplet the user creates. */
+  /**
+   * Id for the next tuplet, created by the user or found while filling bars. One counter for
+   * both: two used to hand out the same id, and removing one tuplet then hit the other.
+   */
   nextId: 0,
-  /** Numbering while bars are filled (`fillBeat`): last id handed out, beats left in the group. */
+  /** Numbering while bars are filled (`fillBeat`): the current group's id, beats left in it. */
   fillId: 0,
   fillRemaining: 0,
 }

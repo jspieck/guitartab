@@ -2,6 +2,9 @@ import { expect, test, type Page } from './test'
 import { expectNoAxeViolations } from './axe'
 import { waitForEditorShell, waitForSoundFont } from './helpers'
 
+// Wide enough for the File buttons on the bar (at 1280 px they fold into the File menu).
+test.use({ viewport: { width: 1400, height: 800 } })
+
 // Backing tracks from a chord progression (audit Big win 39): the Jam dialog.
 
 async function songState(page: Page) {

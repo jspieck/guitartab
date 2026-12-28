@@ -155,8 +155,8 @@ export function firstBeatOfLoop(
 
 /**
  * The next beat of a voice from a position in a bar (whole notes), respecting the loop
- * interval's end; `songTime` is the song clock at that position. Null when the loop
- * (inside one bar) holds no beat of this voice.
+ * interval's end; `songTime` is the song clock at that position. Null when the loop holds no
+ * beat of this voice.
  */
 export function nextBeatFrom(
   song: PlaybackSong,
@@ -178,17 +178,14 @@ export function nextBeatFrom(
     }
     ticks += Duration.getDurationOfNote(beats[beatId], false)
   }
-  if (loop != null && loop.startBlock === loop.endBlock) {
-    // (counts on from where the search above stopped, as the original did)
-    let found = false
-    for (let beatId = 0; beatId < beats.length; beatId += 1) {
-      if (ticks / 64 >= loop.startRatio - EPSILON && ticks / 64 < loop.endRatio - EPSILON) {
-        found = true
-        break
-      }
-      ticks += Duration.getDurationOfNote(beats[beatId], false)
-    }
-    if (!found) return null
+  // After the last beat of the loop its first one comes next. (This returned null for a loop inside
+  // one bar, which silenced the voice when the speed or the loop changed during its last beat, and
+  // the start of the bar instead of the loop's for a longer one.)
+  if (loop != null && loop.endBlock === blockId && sequence.blockAt(sequenceIndex + 1) === loop.startBlock) {
+    const first = firstBeatOfLoop(song, sequence, trackId, voiceId, loop, sequenceIndex + 1)
+    if (first == null) return null
+    const { distanceToNextNote, ...ref } = first
+    return { ...ref, time: songTime + loop.endRatio - ratio + distanceToNextNote }
   }
   return {
     beatId: 0,
@@ -200,7 +197,7 @@ export function nextBeatFrom(
 
 /**
  * For every track and voice, the first beat at or after `ticks` into a bar (the sequence's
- * bar at `sequenceIndex`), or the next bar's first beat when the voice has none there.
+ * bar at `sequenceIndex`), or the next bar's (or the loop's) first beat when it has none there.
  */
 export function beatsFromPosition(
   song: PlaybackSong,
@@ -208,27 +205,12 @@ export function beatsFromPosition(
   blockId: number,
   ticks: number,
   sequenceIndex: number,
+  loop: Interval | null,
 ): (NextBeat | null)[][] {
-  return song.measures.map((track) => {
-    const voices: (NextBeat | null)[] = []
-    for (let voiceId = 0; voiceId < song.numVoices; voiceId += 1) {
-      const beats = track[blockId][voiceId]
-      let reached = 0
-      let next: NextBeat | null = null
-      for (let beatId = 0; beatId < beats.length; beatId += 1) {
-        if (reached >= ticks) {
-          next = { time: reached / 64, blockId, sequenceIndex, beatId }
-          break
-        }
-        reached += Duration.getDurationOfNote(beats[beatId], false)
-      }
-      voices[voiceId] = next ?? {
-        time: reached / 64,
-        blockId: sequence.blockAt(sequenceIndex + 1),
-        sequenceIndex: sequenceIndex + 1,
-        beatId: 0,
-      }
-    }
-    return voices
-  })
+  const at = ticks / 64
+  return song.measures.map((_track, trackId) =>
+    Array.from({ length: song.numVoices }, (_voice, voiceId) =>
+      nextBeatFrom(song, sequence, trackId, voiceId, blockId, at, loop, sequenceIndex, at),
+    ),
+  )
 }

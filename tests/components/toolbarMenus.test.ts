@@ -108,7 +108,7 @@ describe('PracticeControls', () => {
       const input = document.querySelector<HTMLInputElement>('#speedTrainerEnabled')
       if (!input) throw new Error('practice options not loaded yet')
       return input
-    })
+    }, 15_000)
     enabled.checked = true
     enabled.dispatchEvent(new Event('change'))
     expect(practiceState.trainer).toBe(true)

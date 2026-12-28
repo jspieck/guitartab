@@ -52,6 +52,8 @@ const MODULE_CHUNKS: Record<string, string[]> = {
     '/src/services/editor/selectionCommands.ts',
     '/src/utils/transpose.ts',
   ],
+  // The drum step grid: only its dialog reads and writes bars that way.
+  'drum-grid': ['/src/services/editor/drumGridEditing.ts', '/src/utils/drumGrid.ts'],
   // The sheet view panel (notation, score tracks, their order and spacing): opened from the
   // toolbar's view switcher; only the switcher itself is at startup.
   'sheet-view': [
@@ -371,19 +373,23 @@ export default defineConfig({
     environment: 'node',
     setupFiles: ['./tests/setup.ts'],
     // server/ has its own config (server/vitest.config.ts, npm run test:server).
-    exclude: ['**/node_modules/**', '**/dist/**', 'e2e/**', 'server/**'],
+    exclude: ['**/node_modules/**', '**/dist/**', '**/.stryker-tmp/**', 'e2e/**', 'server/**'],
+    // A cold disk cache or a busy machine makes the first dynamic imports and source scans slow;
+    // Vitest's 5 s failed healthy tests there.
+    testTimeout: 30_000,
+    hookTimeout: 30_000,
     coverage: {
       provider: 'v8',
       include: ['src/**/*.{ts,vue}'],
       exclude: ['src/**/*.d.ts'],
       reporter: ['text-summary', 'html'],
       reportsDirectory: 'coverage',
-      // Floors a little under the measured coverage (2026-10-17); raise them as tests are added.
+      // Floors a little under the measured coverage (2026-12-27); raise them as tests are added.
       thresholds: {
-        'src/services/*.ts': { statements: 70, branches: 63, functions: 64, lines: 70 },
-        'src/services/editor/**': { statements: 39, branches: 28, functions: 36, lines: 39 },
-        'src/utils/**': { statements: 57, branches: 50, functions: 58, lines: 59 },
-        'src/stores/**': { statements: 49, branches: 38, functions: 37, lines: 49 },
+        'src/services/*.ts': { statements: 81, branches: 75, functions: 79, lines: 82 },
+        'src/services/editor/**': { statements: 79, branches: 70, functions: 71, lines: 79 },
+        'src/utils/**': { statements: 84, branches: 76, functions: 86, lines: 84 },
+        'src/stores/**': { statements: 77, branches: 63, functions: 73, lines: 77 },
       },
     },
   },

@@ -1,30 +1,9 @@
-import Song, { type Beat } from '../../stores/song'
+import Song from '../../stores/song'
 import Settings from '../../stores/settingsState'
 import { recordBarEdit } from './editCommands'
 import { classicalNotation } from '../notation/classicalNotationAdapter'
 import type { BeatDuration } from '../../types/tab'
 import { noteLengthOf, restOf } from '../../utils/durationUtils'
-
-export function addNoteToBlock(
-  trackId: number,
-  blockId: number,
-  voiceId: number,
-  newBeatId: number,
-  duration: BeatDuration,
-  isTuplet: boolean,
-  beat: Beat,
-  dotted: boolean,
-  doubleDotted: boolean,
-): void {
-  const blockObj = Song.measures[trackId][blockId][voiceId]
-  Song.setBeat(trackId, blockId, voiceId, newBeatId, duration)
-  blockObj[newBeatId].dotted = dotted
-  blockObj[newBeatId].doubleDotted = doubleDotted
-  if (isTuplet) {
-    blockObj[newBeatId].tuplet = beat.tuplet
-    blockObj[newBeatId].tupletId = beat.tupletId
-  }
-}
 
 export function tupletOnlyRests(
   startBeatId: number,

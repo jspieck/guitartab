@@ -25,6 +25,8 @@ export default [
       'node_modules/**',
       'public/**',
       'coverage/**',
+      '.stryker-tmp/**',
+      'reports/**',
       'test-results/**',
       'playwright-report/**',
       'src/vue-shims.d.ts',

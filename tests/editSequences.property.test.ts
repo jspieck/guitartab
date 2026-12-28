@@ -4,7 +4,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { toRaw } from 'vue'
 
 /**
- * Random edit sequences through the real key dispatcher (audit Big win 35): fast-check presses
+ * Random edit sequences through the real key dispatcher (audit Big win 35), with a few commands
+ * that have no key (bars, time signatures, voices, 5- and 6-tuplets) and two start songs, one
+ * loaded with triplets and a note tied over two bar lines, each with an empty bass and drum
+ * track to switch to: fast-check presses
  * a few dozen keys at a time (frets, moves, note lengths, dots, tuplets, rests, ties, inserting
  * and deleting beats, selecting, transposing, cut/copy/paste, undo/redo). After every key the
  * song invariants and the editor state must hold; at the end, undoing everything must give
@@ -26,6 +29,8 @@ vi.mock('../src/services/playback', () => {
     adaptToLoopChange: vi.fn(),
     jumpToPosition: vi.fn(),
     followTrackChange: vi.fn(),
+    stop: vi.fn(),
+    resetPosition: vi.fn(),
   }
   return { default: stub, playback: stub }
 })
@@ -40,7 +45,62 @@ let keyDown: (event: KeyboardEvent) => void
 interface Key {
   key: string
   init?: KeyboardEventInit
+  /** A command without a key (toolbar, menu, sequencer), run instead of pressing one. */
+  run?: () => Promise<void>
 }
+
+const structure = () => import('../src/services/editor/measureStructureCommands')
+const cursorNow = async () => (await import('../src/stores/selectionState')).selectionState.cursor
+
+const COMMANDS: Key[] = [
+  { key: '<add bar>', run: async () => (await structure()).addBlock() },
+  { key: '<remove bar>', run: async () => (await structure()).removeBlock() },
+  { key: '<insert bar>', run: async () => (await structure()).insertBars((await cursorNow()).blockId, 1) },
+  ...[5, 6].map((count) => ({
+    key: `<tuplet ${count}>`,
+    run: async () => {
+      ;(await import('../src/services/editor/rhythmCommands')).setTupletAtCursor(count)
+    },
+  })),
+  ...[0, 1].map((voice) => ({
+    key: `<voice ${voice + 1}>`,
+    run: async () =>
+      (await import('../src/services/editor/trackLoading')).switchTrack(Song.currentTrackId, voice),
+  })),
+  ...['guitar', 'bass', 'drums'].map((name, trackId) => ({
+    key: `<${name}>`,
+    run: async () => (await import('../src/services/editor/trackLoading')).switchTrack(trackId, 0),
+  })),
+  {
+    key: '<double dot>',
+    run: async () => {
+      const { noteLengthSpecialSelect } = await import('../src/services/editor/durationModifierCommands')
+      noteLengthSpecialSelect('doubleDotted', 3, null)
+    },
+  },
+  ...[
+    [3, 4],
+    [4, 4],
+    [7, 8],
+  ].map(([numerator, denominator]) => ({
+    key: `<${numerator}/${denominator}>`,
+    run: async () => {
+      const { recordBarEdit } = await import('../src/services/editor/editCommands')
+      const { fitBarsToTimeSignature } = await import('../src/services/editor/timeSignatureCommands')
+      const { blockId } = await cursorNow()
+      const blockIds = Song.measureMeta.map((_, id) => id).slice(blockId)
+      recordBarEdit('Time signature', { trackId: 0, blockIds, allTracks: true }, () => {
+        // as the dialog does: the new signature counts up to the next change
+        for (let id = blockId; id < Song.measureMeta.length; id += 1) {
+          if (id !== blockId && Song.measureMeta[id].timeMeterPresent) break
+          Object.assign(Song.measureMeta[id], { numerator, denominator })
+        }
+        Song.measureMeta[blockId].timeMeterPresent = true
+        return fitBarsToTimeSignature(blockId)
+      })
+    },
+  })),
+]
 
 const ctrl = (key: string, shiftKey = false): Key => ({ key, init: { ctrlKey: true, shiftKey } })
 const KEYS: Key[] = [
@@ -71,6 +131,17 @@ const KEYS: Key[] = [
   ctrl('v', true),
   ctrl('z'),
   ctrl('y'),
+  ...COMMANDS,
+]
+
+/** Only what changes lengths: short notes, dots and tuplets on top of each other. */
+const LENGTH_KEYS: Key[] = [
+  ...['5', 'r', 'Delete', 'ArrowLeft', 'ArrowRight', 'ArrowRight'].map((key) => ({ key })),
+  ...'whqestzest'.split('').map((key) => ({ key })),
+  ...'...'.split('').map((key) => ({ key })),
+  { key: '3', init: { altKey: true } },
+  ...COMMANDS.filter(({ key }) => key.startsWith('<tuplet')),
+  ...new Array<Key>(4).fill(COMMANDS.find(({ key }) => key === '<double dot>')!),
 ]
 
 function beat(duration: string, frets: Record<number, number> = {}) {
@@ -94,6 +165,11 @@ function fingerprint(): string {
   return JSON.stringify(
     {
       meta: toRaw(Song.measureMeta),
+      tracks: toRaw(Song.tracks).map(({ drumMap, numStrings, strings }) => ({
+        drumMap,
+        numStrings,
+        strings,
+      })),
       bars: raw.map((bars) =>
         bars.map((voices) =>
           voices.map((beats) =>
@@ -109,8 +185,13 @@ function fingerprint(): string {
 // Fret entry joins two quick digits (1, 7 → 17) by time: a test clock keeps runs reproducible.
 let clock = 0
 
-async function press({ key, init }: Key): Promise<void> {
+async function press({ key, init, run }: Key): Promise<void> {
   clock += 100
+  if (run) {
+    await run()
+    await vi.dynamicImportSettled()
+    return
+  }
   const code = /^[a-z]$/i.test(key) ? `Key${key.toUpperCase()}` : /^[0-9]$/.test(key) ? `Digit${key}` : key
   keyDown(new KeyboardEvent('keydown', { key, code, cancelable: true, ...init }))
   await vi.dynamicImportSettled()
@@ -125,7 +206,22 @@ beforeEach(async () => {
   keyDown = (await import('../src/services/editor/keyboardDispatch')).handleKeyDown
 })
 
-async function setUpSong() {
+/** Fills the four bars with loaded triplets and a note that rings on over two bar lines. */
+function tupletsAndTies(): void {
+  const triplet = (fret: number) =>
+    [0, 1, 2].map((i) => Object.assign(beat('e', { 0: fret + i }), { tuplet: 3 }))
+  const ringing = (blockId: number, beatId: number, duration: string) => {
+    const made = beat(duration, { 1: 5 })
+    Object.assign(made.notes[1]!, { tied: true, tiedTo: { blockId, beatId } })
+    return made
+  }
+  Song.measures[0][0][0] = [...triplet(1), beat('q', { 0: 9 }), ...triplet(4), beat('q', { 1: 5 })]
+  Song.measures[0][1][0] = [ringing(0, 7, 'w')]
+  Song.measures[0][2][0] = [ringing(0, 7, 'q'), beat('qr'), beat('h', { 2: 7 })]
+  Song.measures[0][3][0] = [beat('hr'), ...triplet(7), beat('q', { 5: 12 })]
+}
+
+async function setUpSong(loaded: boolean) {
   const selection = (await import('../src/stores/selectionState')).selectionState
   const range = await import('../src/services/editor/rangeSelection')
   const bus = (await import('../src/utils/typedEventBus')).typedEventBus
@@ -147,8 +243,9 @@ async function setUpSong() {
   Song.measures[0][3][0] = [beat('q.', { 5: 12 }), beat('e', { 4: 0 }), beat('h', { 1: 1 })]
   Song.measures[0][3][0][0].duration = 'q'
   Song.measures[0][3][0][0].dotted = true
-  undoHistory.clear()
-  range.clearRange()
+  // Voice 2 is an empty bar's rest.
+  for (const voices of Song.measures[0]) voices[1] = [beat('wr')]
+  if (loaded) tupletsAndTies()
   clock += 60_000
   // Module state the keys change: reset it so every run (and a replayed seed) starts the same.
   Object.assign(noteInputState, { noteLength: 'e', tuplet: '3' })
@@ -158,6 +255,15 @@ async function setUpSong() {
     fillId: 0,
     fillRemaining: 0,
   })
+  if (loaded) (await import('../src/services/editor/trackLoading')).loadSongIntoEditor(0)
+  const { createNewTrack } = await structure()
+  createNewTrack(1, { name: 'Bass', channel: 33, numStrings: 4, strings: [28, 33, 38, 43] })
+  createNewTrack(2, { name: 'Drums', channel: 0, numStrings: 6, strings: [0, 0, 0, 0, 0, 0] })
+  undoHistory.clear()
+  range.clearRange()
+  Song.currentTrackId = 0
+  Song.currentVoiceId = 0
+  ;(await import('../src/stores/sequencerState')).setSequencerIndicator(0, 0)
   bus.off?.('navigation.setClickedPos')
   bus.on('navigation.setClickedPos', (pos) => Object.assign(selection.cursor, pos))
   // The clipboard is module state: start every run with the same content (bar 2's rest).
@@ -176,17 +282,21 @@ const REPLAY = process.env.GT_PROPERTY_SEED
   : {}
 
 describe('random edit sequences (property)', () => {
-  it(
-    'keep the song consistent, and undo/redo everything restores both ends exactly',
-    async () => {
+  it.each([
+    ['any edits', KEYS],
+    ['note lengths, dots and tuplets', LENGTH_KEYS],
+  ])(
+    '%s keep the song consistent, and undo/redo everything restores both ends exactly',
+    async (_name, keySet) => {
       const { takeSongInvariantFailures } = await import('../src/services/editor/songInvariantCheck')
       const { songInvariantProblems } = await import('../src/utils/songInvariants')
       const { editorStateProblems } = await import('../src/services/editor/editorStateCheck')
       await fc.assert(
         fc.asyncProperty(
-          fc.array(fc.constantFrom(...KEYS), { minLength: 1, maxLength: 30 }),
-          async (keys) => {
-            const undo = await setUpSong()
+          fc.array(fc.constantFrom(...keySet), { minLength: 1, maxLength: 30 }),
+          fc.boolean(),
+          async (keys, loaded) => {
+            const undo = await setUpSong(loaded)
             takeSongInvariantFailures()
             const start = fingerprint()
             expect(songInvariantProblems(toRaw(Song) as never)).toEqual([])

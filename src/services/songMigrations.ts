@@ -92,8 +92,9 @@ const META_FLAGS: [flag: string, field: string][] = [
 /**
  * `bpmPresent/bpm`, `markerPresent/marker`, `repeatAlternativePresent/repeatAlternative`
  * and `repeatClosePresent/repeatClose` became optional fields. Bar 0 always keeps a tempo.
+ * `keysAreSet`: the song was written since `keySignature` means the bar's key.
  */
-export function migrateMeasureMeta(measureMeta: unknown): void {
+export function migrateMeasureMeta(measureMeta: unknown, { keysAreSet = false } = {}): void {
   if (!Array.isArray(measureMeta)) return
   measureMeta.forEach((meta: Record<string, unknown> | null, blockId) => {
     if (meta == null || typeof meta !== 'object') return
@@ -104,19 +105,19 @@ export function migrateMeasureMeta(measureMeta: unknown): void {
       delete meta[flag]
     }
   })
-  migrateKeySignatures(measureMeta)
+  migrateKeySignatures(measureMeta, keysAreSet)
 }
 
 /**
  * `keySignature` used to default to -1 (which as fifths means F major) and wasn't drawn;
- * now it is the bar's key in fifths. A song whose bars all say -1 had no key: C.
+ * now it is the bar's key in fifths. An old song whose bars all say -1 had no key: C.
  */
-function migrateKeySignatures(measureMeta: (Record<string, unknown> | null)[]): void {
+function migrateKeySignatures(measureMeta: (Record<string, unknown> | null)[], keysAreSet: boolean): void {
   const bars = measureMeta.filter(
     (meta): meta is Record<string, unknown> =>
       meta != null && typeof meta === 'object' && 'keySignature' in meta,
   )
-  const unset = bars.every((meta) => meta.keySignature === -1)
+  const unset = !keysAreSet && bars.every((meta) => meta.keySignature === -1)
   for (const meta of bars) {
     const key = meta.keySignature
     const valid = !unset && typeof key === 'number' && Number.isFinite(key)

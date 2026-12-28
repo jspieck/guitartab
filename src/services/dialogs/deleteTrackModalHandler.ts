@@ -8,6 +8,7 @@ import { notifySongDataChanged } from '../appEvents'
 import { switchTrack } from '../editor/trackLoading'
 import { adaptRangeToTrackRemove } from '../editor/rangeSelection'
 import { sequencerState, setSequencerIndicator } from '../../stores/sequencerState'
+import { audioGraph } from '../audio/audioGraph'
 import { DIALOGS } from './dialogs'
 
 export class DeleteTrackModalHandler extends BaseModalHandler {
@@ -33,6 +34,12 @@ export class DeleteTrackModalHandler extends BaseModalHandler {
     Song.measures.splice(trackId, 1)
     Song.tracks.splice(trackId, 1)
     Song.playBackInstrument.splice(trackId, 1)
+    // per track too: left alone, the next track got the deleted one's chord library
+    Song.chordsMap.splice(trackId, 1)
+    Song.measureMoveHelper.splice(trackId, 1)
+
+    // The buses are per track number: the tracks after it played through their old neighbour's.
+    audioGraph.updateBusses(Song.playBackInstrument)
 
     // Update handlers and UI
     undoHistory.adaptToTrackRemove(trackId)

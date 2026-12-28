@@ -1,6 +1,9 @@
 import { expect, test, type Page } from './test'
 import { waitForEditorShell } from './helpers'
 
+// Wide enough for the File buttons on the bar (at 1280 px they fold into the File menu).
+test.use({ viewport: { width: 1400, height: 800 } })
+
 const AUTOSAVE_DEBOUNCE_MS = 3000
 
 async function enterNote(page: Page, fret: string): Promise<void> {

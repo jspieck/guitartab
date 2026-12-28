@@ -34,6 +34,7 @@ const BUDGETS_KB = {
   'toolbar-': 32,
   // Rhythm keys, keyboard selection, transpose (vite.config.ts MODULE_CHUNKS)
   'editing-tools-': 8,
+  'drum-grid-': 4,
   'demoArrangement-': 10,
   // Amp and cabinet simulation (audit Big win 21), loaded when a track's amp is on
   'amp-sim-': 4,
@@ -188,6 +189,7 @@ const LAZY_CHUNKS = [
   'zip-',
   'color-picker-',
   'editing-tools-',
+  'drum-grid-',
   'sheet-view-',
   'amp-sim-',
   'tuner-',

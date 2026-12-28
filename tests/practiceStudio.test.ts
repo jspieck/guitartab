@@ -146,8 +146,8 @@ describe('practice memory and section loops', () => {
     recordingLink.current = null
     memory.recallPractice()
     expect(recordingLink.current).toEqual(saved.recording)
-    // loading the recording is the lazy chunk's job
-    await vi.waitFor(() => expect(recordingSession.startRecordingSession).toHaveBeenCalled())
+    // loading the recording is the lazy chunk's job (its first import can take over 1 s under load)
+    await vi.waitFor(() => expect(recordingSession.startRecordingSession).toHaveBeenCalled(), 15_000)
 
     memory.recallPractice({ playbackRate: 1, loop: null })
     expect(recordingLink.current).toBeNull()

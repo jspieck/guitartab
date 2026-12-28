@@ -55,7 +55,7 @@ Inside `services/` the layering is not strict. The editor, playback and audio ca
 - `stores/songState.ts` holds that data as one `reactive` object; it is the single source of truth.
 - `stores/song.ts` exports `Song`, a `Proxy` over `songState` that adds accessors (`findBeat`, `getBeat`, `getNote`, …) and default objects. Reads and writes go straight to `songState`, so `Song.measures[...] = ...` is reactive. Prefer the accessors over indexing by hand, and `toRaw` for bulk reads.
 - **String order:** string index 0 is the *lowest* string (pitch = tuning + fret), drawn on the bottom tab line. `stringLine()` in `utils/tabStrings.ts` converts a string index to a screen line. The exception is chord `frets[]`, stored highest string first.
-- Durations are in ticks (whole note = 64), `utils/duration.ts`. Tuplet group ids and fill counters are `stores/tupletState.ts`.
+- Durations are in ticks (whole note = 64), `utils/duration.ts`. Tuplet group ids and fill counters are `stores/tupletState.ts` (one id counter for tuplets made by hand and found on load; ids are internal and renumbered on load).
 - `.gt` files and autosave drafts from older versions are upgraded on load by `services/songMigrations.ts`; changing a field means adding a migration step there.
 
 ## Rendering the tab
@@ -99,7 +99,9 @@ GuitarTabView.vue
 | time signatures | `timeSignatureCommands.ts` |
 | effects on beats, notes and bars | `effectToggles.ts`, `notationCommands.ts`, `dynamicsCommands.ts`, `services/menuEffectMutations.ts` |
 | song tempo, track volume, chord library, track settings | `songSettingsCommands.ts` (`recordTrackEdit`), `recordSongInfoEdit` |
-| copy, cut and paste | `clipboard.ts` (copies are snapshots; without a range they take the cursor's beat and paste from the cursor on; `pasteAsNewBars`) |
+| copy, cut and paste | `clipboard.ts` (copies are snapshots; without a range they take the cursor's beat and paste from the cursor on; `pasteAsNewBars`; on a track with other strings notes move to one that has the pitch, or are left out with a message; drums and pitched tracks don't mix) |
+| ties after beats or bars moved | `tieReferences.ts` (`note.tiedTo` is a position, corrected after each edit) |
+| drum step grid | `drumGridEditing.ts` (lazy chunk `drum-grid`), pure part `utils/drumGrid.ts` |
 | bars inserted in the middle | `insertBars` in `measureStructureCommands.ts` (shifts `tiedTo` and automations; one command, so it nests in a paste) |
 | rhythm keys: dot, tuplet, tie, insert/delete beat | `rhythmCommands.ts` (lazy `editing-tools` chunk); rest at the cursor: `makeRestAtCursor` in `noteEntry.ts` |
 | keyboard selection, transpose | `selectionCommands.ts` (lazy), placing transposed notes on strings: `utils/transpose.ts` |
@@ -128,7 +130,7 @@ Every command re-renders, refreshes the toolbar and emits `song-data-changed`, w
 ```
 playback (services/playback/index.ts)        togglePlayback, start/stop, jumpToBeat, setPlayPosition...
   ├ playOrder.ts     pure: the order bars play in (repeats, voltas, D.C./D.S./Coda/Fine), one step or unrolled
-  ├ songCursor.ts    pure: the bar sequence the scheduler follows (play order + loop), the next beat of each voice
+  ├ songCursor.ts    pure: the bar sequence the scheduler follows (play order + loop), the next beat of each voice (after the loop's last beat its first)
   ├ scheduler.ts     ticked every 25 ms by timerWorker.ts; schedules beats 0.4 s ahead on the AudioContext clock;
   │                  metronome, count-in, speed trainer, jumps; a speed change re-schedules what was queued
   ├ notePlayback.ts  how a beat sounds: mute/solo, tie chains, strums, grace and ghost notes; plays into a
@@ -273,10 +275,11 @@ Chunks are assigned by `manualChunks` in `vite.config.ts`, and `scripts/check-bu
 ## Tests
 
 - **Unit** (Vitest, `tests/`, runs in node): pure modules directly; DOM tests opt in per file (`happy-dom`, or `jsdom` for XML). Characterization snapshots pin behaviour that was ported: playback (`playbackCharacterization.test.ts`), the audio graph on a fake AudioContext (`audioEngine.test.ts`), GP3/4/5 import from byte-built files (`guitarProImport.test.ts`), the `Song` facade, note entry and classical conversion. Coverage floors per folder are in `vite.config.ts`.
-- **Property tests** (fast-check): `tests/properties.test.ts` (durations, bar filling, GPIF round trip) and `tests/editSequences.property.test.ts` (random edit sequences, see Editing: Song invariants). `tests/songInvariants.test.ts` checks every shipped and corpus song and pins the inconsistencies that are in the source files themselves.
+- **Property tests** (fast-check): `tests/properties.test.ts` (durations, bar filling, GPIF round trip) and `tests/editSequences.property.test.ts` (random edit sequences, see Editing: Song invariants). `formatRoundTrips.property.test.ts` writes and reads random songs in every export format, `importFuzz.property.test.ts` opens damaged files. `tests/songInvariants.test.ts` checks every shipped and corpus song and pins the inconsistencies that are in the source files themselves.
+- **Mutation tests** (Stryker, `npm run test:mutation -- -m <file>`): change the code in small ways and list the changes no unit test notices. Slow and run by hand, to find weak spots; the default list is the code that can damage a song or its playback.
 - **E2E** (Playwright, `e2e/`, desktop Chromium and a Pixel 7 profile; also an iPhone 14 WebKit profile, `mobile-safari`, wherever `npx playwright install webkit` has been run) runs against the Vite dev server and drives the app through its own modules (`await import('/src/stores/song.ts')` inside `page.evaluate`). It covers editing, undo, shortcuts, playback and navigation, practice, import fixtures and fuzzing, GP5/GT/MusicXML roundtrips, the phone layout, and screenshot baselines for classical notation and the sheet (tests tagged `@visual`; committed `win32` baselines for local runs, while CI compares with screenshots it takes on the base commit).
 - **Production build** (`vite preview`, so `/src` imports don't work there): `playwright.startup.config.ts` runs `e2e/*.prod.spec.ts`, the startup budget and `throttled.prod.spec.ts` (Chrome CPU throttling ×4/×6: phone startup, opening a long song, keystroke to paint, late frames while playing; Big win 31). `playwright.smoke.config.ts` (`npm run test:smoke`) runs `e2e/*.smoke.spec.ts` (UI only: load, note entry and undo, play, import and export every format, lazy dialogs, phone layout) in Chromium, Firefox and WebKit; the same specs also run in the normal suite.
-- **Local gate:** `npm run verify` (typecheck, lint, unit tests, build, bundle budgets; ~2 minutes). Lint runs with `--max-warnings 28`: the count may only go down.
+- **Local gate:** `npm run verify` (typecheck, lint, unit tests, build, bundle budgets; ~2 minutes). Lint runs with `--max-warnings 24`: the count may only go down.
 - **CI** (`.github/workflows/ci.yml`): the fast checks only, next to the deploy and not blocking it: unit tests with coverage, typecheck, lint, `npm audit --omit=dev`, build and bundle budgets, the server on SQLite and MySQL. Playwright (e2e, `@visual` screenshots against the committed win32 baselines, the smoke set, startup/throttled budgets) runs locally before a push.
 
 ## Known weak spots

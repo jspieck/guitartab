@@ -24,6 +24,9 @@ test.describe('accessibility', () => {
 
   test('axe finds nothing on the editor, light and dark', async ({ page }) => {
     await waitForEditorShell(page)
+    // The sequencer and the footer load after the tab; without waiting, axe often missed them.
+    await expect(page.locator('#sequencerEffects')).toBeVisible()
+    await expect(page.locator('#footerVersion')).toBeVisible()
     await expectNoAxeViolations(page)
     await page.locator('#themeToggle').click()
     await expect(page.locator('body')).toHaveAttribute('id', 'darkMode')

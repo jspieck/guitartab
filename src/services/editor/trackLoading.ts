@@ -24,6 +24,7 @@ export function resetEditorState(): void {
   playback.stop()
   selectionState.cursor = { trackId: 0, voiceId: 0, blockId: 0, beatId: 0, string: 0 }
   tupletState.groups.length = 0
+  tupletState.fillRemaining = 0
   clearRange()
   playback.resetPosition()
 }
@@ -98,6 +99,8 @@ export function loadSongIntoEditor(trackId: number): void {
   Song.measures.forEach((bars, track) =>
     bars.forEach((voices, block) => voices.forEach((_, voice) => padBarWithRests(track, block, voice))),
   )
+  // Entries of a longer song before this one: a soloed track among them silenced the whole new song.
+  if (Song.playBackInstrument.length > Song.tracks.length) Song.playBackInstrument.length = Song.tracks.length
   for (let track = 0; track < Song.tracks.length; track += 1) {
     initTrackPlayback(track)
   }

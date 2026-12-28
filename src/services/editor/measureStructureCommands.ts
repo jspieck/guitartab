@@ -46,8 +46,6 @@ function appendBar(): void {
       requestDurationRender(trackId, blockId, voiceId)
     }
   }
-  Song.measureMeta[blockId].numerator = Song.measureMeta[blockId - 1].numerator
-  Song.measureMeta[blockId].denominator = Song.measureMeta[blockId - 1].denominator
   Song.numMeasures += 1
 }
 
@@ -69,9 +67,17 @@ function removeLastBar(): RemovedBar {
 }
 
 function restoreLastBar(bar: RemovedBar): void {
+  const blockId = Song.numMeasures
   bar.tracks.forEach((voices, trackId) => Song.measures[trackId]?.push(cloneData(voices)))
   Song.measureMeta.push(cloneData(bar.meta))
   Song.numMeasures += 1
+  // Tracks added since the bar was removed have no such bar yet.
+  for (let trackId = bar.tracks.length; trackId < Song.measures.length; trackId += 1) {
+    for (let voiceId = 0; voiceId < Song.numVoices; voiceId += 1) {
+      addMeasureSlot(trackId, blockId, voiceId)
+      Song.initEmptyMeasure(trackId, blockId, voiceId)
+    }
+  }
 }
 
 function barStructureChanged(): void {
@@ -109,6 +115,21 @@ function shiftBarReferences(from: number, delta: number): void {
   for (const track of Song.tracks) shiftClefs(track, from, delta)
 }
 
+/**
+ * A time signature sign and the song's first tempo belong to where they start: inserting in
+ * front of that bar hands them to the new one, undoing the insert hands them back.
+ */
+function moveBarStart(from: MeasureMetaInfo, to: MeasureMetaInfo, isFirstBar: boolean): void {
+  if (from.timeMeterPresent) {
+    to.timeMeterPresent = true
+    from.timeMeterPresent = false
+  }
+  if (isFirstBar && from.bpm != null) {
+    to.bpm = from.bpm
+    delete from.bpm
+  }
+}
+
 function spliceBars(at: number, count: number): void {
   shiftBarReferences(at, count)
   const template = Song.measureMeta[Math.min(at, Song.measureMeta.length - 1)]
@@ -116,7 +137,10 @@ function spliceBars(at: number, count: number): void {
     ...Song.defaultMeasureMeta(),
     numerator: template.numerator,
     denominator: template.denominator,
+    keySignature: template.keySignature,
+    ...(template.keyMinor != null ? { keyMinor: template.keyMinor } : {}),
   }))
+  if (at < Song.measureMeta.length) moveBarStart(template, metas[0], at === 0)
   Song.measureMeta.splice(at, 0, ...metas)
   Song.measures.forEach((bars, trackId) => {
     bars.splice(
@@ -137,7 +161,8 @@ function spliceBars(at: number, count: number): void {
 }
 
 function unspliceBars(at: number, count: number): void {
-  Song.measureMeta.splice(at, count)
+  const [first] = Song.measureMeta.splice(at, count)
+  if (at < Song.measureMeta.length) moveBarStart(first, Song.measureMeta[at], at === 0)
   Song.measures.forEach((bars, trackId) => {
     bars.splice(at, count)
     Song.measureMoveHelper[trackId]?.splice(at, count)

@@ -27,6 +27,10 @@ yarn.lock
 *.sw?
 coverage/
 
+# Mutation tests (npm run test:mutation)
+.stryker-tmp/
+reports/
+
 # Playwright output
 test-results/
 playwright-report/

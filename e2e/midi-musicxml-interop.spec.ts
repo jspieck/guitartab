@@ -4,6 +4,9 @@ import { waitForEditorShell } from './helpers'
 import { loadEffectsShowcase } from './fixtures/effectsShowcase'
 import { songFingerprintSource } from './fixtures/songFingerprint'
 
+// Wide enough for the File buttons on the bar (at 1280 px they fold into the File menu).
+test.use({ viewport: { width: 1400, height: 800 } })
+
 /**
  * Audit Big win 7: MIDI export and MusicXML import, through the app's own modules and its
  * menus. The MusicXML round trip compares what MusicXML can hold; the effects it has no

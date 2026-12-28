@@ -8,6 +8,7 @@ import { withInvariantCheck } from './songInvariantCheck'
 import { selectionState } from '../../stores/selectionState'
 import { repairRangeAfterEdit } from './rangeSelection'
 import { editsBlocked } from '../../stores/readOnlyState'
+import { repairTieOrigins } from './tieReferences'
 
 /**
  * One undoable edit. `apply` (re)does it, `invert` undoes it; both must be
@@ -96,6 +97,11 @@ export const undoHistory = {
   },
   clear(): void {
     stack.clear()
+    historyChanged()
+  },
+  /** After a change without an undo step (a track added): what was undone must not come back on top of it. */
+  dropRedo(): void {
+    stack.dropRedo()
     historyChanged()
   },
   /** Called after a track was deleted. */
@@ -291,6 +297,17 @@ class BarTransaction {
     restoreCells(this.voices, this.metas, 'before')
   }
 
+  /** Ties name their origin by position, which the edit may have moved (`tieReferences.ts`). */
+  repairTies(): void {
+    const barsByTrack = new Map<number, number[]>()
+    for (const { trackId, blockId } of this.voices) {
+      barsByTrack.set(trackId, [...(barsByTrack.get(trackId) ?? []), blockId])
+    }
+    for (const [trackId, blockIds] of barsByTrack) {
+      repairTieOrigins(trackId, blockIds, (blockId) => this.include([trackId], [blockId]))
+    }
+  }
+
   /** The recorded command, or null when nothing changed. */
   finish(): EditCommand | null {
     for (const cell of this.metas) cell.after = cloneData(Song.measureMeta[cell.blockId])
@@ -403,6 +420,7 @@ function recordBars(label: string, scope: BarEditScope, mutate: () => void | boo
   if (outer) {
     return null
   }
+  transaction.repairTies()
   const command = transaction.finish()
   if (command) {
     stack.push(command)

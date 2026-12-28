@@ -230,13 +230,18 @@ export function applyGtContent(text: string, { fromFile }: { fromFile: boolean }
   migrateSongMeasures(measures)
   Song.measures = measures
   const measureMeta = JSON.parse(parts[2])
-  migrateMeasureMeta(measureMeta)
+  // The practice part came with today's key signatures: without it (and not from memory), -1 in
+  // every bar is an old file's "no key", with it F major.
+  migrateMeasureMeta(measureMeta, { keysAreSet: !fromFile || practicePartOf(text) != null })
   Song.measureMeta = measureMeta
   Song.numMeasures = Song.measureMeta.length
   Song.tracks = JSON.parse(parts[3])
   completeLoadedSong()
   loadSongIntoEditor(0)
-  Song.playBackInstrument = JSON.parse(parts[4])
+  // One entry per track: files saved before 2026-12 can hold leftovers of a longer song (a soloed
+  // one silenced everything), and a track without an entry can't play.
+  const mixer = JSON.parse(parts[4]) as (typeof Song.playBackInstrument)[number][] | null
+  Song.playBackInstrument = Song.tracks.map((_, track) => mixer?.[track] ?? Song.playBackInstrument[track])
   applyDrumMap(JSON.parse(parts[5]))
   recallPractice(practicePartOf(text))
   if (fromFile) {

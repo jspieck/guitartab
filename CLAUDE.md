@@ -30,7 +30,8 @@ npm run verify                     # local gate before a push: typecheck, lint, 
 npm run build:check                # production build + per-chunk and startup size budgets (scripts/check-bundle-budget.mjs)
 npx playwright test -c playwright.startup.config.ts   # built app (vite preview; build first): startup budget + CPU-throttled budgets (e2e/*.prod.spec.ts)
 npm run test:smoke                 # built app: e2e/*.smoke.spec.ts in Chromium, Firefox, WebKit (build first; --project=chromium)
-GT_PROPERTY_RUNS=2000 npx vitest run tests/editSequences.property.test.ts   # longer random-edit bug hunt (GT_PROPERTY_SEED/PATH replay one)
+GT_PROPERTY_RUNS=2000 npx vitest run tests/editSequences.property.test.ts   # longer random-edit bug hunt (GT_PROPERTY_SEED/PATH replay one); also formatRoundTrips and importFuzz
+npm run test:mutation -- -m src/utils/lyrics.ts   # mutation test of one file: which code changes no unit test notices (minutes; report in reports/mutation)
 npx playwright test                # e2e: projects "chromium" (desktop) and "mobile" (Pixel 7); own dev server on :4175
 npx playwright test keyboard-shortcuts -g "Space"     # one spec / one test
 npx playwright test --project=mobile                  # only *.mobile.spec.ts
@@ -42,7 +43,7 @@ node scripts/deploy/live-smoke.mjs https://example.org/   # live site over HTTP:
 LIVE_URL=https://example.org npx playwright test -c playwright.live.config.ts   # live site in a browser (e2e/*.live.spec.ts)
 ```
 
-- `npm run lint` covers all of `src` (`.vue` and `.ts`), tests, e2e and scripts and fails above 28 warnings (`--max-warnings` in package.json: lower it when the count drops, never raise it). The 28 warnings (complexity/length/any; most in code ported from the legacy core: the GP5 writer, `durationEditing`, `barFilling.fillBeat`, `computeBarWidth`) are known; errors are not acceptable.
+- `npm run lint` covers all of `src` (`.vue` and `.ts`), tests, e2e and scripts and fails above 24 warnings (`--max-warnings` in package.json: lower it when the count drops, never raise it). The 24 warnings (complexity/length/any; most in code ported from the legacy core: the GP5 writer, `durationEditing`, `barFilling.fillBeat`, `computeBarWidth`) are known; errors are not acceptable.
 - A husky pre-commit hook runs lint-staged (`eslint --fix`, Prettier on staged `.ts/.mjs`). `.prettierignore` keeps `src/assets/` and `*.vue` out of Prettier for now.
 - CI runs no Playwright (no e2e, no `@visual` screenshots, no smoke/startup budgets): the user runs them locally before pushing, and a push to `main` deploys whatever it contains. Without `public/audio/` (e.g. a fresh clone) generate a stand-in SoundFont with `node scripts/make-test-soundfont.mjs`.
 - On this Windows machine the Bash sandbox sometimes fails to spawn esbuild (`spawn EPERM`); run Vite/Vitest/Playwright through PowerShell then.

@@ -1,10 +1,11 @@
 import Song, { type Beat, type Chord, type Track } from '../stores/song'
 import { cloneData, type EditCommand } from './editor/editCommands'
 import { createMeasures } from './editor/measureStructureCommands'
-import { initTrackPlayback, switchTrack } from './editor/trackLoading'
+import { initTrackPlayback, playbackInstrumentFor, switchTrack } from './editor/trackLoading'
 import { adaptRangeToTrackRemove } from './editor/rangeSelection'
 import { requestFullRender } from './editor/renderCommands'
 import { resetScoreTracks } from '../stores/scoreViewState'
+import { selectionState } from '../stores/selectionState'
 import { audioGraph } from './audio/audioGraph'
 
 /**
@@ -38,13 +39,21 @@ export function addTracksCommand(label: string, parts: NewTracks, firstTrack: nu
   return {
     label,
     apply() {
+      const shown = Song.currentTrackId
       for (let i = 0; i < count; i += 1) {
         const trackId = first + i
         const added = cloneData(parts.tracks[i])
-        Song.tracks[trackId] = added
-        Song.measures[trackId] = cloneData(parts.measures[i])
-        Song.chordsMap[trackId] = new Map(parts.chords[i])
-        Song.measureMoveHelper[trackId] = parts.measures[i].map((voices) => voices.map(() => []))
+        // Spliced in, as `invert` splices them out: a redo must not replace a later track.
+        Song.tracks.splice(trackId, 0, added)
+        Song.measures.splice(trackId, 0, cloneData(parts.measures[i]))
+        while (Song.chordsMap.length < trackId) Song.chordsMap.push(new Map())
+        Song.chordsMap.splice(trackId, 0, new Map(parts.chords[i]))
+        Song.playBackInstrument.splice(trackId, 0, playbackInstrumentFor(trackId))
+        Song.measureMoveHelper.splice(
+          trackId,
+          0,
+          parts.measures[i].map((voices) => voices.map(() => [])),
+        )
         const channel = added.channel.index
         const mix = (Song.allChannels[channel] as (typeof Song.allChannels)[number] | undefined) ?? {
           volume: 127,
@@ -57,6 +66,11 @@ export function addTracksCommand(label: string, parts: NewTracks, firstTrack: nu
         Song.allChannels[channel] = { ...mix, cInstrument: added.program }
         for (let voice = 0; voice < Song.numVoices; voice += 1) createMeasures(trackId, voice)
         initTrackPlayback(trackId)
+      }
+      // The shown track moved behind the new ones.
+      if (shown >= first) {
+        selectionState.cursor.trackId = shown + count
+        switchTrack(shown + count, Song.currentVoiceId, true)
       }
     },
     invert() {

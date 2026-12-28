@@ -28,9 +28,10 @@ function ticksOf(beat: Beat): number {
   return Duration.getDurationOfNote(beat, false)
 }
 
-/** The steps of a bar of `barTicks` and the hits of its beats in them. */
+/** The steps of a bar of `barTicks` (the last one is shorter when they don't divide it, e.g.
+ * eighths in 3/16) and the hits of its beats in them. */
 export function readDrumGrid(beats: readonly Beat[], barTicks: number, stepTicks: number): DrumGrid {
-  const steps = Math.max(1, Math.round(barTicks / stepTicks))
+  const steps = Math.max(1, Math.ceil(barTicks / stepTicks - TOLERANCE))
   const hits = Array.from({ length: steps }, () => new Set<number>())
   let offGrid = false
   let ticks = 0
@@ -83,12 +84,12 @@ export interface GridBeatFactory {
 /**
  * The beats of a bar for a grid. A hit that was already there keeps its note (accents,
  * ghost notes), and a beat starting where one started before keeps its beat-level data
- * (text, chord, lyrics, effects). `lineOf` places a drum on its line.
+ * (text, chord, lyrics, effects). The last cell ends with the bar. `lineOf` places a drum on its line.
  */
 export function writeDrumGrid(
   previous: readonly Beat[],
   hits: readonly Set<number>[],
-  stepTicks: number,
+  { barTicks, stepTicks }: { barTicks: number; stepTicks: number },
   lineOf: (midi: number) => number,
   make: GridBeatFactory,
 ): Beat[] {
@@ -115,11 +116,12 @@ export function writeDrumGrid(
       beats.push(beat)
     })
   }
+  const ticksAt = (step: number) => Math.min(step * stepTicks, barTicks)
   const firstStart = starts[0] ?? hits.length
-  if (firstStart > 0) add(0, firstStart * stepTicks, null)
+  if (firstStart > 0) add(0, ticksAt(firstStart), null)
   starts.forEach((step, i) => {
     const end = starts[i + 1] ?? hits.length
-    add(step * stepTicks, (end - step) * stepTicks, hits[step])
+    add(ticksAt(step), ticksAt(end) - ticksAt(step), hits[step])
   })
   return beats
 }

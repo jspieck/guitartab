@@ -3,6 +3,9 @@ import { expect, test } from './test'
 import { expectNoAxeViolations } from './axe'
 import { waitForEditorShell, waitForSoundFont } from './helpers'
 
+// Wide enough for the File buttons on the bar (at 1280 px they fold into the File menu).
+test.use({ viewport: { width: 1400, height: 800 } })
+
 // Audio export (audit Big win 29): File → Export audio renders the song offline and downloads it.
 
 test.describe('audio export', () => {

@@ -33,6 +33,8 @@ export interface AutosaveSnapshot {
 }
 
 export interface SnapshotStore {
+  /** Gets ready to write: a draft made while the tab closes has no time to open a database. */
+  prepare?(): Promise<unknown>
   put(snapshot: AutosaveSnapshot): Promise<void>
   /** Newest first. */
   list(): Promise<AutosaveSnapshot[]>
@@ -69,8 +71,16 @@ export function createIndexedDbSnapshotStore(): SnapshotStore {
           request.result.createObjectStore(STORE_NAME, { keyPath: 'id' })
         }
       }
-      request.onsuccess = () => resolve(request.result)
-      request.onerror = () => reject(request.error ?? new Error('Failed to open autosave database'))
+      request.onsuccess = () => {
+        // Closed by the browser (site data cleared, disk trouble): the next draft opens it again.
+        request.result.onclose = () => (dbPromise = null)
+        resolve(request.result)
+      }
+      request.onerror = () => {
+        // Kept, one failure would switch autosave off until the next reload.
+        dbPromise = null
+        reject(request.error ?? new Error('Failed to open autosave database'))
+      }
     })
     return dbPromise
   }
@@ -78,8 +88,13 @@ export function createIndexedDbSnapshotStore(): SnapshotStore {
     (await open()).transaction(STORE_NAME, mode).objectStore(STORE_NAME)
 
   return {
+    prepare: open,
     async put(snapshot) {
-      await requestToPromise((await store('readwrite')).put(snapshot))
+      const objectStore = await store('readwrite')
+      const written = requestToPromise(objectStore.put(snapshot))
+      // Commits without waiting for this page, which may be closing.
+      objectStore.transaction.commit?.()
+      await written
     },
     async list() {
       const records = (await requestToPromise((await store('readonly')).getAll())) as AutosaveSnapshot[]
@@ -240,13 +255,20 @@ export async function flushAutosave(): Promise<void> {
   lastSnapshotContent = content
   snapshotCounter += 1
   const savedAt = now()
-  await store.put({
+  const snapshot: AutosaveSnapshot = {
     id: `autosave-${savedAt}-${snapshotCounter}`,
     savedAt,
     title: readTitle(),
     // with the speed and loop, which restoring the draft brings back
     bytes: compressGtContent(withPracticePart(content, currentPracticeMemory())),
-  })
+  }
+  try {
+    await store.put(snapshot)
+  } catch (error) {
+    // Not saved after all: the next flush must not skip this content as a duplicate.
+    if (lastSnapshotContent === content) lastSnapshotContent = null
+    throw error
+  }
   const overflow = (await store.list()).slice(MAX_SNAPSHOTS)
   if (overflow.length > 0) {
     await store.delete(overflow.map((snapshot) => snapshot.id))
@@ -281,6 +303,10 @@ function reportAutosaveError(error: unknown): void {
 export function scheduleAutosave(): void {
   changeCounter += 1
   cancelPendingAutosave()
+  // (a failure shows when the draft is written, which tries again)
+  void dependencies()
+    .store.prepare?.()
+    .catch(() => {})
   debounceTimer = setTimeout(() => {
     debounceTimer = null
     void flushAutosave().catch(reportAutosaveError)

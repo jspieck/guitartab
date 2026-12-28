@@ -62,23 +62,6 @@ export function setTupletAtCursor(count: number): boolean {
   return command != null
 }
 
-/** Notes that name a tie partner by position: beats from `beatId` on in this bar moved by `delta`. */
-function shiftTieTargets(
-  trackId: number,
-  blockId: number,
-  voiceId: number,
-  beatId: number,
-  delta: number,
-): void {
-  for (const bar of [Song.measures[trackId][blockId], Song.measures[trackId][blockId + 1]]) {
-    for (const beat of bar?.[voiceId] ?? []) {
-      for (const note of beat.notes ?? []) {
-        if (note?.tiedTo?.blockId === blockId && note.tiedTo.beatId >= beatId) note.tiedTo.beatId += delta
-      }
-    }
-  }
-}
-
 /** Ticks of the rests the bar ends with, from `from` on (the room an insert can take). */
 function trailingRestTicks(bar: Beat[], from: number): number {
   let ticks = 0
@@ -106,7 +89,6 @@ export function insertBeatAtCursor(): boolean {
   }
   recordBarEdit('Insert beat', { trackId, blockIds: [blockId] }, () => {
     bar.splice(beatId, 0, { ...Song.defaultMeasure(), duration: restOf(code), notes: [] })
-    shiftTieTargets(trackId, blockId, voiceId, beatId, 1)
     // Make room from the rests at the end, then fill what is left over.
     while (
       voiceTicks(trackId, blockId, voiceId) > barTicks(blockId) + EPSILON &&
@@ -141,7 +123,6 @@ export function deleteBeatAtCursor(): boolean {
         if (note != null && follower?.tied) follower.tied = false
       })
       bar.splice(beatId, 1)
-      shiftTieTargets(trackId, blockId, voiceId, beatId + 1, -1)
       padBarWithRests(trackId, blockId, voiceId)
       selectionState.cursor.beatId = Math.min(beatId, bar.length - 1)
     },

@@ -60,9 +60,12 @@ const Duration = {
     return (entry?.[0] ?? '') as NoteLengthCode
   },
 
-  /** The longest plain note value (in ticks, at most a whole) that fits into `ticks`. */
+  /**
+   * The longest plain note value (in ticks, at most a whole) that fits into `ticks`. What
+   * tuplets leave over is off by rounding: 15.9999999 is a quarter, not a dotted eighth and more.
+   */
   greatestNoteValueIn(ticks: number): number {
-    return 2 ** Math.min(6, Math.floor(Math.log2(ticks)))
+    return 2 ** Math.min(6, Math.floor(Math.log2(ticks + ROUNDING)))
   },
 
   /** Length of a bar in ticks. */
@@ -73,5 +76,8 @@ const Duration = {
 
 const TICKS: Record<string, number> = { w: 64, h: 32, q: 16, e: 8, s: 4, t: 2, z: 1, o: 0.5 }
 const WIDTHS: Record<string, number> = { w: 8, h: 4, q: 2, e: 1, s: 1, t: 1, z: 1, o: 0.5 }
+
+/** Tick sums of tuplets differ from the exact value by less than this. */
+const ROUNDING = 1e-6
 
 export default Duration

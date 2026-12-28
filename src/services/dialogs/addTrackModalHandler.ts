@@ -1,5 +1,8 @@
 import { reactive } from 'vue'
 import { createMeasures, createNewTrack } from '../editor/measureStructureCommands'
+import { cloneData, editTransaction, recordBarEdit, setValue, undoHistory } from '../editor/editCommands'
+import { recordTrackEdit } from '../editor/songSettingsCommands'
+import { audioGraph } from '../audio/audioGraph'
 import { fillMeasures } from '../editor/barFilling'
 import { redrawTrack } from '../editor/layoutInvalidation'
 import { BaseModalHandler } from './baseModalHandler'
@@ -58,6 +61,8 @@ export class AddTrackModalHandler extends BaseModalHandler {
       strings: [40, 45, 50, 55, 59, 64],
     }
     createNewTrack(numTracks, instrObj)
+    // No undo step of its own: redoing an undone "add tracks" would land on this track.
+    undoHistory.dropRedo()
     createMeasures(numTracks, 0)
     fillMeasures(numTracks, 0)
     notifySongDataChanged()
@@ -85,55 +90,61 @@ export class AddTrackModalHandler extends BaseModalHandler {
       channelId = 9
     }
 
-    // Update channel settings
-    Song.allChannels[channelId] = {
-      cInstrument: instrObj.channel.index,
-      volume: 127,
-      balance: 63,
-      chorus: 0,
-      reverb: 0,
-      phaser: 0,
-      tremolo: 0,
-    }
+    // One undo step for all of it: without one, undoing an older edit put a drum track's notes
+    // back on lines the new instrument doesn't have.
+    const blockIds = Song.measures[trackNumber].map((_, blockId) => blockId)
+    const afterChange = () => instrumentChanged(trackNumber)
+    editTransaction('Change instrument', () => {
+      setValue(
+        {
+          label: 'Instrument channel',
+          get: () => cloneData(Song.allChannels[channelId]),
+          set: (channel) => {
+            Song.allChannels[channelId] = cloneData(channel)
+          },
+        },
+        {
+          cInstrument: instrObj.channel.index,
+          volume: 127,
+          balance: 63,
+          chorus: 0,
+          reverb: 0,
+          phaser: 0,
+          tremolo: 0,
+        },
+      )
+      recordBarEdit('Change instrument', { trackId: trackNumber, blockIds, afterChange }, () => {
+        recordTrackEdit('Change instrument', trackNumber, () => {
+          // playbackInstrumentFor prefers the track's program over its channel, so it must be the instrument.
+          Song.tracks[trackNumber] = {
+            ...instrObj,
+            channel: { index: channelId, effectChannel: 0 },
+            color: { red: 0, blue: 127, green: 0 },
+            program: instrumentChannel,
+            primaryChannel: channelId,
+          }
 
-    // Update track settings
-    // playbackInstrumentFor prefers the track's program over its channel, so it must be the instrument.
-    Song.tracks[trackNumber] = {
-      ...instrObj,
-      channel: { index: channelId, effectChannel: 0 },
-      color: { red: 0, blue: 127, green: 0 },
-      program: instrumentChannel,
-      primaryChannel: channelId,
-    }
-
-    // A drum track had a line per drum; the new instrument has six strings.
-    for (const bar of Song.measures[trackNumber] ?? []) {
-      for (const voice of bar) {
-        for (const beat of voice) {
-          if ((beat.notes?.length ?? 0) > instrObj.numStrings) beat.notes.length = instrObj.numStrings
-        }
-      }
-    }
-
-    // Update playback settings
-    Song.playBackInstrument[trackNumber] = {
-      volume: 127,
-      balance: 63,
-      chorus: 0,
-      reverb: 0,
-      phaser: 0,
-      tremolo: 0,
-      instrument: instrObj.name,
-      solo: false,
-      mute: false,
-    }
-
-    initTrackPlayback(trackNumber)
-    redrawTrack(Song.currentTrackId, Song.currentVoiceId)
+          // A drum track had a line per drum; the new instrument has six strings.
+          for (const bar of Song.measures[trackNumber] ?? []) {
+            for (const voice of bar) {
+              for (const beat of voice) {
+                if ((beat.notes?.length ?? 0) > instrObj.numStrings) beat.notes.length = instrObj.numStrings
+              }
+            }
+          }
+          initTrackPlayback(trackNumber)
+        })
+      })
+    })
     notifySongDataChanged()
   }
 
   setNumberOfTrackToAdd(trackNumber: number) {
     this.numberOfTrackToAdd = trackNumber
   }
+}
+
+function instrumentChanged(trackId: number): void {
+  audioGraph.updateBusses(Song.playBackInstrument)
+  if (trackId === Song.currentTrackId) redrawTrack(trackId, Song.currentVoiceId)
 }

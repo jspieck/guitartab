@@ -1,5 +1,8 @@
+import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from './test'
 import { waitForEditorShell } from './helpers'
+
+const { version: VERSION } = JSON.parse(readFileSync('package.json', 'utf8')) as { version: string }
 
 /** Big win 33: the version in the footer and About, and the banner after a newer deploy. */
 
@@ -12,14 +15,14 @@ async function firstBeatFrets(page: Page): Promise<(number | null)[]> {
 
 test('footer and About show the version', async ({ page }) => {
   await waitForEditorShell(page)
-  await expect(page.locator('#footerVersion')).toHaveText('v0.0.0')
+  await expect(page.locator('#footerVersion')).toHaveText(`v${VERSION}`)
   await page.locator('#footerVersion').click()
   // The dev server builds "+dev", so screenshots don't change with every commit.
-  await expect(page.locator('#aboutVersion')).toHaveText('Version 0.0.0 (dev)')
+  await expect(page.locator('#aboutVersion')).toHaveText(`Version ${VERSION} (dev)`)
 })
 
 test('a newer deployed version offers a reload that keeps the unsaved song', async ({ page }) => {
-  let deployed = '0.0.0+dev'
+  let deployed = `${VERSION}+dev`
   await page.route('**/version.json*', (route) =>
     route.fulfill({ contentType: 'application/json', body: JSON.stringify({ version: deployed }) }),
   )
@@ -40,8 +43,8 @@ test('a newer deployed version offers a reload that keeps the unsaved song', asy
   await page.keyboard.press('7')
   await expect.poll(() => firstBeatFrets(page)).toContain(7)
 
-  deployed = '0.0.1+abcdef1'
-  expect(await check()).toBe('0.0.1+abcdef1')
+  deployed = '99.0.0+abcdef1'
+  expect(await check()).toBe('99.0.0+abcdef1')
   await expect(page.locator('#notificationLabel')).toContainText('A new version is available')
   let leavePrompt = false
   page.on('dialog', (dialog) => {

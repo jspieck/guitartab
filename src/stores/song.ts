@@ -3,7 +3,8 @@ import { setTempoState } from './tempoState'
 import { songState } from './songState'
 import type { Beat, BeatEffects, BeatRef, Chord, MeasureMetaInfo, Note, NoteRef, Track } from '../types/song'
 import type { BeatDuration } from '../types/tab'
-import { isRestDuration } from '../utils/durationUtils'
+import Duration from '../utils/duration'
+import { isRestDuration, restOf } from '../utils/durationUtils'
 
 /**
  * `Song`: the song data (`songState`, reactive) plus accessors and the default objects, as
@@ -43,6 +44,8 @@ const songMethods = {
   },
 
   initEmptySong() {
+    // one track: no mixer settings of the last song's other tracks
+    songState.playBackInstrument.splice(1)
     songState.numMeasures = 12
     songState.songDescription = {
       title: 'Untitled',
@@ -122,12 +125,15 @@ const songMethods = {
     songState.measures[trackId][blockId][voiceId] = []
 
     if (songState.measureMeta[blockId] == null) {
+      // a bar after another one goes on in its time and key signature
+      const previous = songState.measureMeta[blockId - 1]
       songState.measureMeta[blockId] = {
-        denominator: 4,
-        numerator: 4,
+        denominator: previous?.denominator ?? 4,
+        numerator: previous?.numerator ?? 4,
         timeMeterPresent: false,
         repeatOpen: false,
-        keySignature: 0,
+        keySignature: previous?.keySignature ?? 0,
+        ...(previous?.keyMinor != null ? { keyMinor: previous.keyMinor } : {}),
         automations: [],
       }
     }
@@ -137,8 +143,16 @@ const songMethods = {
     }
     songState.measureMoveHelper[trackId][blockId][voiceId] = []
 
-    for (let p = 0; p < 8; p += 1) {
-      songState.measures[trackId][blockId][voiceId][p] = songMethods.defaultMeasure()
+    // Eighth rests up to the bar's length (it was always eight, too many for 3/4), then what
+    // is left in 7/16 and the like.
+    let left = Duration.getDurationOfBar(songState.measureMeta[blockId])
+    while (left > 0) {
+      const ticks = Math.min(8, Duration.greatestNoteValueIn(left))
+      if (!(ticks > 0)) break
+      const beat = songMethods.defaultMeasure()
+      beat.duration = restOf(Duration.typeToString(ticks))
+      songState.measures[trackId][blockId][voiceId].push(beat)
+      left -= ticks
     }
   },
 

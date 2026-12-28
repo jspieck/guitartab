@@ -1,11 +1,7 @@
-import Song, { type Beat } from '../../stores/song'
+import Song from '../../stores/song'
 import { selectionState } from '../../stores/selectionState'
 import { typedEventBus } from '../../utils/typedEventBus'
-import Duration from '../../utils/duration'
 import { applyDrumMap, drumName, insertDrum } from '../../utils/drumMap'
-import { readDrumGrid, writeDrumGrid } from '../../utils/drumGrid'
-import { fillMeasure } from './barFilling'
-import { requestDurationRender } from './renderCommands'
 import { notifySongDataChanged } from '../appEvents'
 import { audioGraph } from '../audio/audioGraph'
 import { samplePlayer } from '../audio/samplePlayer'
@@ -18,7 +14,8 @@ import { recordTrackEdit } from './songSettingsCommands'
 /**
  * Drum tracks in the editor: one tab line per drum (`track.drumMap`, `utils/drumMap.ts`).
  * Loading and new tracks put the notes on their lines; the drum map dialog reorders,
- * adds and removes lines; letter keys, the step grid and the phone's pads toggle hits.
+ * adds and removes lines; letter keys and the phone's pads toggle hits (the step grid:
+ * `drumGridEditing.ts`).
  */
 
 /** Puts a drum track's notes on its map's lines (on load and for new tracks; no undo). */
@@ -90,7 +87,7 @@ export function drumHitCounts(trackId: number): Map<number, number> {
 }
 
 /** The line of a drum on a drum track, adding it to the map (in tab order) when missing. */
-function lineOf(trackId: number, midi: number): number {
+export function drumLineOf(trackId: number, midi: number): number {
   const map = Song.tracks[trackId].drumMap ?? []
   const line = map.indexOf(midi)
   if (line >= 0) return line
@@ -113,7 +110,7 @@ export function toggleDrumHit(
   if (!isDrumTrack(trackId) || Song.findBeat(position) == null) return false
   let present = false
   editTransaction(`Drum: ${drumName(midi)}`, () => {
-    const line = lineOf(trackId, midi)
+    const line = drumLineOf(trackId, midi)
     const beat = Song.getBeat(position)
     present = beat.notes[line] != null
     if (present === (on ?? !present)) return
@@ -141,64 +138,6 @@ export function toggleDrumAtCursor(midi: number, on?: boolean): boolean {
   const string = Song.tracks[cursor.trackId].drumMap?.indexOf(midi) ?? -1
   if (string >= 0) typedEventBus.emit('navigation.setClickedPos', { ...cursor, string })
   return true
-}
-
-/** A bar of a drum track in the step grid (`utils/drumGrid.ts`). */
-export function drumGridOf(
-  position: { trackId: number; blockId: number; voiceId: number },
-  stepTicks: number,
-) {
-  const { trackId, blockId, voiceId } = position
-  const beats = Song.measures[trackId]?.[blockId]?.[voiceId] ?? []
-  return readDrumGrid(beats, Duration.getDurationOfBar(Song.measureMeta[blockId]), stepTicks)
-}
-
-/**
- * Sets one cell of the step grid: the bar is written again from its grid with that hit on
- * or off (one undo step); the cursor goes to the cell. False on other tracks.
- */
-export function setDrumGridCell(
-  position: { trackId: number; blockId: number; voiceId: number },
-  stepTicks: number,
-  step: number,
-  midi: number,
-  on: boolean,
-): boolean {
-  const { trackId, blockId, voiceId } = position
-  if (!isDrumTrack(trackId) || Song.measures[trackId]?.[blockId]?.[voiceId] == null) return false
-  let beatId = 0
-  let line = 0
-  const command = recordBarEdit(`Step grid: ${drumName(midi)}`, { trackId, blockIds: [blockId] }, () => {
-    line = lineOf(trackId, midi)
-    const grid = drumGridOf(position, stepTicks)
-    if (grid.hits[step] == null) return false
-    if (on) grid.hits[step].add(midi)
-    else grid.hits[step].delete(midi)
-    const map = Song.tracks[trackId].drumMap ?? []
-    const bar = Song.measures[trackId][blockId][voiceId]
-    const beats = writeDrumGrid(bar, grid.hits, stepTicks, (drum) => map.indexOf(drum), {
-      beat: () => Song.defaultMeasure(),
-      note: () => Song.defaultNote(),
-    })
-    bar.splice(0, bar.length, ...beats)
-    fillMeasure(trackId, blockId, voiceId)
-    requestDurationRender(trackId, blockId, voiceId)
-    beatId = beatStartingAt(bar, step * stepTicks)
-  })
-  if (command == null) return false
-  typedEventBus.emit('navigation.setClickedPos', { trackId, blockId, voiceId, beatId, string: line })
-  if (on) playDrum(trackId, voiceId, midi)
-  notifySongDataChanged()
-  return true
-}
-
-function beatStartingAt(beats: readonly Beat[], ticks: number): number {
-  let at = 0
-  for (let beatId = 0; beatId < beats.length; beatId += 1) {
-    if (at >= ticks - 1e-6) return beatId
-    at += Duration.getDurationOfNote(beats[beatId], false)
-  }
-  return Math.max(0, beats.length - 1)
 }
 
 export function playDrum(trackId: number, voiceId: number, midi: number): void {

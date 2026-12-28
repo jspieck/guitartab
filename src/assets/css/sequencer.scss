@@ -517,7 +517,8 @@ span.seqRow__name{
     top: 19px;
     font-size: 9px;
     line-height: 11px;
-    color: var(--color-text-muted);
+    /* not muted: on the current track's darker row that was 3.7:1 */
+    color: var(--color-text);
     pointer-events: none;
 }
 /* Insert buttons: lit while the effect changes the sound; a click opens its panel */

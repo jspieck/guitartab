@@ -202,6 +202,22 @@ const editorCore = {
     return findPreviousNoteOnString(trackId, blockId, voiceId, beatId, stringIndex)
   },
 
+  /**
+   * The note a tie at this position connects to: the recorded one, or the previous note on the
+   * string (also for a tied note whose origin was not recorded, -1: pasted and split beats).
+   */
+  tieTarget(
+    trackId: number,
+    blockId: number,
+    voiceId: number,
+    beatId: number,
+    stringIndex: number,
+  ): { blockId: number; beatId: number } | null {
+    const note = getNote(trackId, blockId, voiceId, beatId, stringIndex)
+    if (note?.tied && note.tiedTo != null && note.tiedTo.blockId >= 0) return note.tiedTo
+    return findPreviousNoteOnString(trackId, blockId, voiceId, beatId, stringIndex)
+  },
+
   defaultMeasure(): TabBeat {
     return Song.defaultMeasure() as TabBeat
   },

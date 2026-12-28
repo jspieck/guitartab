@@ -18,7 +18,7 @@
                     <span class="seqHeader__spacer"></span>
                     <!-- Adds pan, reverb, chorus and the Amp/EQ/Comp inserts as columns of the same row. -->
                     <button id="sequencerEffects" type="button" class="seqHeaderBtn seqHeaderBtn--text" :aria-pressed="showEffects"
-                        aria-label="Show pan, reverb, chorus and the inserts in the track rows"
+                        aria-label="FX: show pan, reverb, chorus and the inserts in the track rows"
                         v-hint="showEffects ? 'Hide pan, reverb, chorus and Amp/EQ/Comp' : 'Show pan, reverb, chorus and Amp/EQ/Comp'"
                         @click="toggleEffects">
                         FX
@@ -411,7 +411,9 @@ function fitMarkerLabels() {
     const total = numBlocks.value * SEQUENCER_BLOCK_WIDTH;
     for (const label of Array.from(document.querySelectorAll<HTMLElement>('#masterRowMain .beatText'))) {
         const start = Number(label.dataset.block) * SEQUENCER_BLOCK_WIDTH;
-        const overflow = Math.min(start, start + label.offsetWidth - total);
+        // offsetWidth is rounded: without the extra pixel a label could stick out by a fraction
+        // and make the grid scroll sideways.
+        const overflow = Math.min(start, start + label.offsetWidth + 1 - total);
         label.style.left = overflow > 0 ? `${-overflow}px` : '0px';
     }
 }

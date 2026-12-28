@@ -1,6 +1,6 @@
 import { barTicks, fillMeasure } from './barFilling'
 import { redrawTrack } from './layoutInvalidation'
-import Song, { type Beat } from '../../stores/song'
+import Song, { type Beat, type Note } from '../../stores/song'
 import { EPSILON } from '../../stores/settingsState'
 import type { RangeEndpoint } from '../../stores/selectionState'
 import Duration from '../../utils/duration'
@@ -12,6 +12,10 @@ import { selectionState } from '../../stores/selectionState'
 import { insertBars } from './measureStructureCommands'
 import { deleteSelectedNotes, makeRestAtCursor } from './noteEntry'
 import { showUserError } from '../userNotifications'
+import { isDrumTrack } from '../drumMixer'
+import { setDrumMap } from './drumTracks'
+import { completeDrumMap, notesOnDrumLines, usedDrumNotes } from '../../utils/drumMap'
+import { maxFretFor } from '../../utils/keyboardShortcuts'
 
 /**
  * Copy and paste of the range selection. Copying takes a snapshot, so later
@@ -21,6 +25,8 @@ import { showUserError } from '../userNotifications'
  */
 
 let copiedBeats: Beat[] = []
+/** Where they came from: a paste into another track may have other strings, or be drums. */
+let copiedFrom: { strings: number[]; capo: number; drums: boolean } = { strings: [], capo: 0, drums: false }
 
 /** The beats on the clipboard (copies; read-only for callers). */
 export function clipboardBeats(): readonly Beat[] {
@@ -48,6 +54,8 @@ export function copyRange(): void {
     for (let beatId = first; beatId <= last; beatId += 1) beats.push(cloneData(bar[beatId]))
   }
   copiedBeats = beats
+  const track = Song.tracks[trackId]
+  copiedFrom = { strings: [...track.strings], capo: track.capo, drums: isDrumTrack(trackId) }
 }
 
 const sameTuplet = (a: Beat | undefined, b: Beat | undefined) =>
@@ -65,6 +73,59 @@ function tupletGroupEnd(bar: readonly Beat[], beatId: number): number {
   return last
 }
 
+/**
+ * A beat's notes on the strings of the shown track. A note whose string it lacks (guitar to
+ * bass) goes to a free string at the same pitch, or is left out when there is none.
+ */
+function notesOnShownStrings(copied: readonly (Note | null)[]): (Note | null)[] {
+  const track = Song.tracks[Song.currentTrackId]
+  const maxFret = maxFretFor(Song.playBackInstrument[Song.currentTrackId]?.instrument)
+  const notes: (Note | null)[] = Array.from(copied, (note) => note ?? null).slice(0, track.numStrings)
+  for (const note of copied.slice(track.numStrings)) {
+    if (note == null) continue
+    const pitch = copiedFrom.strings[note.string] + copiedFrom.capo + note.fret - track.capo
+    const [place] = track.strings
+      .slice(0, track.numStrings)
+      .map((open, string) => ({ string, fret: pitch - open }))
+      .filter(({ string, fret }) => notes[string] == null && fret >= 0 && fret <= maxFret)
+      .sort((left, right) => left.fret - right.fret)
+    if (place != null) notes[place.string] = { ...note, ...place }
+  }
+  return Array.from(notes, (note) => note ?? null)
+}
+
+/** The copied beats as the shown track can hold them; null (with a message) between drums and other tracks. */
+function beatsForShownTrack(): Beat[] | null {
+  const trackId = Song.currentTrackId
+  const drums = isDrumTrack(trackId)
+  if (drums !== copiedFrom.drums) {
+    showUserError('Notes can’t be pasted into a drum track, nor drum hits into another one.')
+    return null
+  }
+  const beats = cloneData(copiedBeats)
+  if (drums) {
+    const lines = Song.tracks[trackId].drumMap ?? []
+    const map = completeDrumMap(lines, usedDrumNotes([[beats]]))
+    if (map.length > lines.length) setDrumMap(trackId, map)
+    for (const beat of beats) if (beat.notes?.length) beat.notes = notesOnDrumLines(beat.notes, map)
+    return beats
+  }
+  const count = (notes: readonly (Note | null)[]) => notes.filter((note) => note != null).length
+  let lost = 0
+  for (const beat of beats) {
+    const before = count(beat.notes ?? [])
+    if (before === 0) continue
+    beat.notes = notesOnShownStrings(beat.notes)
+    lost += before - count(beat.notes)
+    if (count(beat.notes) === 0) beat.duration = restOf(beat.duration)
+  }
+  if (lost > 0)
+    showUserError(
+      `${lost === 1 ? '1 note was' : `${lost} notes were`} left out: too high or low for this track.`,
+    )
+  return beats
+}
+
 const ticksOf = (beat: Beat) => Duration.getDurationOfNote(beat, false)
 
 /** Note values (largest first, dotted where they fit) that add up to `ticks`. */
@@ -74,7 +135,7 @@ export function splitIntoNoteValues(ticks: number): { noteSize: number; dotted: 
   // A 128th (0.5) is the shortest value; a smaller remainder (from tuplets) is dropped.
   while (left >= 0.5 - EPSILON) {
     const bestFit = Duration.greatestNoteValueIn(left)
-    const dotted = bestFit * 1.5 <= left
+    const dotted = bestFit * 1.5 <= left + EPSILON
     result.push({ noteSize: bestFit, dotted })
     left -= dotted ? bestFit * 1.5 : bestFit
   }
@@ -93,7 +154,7 @@ function pasteEnd(trackId: number, voiceId: number, start: RangeEndpoint, end: R
     left -= ticksOf(Song.getBeat({ trackId, blockId, voiceId, beatId }))
     if (left <= EPSILON) break
     if (Song.measures[trackId][blockId][voiceId].length <= beatId + 1) {
-      if (left - Math.floor(left) !== 0) {
+      if (Math.abs(left - Math.round(left)) > EPSILON) {
         showUserError('Pasting into a bar with tuplets is not possible here.')
         return null
       }
@@ -170,10 +231,16 @@ function pasteSpan(): [RangeEndpoint, RangeEndpoint] {
 /** Pastes over the range, or from the cursor on, replacing what is there. */
 export function pasteRange(): void {
   if (copiedBeats.length === 0) return
+  editTransaction('Paste', () => {
+    const beats = beatsForShownTrack()
+    if (beats != null) pasteBeats(beats)
+  })
+}
+
+function pasteBeats(source: readonly Beat[]): void {
   const [start, end] = pasteSpan()
   const trackId = Song.currentTrackId
   const voiceId = Song.currentVoiceId
-  const source = copiedBeats
   const last = pasteEnd(
     trackId,
     voiceId,
@@ -238,9 +305,11 @@ export function pasteAsNewBars(): void {
   const ticks = copiedBeats.reduce((sum, beat) => sum + ticksOf(beat), 0)
   const count = Math.max(1, Math.ceil((ticks - EPSILON) / barTicks(at)))
   editTransaction('Paste as new bars', () => {
+    const beats = beatsForShownTrack()
+    if (beats == null) return
     insertBars(at, count)
     clearRange()
     Object.assign(selectionState.cursor, { blockId: at, beatId: 0 })
-    pasteRange()
+    pasteBeats(beats)
   })
 }

@@ -4,6 +4,9 @@ import { waitForEditorShell } from './helpers'
 import { loadEffectsShowcase } from './fixtures/effectsShowcase'
 import { buildGpArchive, readShowcaseGpif } from './fixtures/gpFiles'
 
+// Wide enough for the File buttons on the bar (at 1280 px they fold into the File menu).
+test.use({ viewport: { width: 1400, height: 800 } })
+
 /**
  * Exports the current song as MusicXML and checks it the way a notation program would read it:
  * well-formed XML, every voice filling its bar exactly, and every note of the song present at

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   configureAutosave,
   confirmReplaceUnsavedSong,
+  createIndexedDbSnapshotStore,
   createMemorySnapshotStore,
   dismissRecoverableDraft,
   flushAutosave,
@@ -112,6 +113,17 @@ describe('songAutosave', () => {
 
     scheduleAutosave()
     await vi.advanceTimersByTimeAsync(3000)
+    expect(await listDrafts()).toHaveLength(1)
+  })
+
+  it('tries again after a draft could not be written, instead of taking it for saved', async () => {
+    const put = vi.spyOn(store, 'put').mockRejectedValueOnce(new Error('QuotaExceededError'))
+    edit('song-v2')
+    await expect(flushAutosave()).rejects.toThrow('QuotaExceededError')
+    expect(await listDrafts()).toEqual([])
+
+    await flushAutosave()
+    expect(put).toHaveBeenCalledTimes(2)
     expect(await listDrafts()).toHaveLength(1)
   })
 
@@ -226,5 +238,53 @@ describe('songAutosave', () => {
     expect(unload()).toBe(true)
     await vi.advanceTimersByTimeAsync(0)
     expect(await listDrafts()).toHaveLength(1)
+  })
+})
+
+describe('the drafts database', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  /** `indexedDB.open` failing `failures` times, then giving a database that holds nothing. */
+  function stubIndexedDb(failures: number) {
+    const databases: { onclose?: () => void }[] = []
+    const settle = <T extends object>(fields: T, failed = false) => {
+      const request = { ...fields } as T & Record<string, (() => void) | undefined>
+      queueMicrotask(() => request[failed ? 'onerror' : 'onsuccess']?.())
+      return request
+    }
+    const open = vi.fn(() => {
+      if (open.mock.calls.length <= failures) return settle({ error: new Error('no disk') }, true)
+      const database = {
+        transaction: () => ({ objectStore: () => ({ getAll: () => settle({ result: [] }) }) }),
+      }
+      databases.push(database)
+      return settle({ result: database })
+    })
+    vi.stubGlobal('indexedDB', { open })
+    return { open, databases }
+  }
+
+  it('is opened with the first edit, not only when the tab closes', () => {
+    store.prepare = vi.fn(() => Promise.reject(new Error('no disk')))
+    edit('song-v2')
+    expect(store.prepare).toHaveBeenCalledTimes(1)
+  })
+
+  it('is opened again after a failure', async () => {
+    const { open } = stubIndexedDb(1)
+    const drafts = createIndexedDbSnapshotStore()
+    await expect(drafts.list()).rejects.toThrow('no disk')
+    await expect(drafts.list()).resolves.toEqual([])
+    await drafts.list()
+    expect(open).toHaveBeenCalledTimes(2)
+  })
+
+  it('is opened again after the browser closed it', async () => {
+    const { open, databases } = stubIndexedDb(0)
+    const drafts = createIndexedDbSnapshotStore()
+    await drafts.list()
+    databases[0].onclose?.()
+    await expect(drafts.list()).resolves.toEqual([])
+    expect(open).toHaveBeenCalledTimes(2)
   })
 })

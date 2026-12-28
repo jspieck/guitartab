@@ -283,8 +283,8 @@ class Gp5Writer {
     if (meta.marker != null) {
       flags |= 0x20 // is a marker present in this measure
     }
-    // (the song header holds bar 1's key)
-    if (num > 0 && keyChanges(meta, this.song.measureMeta[num - 1])) {
+    // (the song header holds bar 1's key, but not that it is minor)
+    if (num > 0 ? keyChanges(meta, this.song.measureMeta[num - 1]) : meta.keyMinor) {
       flags |= 0x40 // new key signature in that measure
     }
     this.writeUnsignedByte(flags)

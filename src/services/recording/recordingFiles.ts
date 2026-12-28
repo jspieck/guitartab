@@ -26,7 +26,11 @@ function open(): Promise<IDBDatabase> {
         request.result.createObjectStore(STORE, { keyPath: 'hash' })
       }
     }
-    request.onsuccess = () => resolve(request.result)
+    request.onsuccess = () => {
+      // Closed by the browser (site data cleared): the next request opens it again.
+      request.result.onclose = () => (database = null)
+      resolve(request.result)
+    }
     request.onerror = () => {
       database = null
       reject(request.error ?? new Error('The recordings storage could not be opened.'))

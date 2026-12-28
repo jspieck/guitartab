@@ -237,6 +237,83 @@ describe('library sync', () => {
     expect(libraryState.open?.revision).toBe(3)
   })
 
+  it('an edit queued while a save is in flight is sent right after it', async () => {
+    const song = server.add('song-v1')
+    await sync.openLibrarySong(song.id)
+    const release = server.hold()
+    editor.content = 'edit 1'
+    const first = sync.queueCurrentSong()
+    await vi.waitFor(() => expect(server.requests.some((r) => r.method === 'PUT')).toBe(true))
+    editor.content = 'edit 2'
+    const second = sync.queueCurrentSong()
+    release()
+    await Promise.all([first, second])
+    expect(server.songs.get(song.id)).toMatchObject({ revision: 3, content: 'edit 2' })
+    expect(outbox()).toEqual({})
+    expect(libraryState.status).toBe('saved')
+  })
+
+  it('an edit made while a conflict copy is saved goes into the copy', async () => {
+    const song = server.add('song-v1')
+    await sync.openLibrarySong(song.id)
+    Object.assign(server.songs.get(song.id)!, { revision: 2, content: 'other device' })
+    const release = server.hold()
+    editor.content = 'my edit'
+    const first = sync.queueCurrentSong()
+    await vi.waitFor(() => expect(server.requests.some((r) => r.method === 'PUT')).toBe(true))
+    editor.content = 'my second edit'
+    const second = sync.queueCurrentSong()
+    release()
+    await Promise.all([first, second])
+    const copies = [...server.songs.values()].filter((s) => s.id !== song.id)
+    expect(copies).toMatchObject([{ content: 'my second edit', revision: 2 }])
+    expect(server.songs.get(song.id)!.content).toBe('other device')
+    expect(outbox()).toEqual({})
+  })
+
+  it('sends edits even when the browser cannot store them, and keeps them while offline', async () => {
+    const song = server.add('song-v1')
+    await sync.openLibrarySong(song.id)
+    vi.stubGlobal('localStorage', {
+      getItem: () => null,
+      setItem: () => {
+        throw new DOMException('full', 'QuotaExceededError')
+      },
+    })
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      editor.content = 'song-v2'
+      await sync.queueCurrentSong()
+      expect(server.songs.get(song.id)).toMatchObject({ revision: 2, content: 'song-v2' })
+
+      server.setOffline(true)
+      editor.content = 'song-v3'
+      await sync.queueCurrentSong()
+      expect(libraryState).toMatchObject({ status: 'offline', pendingSongs: 1 })
+      server.setOffline(false)
+      await sync.flushOutbox()
+      expect(server.songs.get(song.id)).toMatchObject({ revision: 3, content: 'song-v3' })
+      expect(libraryState).toMatchObject({ status: 'saved', pendingSongs: 0 })
+    } finally {
+      vi.unstubAllGlobals()
+      warn.mockRestore()
+    }
+  })
+
+  it('edits still waiting for their timer are sent when another library song is opened', async () => {
+    const song = server.add('song-v1')
+    const other = server.add('other song')
+    await sync.startLibrarySync()
+    await sync.openLibrarySong(song.id)
+    editor.content = 'last edit'
+    typedEventBus.emit('song-data-changed')
+    await sync.openLibrarySong(other.id)
+    await sync.flushOutbox()
+    expect(server.songs.get(song.id)).toMatchObject({ revision: 2, content: 'last edit' })
+    expect(server.songs.get(other.id)).toMatchObject({ revision: 1, content: 'other song' })
+    expect(libraryState.open).toMatchObject({ songId: other.id })
+  })
+
   it('opening another song unlinks; a library song coming back is linked again', async () => {
     const song = server.add('song-v1')
     await sync.openLibrarySong(song.id)

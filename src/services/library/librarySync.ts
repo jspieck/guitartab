@@ -79,20 +79,25 @@ function readJson<T>(key: string, fallback: T): T {
   }
 }
 
-function writeJson(key: string, value: unknown): void {
+function writeJson(key: string, value: unknown): boolean {
   try {
     localStorage.setItem(key, JSON.stringify(value))
+    return true
   } catch (error) {
     console.warn(`[library] could not store ${key}:`, error)
+    return false
   }
 }
 
+/** The outbox while the browser's storage is full or blocked: the edits are still sent. */
+let unstoredOutbox: Outbox | null = null
+
 function readOutbox(): Outbox {
-  return readJson<Outbox>(OUTBOX_KEY, {})
+  return unstoredOutbox ?? readJson<Outbox>(OUTBOX_KEY, {})
 }
 
 function writeOutbox(outbox: Outbox): void {
-  writeJson(OUTBOX_KEY, outbox)
+  unstoredOutbox = writeJson(OUTBOX_KEY, outbox) ? null : outbox
   const userId = libraryState.user?.id
   libraryState.pendingSongs = Object.values(outbox).filter((entry) => entry.userId === userId).length
 }
@@ -244,12 +249,14 @@ function savedEntry(entry: OutboxEntry, song: LibrarySongMeta, document: string)
 
 async function sendOutbox(): Promise<void> {
   const user = libraryState.user
-  const entries = Object.values(readOutbox()).filter((entry) => entry.userId === user?.id)
   if (!user) {
     if (Object.keys(readOutbox()).length && libraryState.open) libraryState.status = 'signed-out'
     return
   }
-  for (const entry of entries) {
+  // Read again after each one: an edit queued while a save was in flight waits in the outbox too.
+  // (Every pass sends or drops its entry, or returns.)
+  const nextEntry = () => Object.values(readOutbox()).find((entry) => entry.userId === user.id)
+  for (let entry = nextEntry(); entry != null; entry = nextEntry()) {
     const document = unpackGtText(entry.packed)
     if (!document) {
       dropEntry(entry.songId, entry.packed)
@@ -310,7 +317,11 @@ async function saveAsCopy(
   }
   const copy = result.data.song
   const outbox = readOutbox()
+  const waiting = outbox[entry.songId]
   delete outbox[entry.songId]
+  // Edited again meanwhile: that edit belongs to the copy.
+  if (waiting != null && waiting.packed !== entry.packed)
+    outbox[copy.id] = { ...waiting, songId: copy.id, baseRevision: copy.revision, title: copy.title }
   writeOutbox(outbox)
   if (libraryState.open?.songId === entry.songId) {
     setOpen(copy, document)
@@ -338,6 +349,12 @@ export async function openLibrarySong(songId: string, revision?: number): Promis
   }
   const { song, data } = result.data
   if (!confirmReplaceUnsavedSong(song.title)) return false
+  if (pushTimer) {
+    // The last seconds of edits to the song that was open still wait for their timer.
+    clearTimeout(pushTimer)
+    pushTimer = null
+    void queueCurrentSong()
+  }
   opening = true
   try {
     loadGtBytes(base64ToBytes(data))
@@ -484,6 +501,7 @@ export function resetLibrarySyncForTests(): void {
   for (const timer of [pushTimer, retryTimer]) if (timer) clearTimeout(timer)
   pushTimer = retryTimer = null
   flushing = null
+  unstoredOutbox = null
   opening = false
   lastDocument = null
   lastNewerCheck = 0

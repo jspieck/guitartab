@@ -35,7 +35,7 @@ export class RevertStack<T> {
 
   /** Adds an entry and drops everything that could have been redone. */
   push(entry: T): void {
-    this.entries.splice(this.index + 1)
+    this.dropRedo()
     this.entries.push(entry)
     this.index = this.entries.length - 1
 
@@ -60,6 +60,11 @@ export class RevertStack<T> {
     }
     this.index += 1
     return this.entries[this.index]
+  }
+
+  /** Forgets the undone entries. */
+  dropRedo(): void {
+    this.entries.splice(this.index + 1)
   }
 
   clear(): void {

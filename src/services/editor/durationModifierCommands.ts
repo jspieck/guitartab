@@ -1,5 +1,6 @@
 import { isNotePlaceable, setTuplet, changeBeatDuration } from './durationEditing'
 import { deleteNote } from './noteCommands'
+import { padBarWithRests } from './barFilling'
 import { redrawTrack } from './layoutInvalidation'
 import { selectionState } from '../../stores/selectionState'
 import fastdom from '../../utils/frameTasks'
@@ -69,6 +70,8 @@ export function handleTupletSpecialSelect(
   if (setTuplet(trackId, blockId, voiceId, beatId, tupleSel) === false) {
     return false
   }
+  // A removed tuplet that replaced no single note value (dotted ones) leaves a gap.
+  padBarWithRests(trackId, blockId, voiceId)
   requestDurationRender(trackId, blockId, voiceId)
   redrawTrack(trackId, voiceId)
   return true
@@ -257,9 +260,7 @@ const SPECIAL_LABELS: Record<string, string> = {
 /** The note a tie at the cursor connects to: its own target, or the previous note on the string. */
 export function tieTargetAtCursor(): { blockId: number; beatId: number } | null {
   const { trackId, blockId, voiceId, beatId, string } = selectionState.cursor
-  const note = editorCore.getNote(trackId, blockId, voiceId, beatId, string)
-  if (note?.tied) return note.tiedTo ?? null
-  return editorCore.findPreviousNoteOnString(trackId, blockId, voiceId, beatId, string)
+  return editorCore.tieTarget(trackId, blockId, voiceId, beatId, string)
 }
 
 export function noteLengthSpecialSelect(

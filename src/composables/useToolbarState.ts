@@ -27,9 +27,7 @@ export function useToolbarState(selectedTuplet: Ref<string>) {
       return null
     }
     const note = editorCore.getNote(trackId, blockId, voiceId, beatId, string) ?? null
-    const noteTiedTo = note?.tied
-      ? note.tiedTo
-      : editorCore.findPreviousNoteOnString(trackId, blockId, voiceId, beatId, string)
+    const noteTiedTo = editorCore.tieTarget(trackId, blockId, voiceId, beatId, string)
     const hasRange = selectionState.rangeStart != null && selectionState.rangeEnd != null
     const rangeHasNotes = hasRange && rangeContainsNotes()
     const state = deriveMenuSelectionState(beat, note, measureMeta, {

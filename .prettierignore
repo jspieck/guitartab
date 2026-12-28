@@ -5,6 +5,8 @@ src/assets/
 
 dist/
 coverage/
+.stryker-tmp/
+reports/
 test-results/
 playwright-report/
 public/

@@ -2,6 +2,9 @@ import { expect, test, type Page } from './test'
 import { expectNoAxeViolations } from './axe'
 import { waitForEditorShell } from './helpers'
 
+// Wide enough for the File buttons on the bar (at 1280 px they fold into the File menu).
+test.use({ viewport: { width: 1400, height: 800 } })
+
 // Example songs (audit Big win 23): MIDI files from public/examples/, converted on opening.
 
 async function songInfo(page: Page) {

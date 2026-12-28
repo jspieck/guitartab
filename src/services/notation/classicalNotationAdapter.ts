@@ -48,10 +48,16 @@ async function loadClassicalNotation(): Promise<LoadedClassicalNotation> {
   }
 
   if (!classicalNotationPromise) {
-    classicalNotationPromise = import('./classicalNotation').then((module) => {
-      loadedClassicalNotation = (module.classicalNotation ?? module.default) as LoadedClassicalNotation
-      return loadedClassicalNotation
-    })
+    classicalNotationPromise = import('./classicalNotation').then(
+      (module) => {
+        loadedClassicalNotation = (module.classicalNotation ?? module.default) as LoadedClassicalNotation
+        return loadedClassicalNotation
+      },
+      (error) => {
+        classicalNotationPromise = null // offline for a moment: try again next time
+        throw error
+      },
+    )
   }
 
   return classicalNotationPromise

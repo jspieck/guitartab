@@ -1,4 +1,5 @@
 import Song from '../../stores/song'
+import { EPSILON } from '../../stores/settingsState'
 import { tupletState } from '../../stores/tupletState'
 import Duration from '../../utils/duration'
 import { noteLengthOf, restOf } from '../../utils/durationUtils'
@@ -16,10 +17,12 @@ export function fillBeat(trackId: number, blockId: number, voiceId: number, beat
   }
   if (beatObj.tuplet != null) {
     if (tupletState.fillRemaining <= 0) {
-      tupletState.fillId += 1
+      tupletState.fillId = tupletState.nextId
+      tupletState.nextId += 1
 
       // add notes until the note is dividable by tuplet
       const startTuplet = beatObj.tuplet
+      let runningSum = 0
       let durationSum = 0
       let numNotes = 0
       let breakPoint = 0
@@ -28,21 +31,26 @@ export function fillBeat(trackId: number, blockId: number, voiceId: number, beat
       for (let j = beatId, n = Song.measures[trackId][blockId][voiceId].length; j < n; j += 1) {
         const note = Song.getBeat({ trackId, blockId, voiceId, beatId: j })
         if (note.tuplet !== startTuplet) break
-        durationSum += Duration.getDurationOfNote(note, true)
+        runningSum += Duration.getDurationOfNote(note, true)
         numNotes += 1
-        if (durationSum % startTuplet === 0) {
+        // Counted in 128ths, the shortest notes: five of them are 2.5 ticks.
+        if ((runningSum * 2) % startTuplet === 0) {
           // is an option, look for better tuplets
           if (distanceBetweenNumNotesAndTupletLength > Math.abs(startTuplet - numNotes)) {
             distanceBetweenNumNotesAndTupletLength = Math.abs(startTuplet - numNotes)
             breakPoint = numNotes
+            // up to here only: the next tuplet may follow right away
+            durationSum = runningSum
           }
         }
       }
 
       tupletState.fillRemaining = breakPoint
       tupletState.groups[tupletState.fillId] = { originalDuration: '' }
-      // TODO can this be 1.5 or so???
-      const durationType = Math.round((durationSum / startTuplet) * 2)
+      // The plain length the group replaces: 3 for 2, 5 for 4 ('' when that is no single note value)
+      const durationType = Math.round(
+        (durationSum / startTuplet) * Duration.tupletToNumOfSubstitutedNotes(startTuplet),
+      )
       tupletState.groups[tupletState.fillId].originalDuration = Duration.typeToString(durationType)
     }
     beatObj.tupletId = tupletState.fillId
@@ -75,7 +83,7 @@ export function fillAvailableSpaceWithRests(
 ) {
   let durationLength = durationLengthIn
   for (let l = 0, n = durationLength; l < n; l += 1) {
-    if (durationLength <= 0) break
+    if (durationLength <= EPSILON) break
     // fill with greatest 2potence and fill the rest with eighths
     const nearest2Potence = Duration.greatestNoteValueIn(durationLength)
     durationLength -= nearest2Potence
@@ -108,7 +116,7 @@ export function padBarWithRests(trackId: number, blockId: number, voiceId: numbe
   if (bar == null || Song.measureMeta[blockId] == null || bar.some((beat) => beat.empty)) return false
   const missing = barTicks(blockId) - voiceTicks(trackId, blockId, voiceId)
   if (missing < GAP_TOLERANCE) return false
-  fillAvailableSpaceWithRests(trackId, blockId, voiceId, bar.length, Math.floor(missing))
+  fillAvailableSpaceWithRests(trackId, blockId, voiceId, bar.length, Math.floor(missing + EPSILON))
   return true
 }
 

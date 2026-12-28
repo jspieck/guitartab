@@ -311,3 +311,75 @@ describe('playback scheduler with a recording driving the clock (Big win 27)', (
     expect(follows.at(-1)!.rate).toBe(0.5)
   })
 })
+
+describe('loops', () => {
+  type Ranges = typeof import('../src/services/editor/rangeSelection')
+  let ranges: Ranges
+
+  beforeAll(async () => {
+    ranges = await import('../src/services/editor/rangeSelection')
+  })
+  afterEach(() => ranges.clearRange())
+
+  /** Loops from one beat to the end of another ([bar, beat]) and starts playing at its start. */
+  function playLoop(from: [number, number], to: [number, number]): number {
+    ranges.startRange(0, from[0], 0, from[1])
+    ranges.extendRange(0, to[0], 0, to[1])
+    ranges.applyRangeAsLoop()
+    startPosition.setStartPosition(0, from[0], 0, from[1])
+    playback.start()
+    return scheduler.playStartAudioTime
+  }
+  let startPosition: typeof import('../src/services/playback/startPosition')
+  beforeAll(async () => {
+    startPosition = await import('../src/services/playback/startPosition')
+  })
+
+  const played = (voice = 0) =>
+    scheduled.filter((entry) => entry.track === 0 && entry.voice === voice).map((e) => `${e.block}.${e.beat}`)
+
+  it.each([
+    ['one bar', [0, 0], [0, 3], ['0.0', '0.1', '0.2', '0.3']],
+    ['half a bar', [0, 2], [0, 3], ['0.2', '0.3']],
+    ['a middle beat', [0, 1], [0, 1], ['0.1']],
+    ['two bars from the middle', [0, 2], [1, 1], ['0.2', '0.3', '1.0', '1.1']],
+  ] as [string, [number, number], [number, number], string[]][])(
+    'keeps looping %s after a speed change at any moment',
+    (_name, from, to, beats) => {
+      const passSeconds = beats.length * 0.5
+      // every 200 ms of a pass, the last beat included
+      for (let at = 0.1; at < passSeconds + 0.05; at += 0.2) {
+        scheduled.length = 0
+        practice.setPlaybackRate(1)
+        fillQuarters(3, 120)
+        const begin = playLoop(from, to)
+        vi.advanceTimersByTime((begin - (Date.now() - clock.startMs) / 1000 + passSeconds + at) * 1000)
+        const before = scheduled.length
+        practice.setPlaybackRate(0.5)
+        vi.advanceTimersByTime(passSeconds * 2 * 2 * 1000)
+        const after = scheduled.slice(before).filter((entry) => entry.track === 0 && entry.voice === 0)
+        expect(after.length, `change after ${at.toFixed(1)} s`).toBeGreaterThanOrEqual(beats.length * 2 - 1)
+        const offset = beats.indexOf(`${after[0].block}.${after[0].beat}`)
+        after.forEach((entry, i) => {
+          expect(`${entry.block}.${entry.beat}`, `change after ${at.toFixed(1)} s`).toBe(
+            beats[(offset + i) % beats.length],
+          )
+          if (i > 1) expect(entry.start - after[i - 1].start).toBeCloseTo(1, 1)
+        })
+        playback.stop()
+        ranges.clearRange()
+      }
+    },
+  )
+
+  it('leaves out a voice without a beat in the loop, from the first pass on', () => {
+    fillQuarters(1, 120)
+    const half = () =>
+      Object.assign(Song.defaultMeasure(), { duration: 'h', notes: [{ ...Song.defaultNote() }] })
+    Song.measures[0][0][1] = [half(), half()]
+    playLoop([0, 1], [0, 1])
+    vi.advanceTimersByTime(3000)
+    expect(played(0).length).toBeGreaterThan(4)
+    expect(played(1)).toEqual([])
+  })
+})

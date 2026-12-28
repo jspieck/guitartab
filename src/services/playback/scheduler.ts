@@ -225,7 +225,8 @@ class PlaybackScheduler {
   private startVoicesAt(blockId: number, ticks: number): void {
     this.timeInBar = ticks / 64
     this.songTime = this.timeInBar
-    this.nextBeats = beatsFromPosition(Song, this.sequence, blockId, ticks, this.barIndex)
+    const loop = currentLoopInterval()
+    this.nextBeats = beatsFromPosition(Song, this.sequence, blockId, ticks, this.barIndex, loop)
   }
 
   /** How far ahead of the song clock to schedule, in whole notes (`scheduleAhead` at the current tempo). */

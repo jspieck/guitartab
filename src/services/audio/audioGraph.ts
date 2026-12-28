@@ -26,7 +26,13 @@ let ampModuleLoad: Promise<AmpModule> | null = null
 
 /** The amp simulation is a lazy chunk; tracks that don't use it never load it. */
 export function loadAmpModule(): Promise<AmpModule> {
-  ampModuleLoad ??= import('./ampSimulator').then((module) => (ampModule = module))
+  ampModuleLoad ??= import('./ampSimulator').then(
+    (module) => (ampModule = module),
+    (error) => {
+      ampModuleLoad = null // offline for a moment: try again next time
+      throw error
+    },
+  )
   return ampModuleLoad
 }
 
