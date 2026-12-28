@@ -139644,7 +139644,7 @@ function indexHtmlReader(staticDir) {
 }
 
 // server/src/version.ts
-var SERVER_VERSION = true ? "1.0.0+311f756" : "0.0.0+dev";
+var SERVER_VERSION = true ? "1.0.0+2eb3144" : "0.0.0+dev";
 
 // server/src/routes/account.ts
 var updateSchema = import_joi.default.object({
