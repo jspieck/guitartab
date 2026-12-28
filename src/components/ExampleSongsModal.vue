@@ -112,12 +112,13 @@ async function open(song: ExampleSong, play: boolean): Promise<void> {
   justify-content: space-between;
   gap: 12px;
   font-size: 13px;
+  line-height: 1.4;
   color: var(--color-text-muted);
 }
 
-.example-songs-list {
-  max-height: min(60vh, 520px);
-  overflow-y: auto;
+.example-songs-jam button {
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .example-songs-group + .example-songs-group {

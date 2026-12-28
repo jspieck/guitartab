@@ -25,6 +25,10 @@ export interface RecordingLink {
   songVolume: number
   /** the recording plays with the song and sets its tempo */
   enabled: boolean
+  /** silent, but it still sets the tempo (the sequencer's M) */
+  muted?: boolean
+  /** heard without the tracks that aren't soloed (the sequencer's S) */
+  solo?: boolean
 }
 
 export const recordingLink = reactive({ current: null as RecordingLink | null })

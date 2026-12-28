@@ -197,6 +197,8 @@ const LAZY_CHUNKS = [
   'listening-',
   'recording-',
   'RecordingModal-',
+  'RecordingRow-',
+  'RecordingRowWave-',
   'PerformanceMarks-',
   'ListenModal-',
   'print-',

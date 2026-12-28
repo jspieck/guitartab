@@ -716,7 +716,9 @@ body {
 .modal:where(:not(#compressorModal, #equalizerModal, #guitarModal, #pianoModal, #mixerModal)) .modalBody{
     gap: 0;
     padding: 16px;
-    max-height: calc(78vh - 36px);
+    /* Padding included; less the title bar (37px) and the window's borders, or the end is clipped. */
+    box-sizing: border-box;
+    max-height: calc(78vh - 39px);
     overflow-y: auto;
     overflow-x: hidden;
     align-content: start;

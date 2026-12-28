@@ -49,6 +49,27 @@ test.describe('example songs', () => {
     await expect(page.locator('.tab-row').first()).toBeVisible()
   })
 
+  test('the list scrolls to its last song and the buttons keep to one line', async ({ page }) => {
+    await waitForEditorShell(page)
+    await page.locator('#exampleSongs').click()
+    const dialog = page.locator('#exampleSongsModal')
+    await expect(dialog).toBeVisible()
+    const layout = await dialog.evaluate((element) => {
+      const body = element.querySelector('.modalBody')!
+      body.scrollTop = body.scrollHeight
+      const songs = element.querySelectorAll('.example-song')
+      return {
+        windowBottom: element.getBoundingClientRect().bottom,
+        lastSongBottom: songs[songs.length - 1].getBoundingClientRect().bottom,
+        wrappedButtons: Array.from(element.querySelectorAll<HTMLElement>('.example-songs-jam button'))
+          .filter((button) => button.scrollHeight > button.offsetHeight + 4)
+          .map((button) => button.id),
+      }
+    })
+    expect(layout.lastSongBottom).toBeLessThanOrEqual(layout.windowBottom)
+    expect(layout.wrappedButtons).toEqual([])
+  })
+
   test('the first-run card offers them, and a duet opens with both parts', async ({ page }) => {
     // A first visit with the real demo shows the card.
     await page.goto('/')

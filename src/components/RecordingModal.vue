@@ -55,8 +55,8 @@
           <div class="recording__mix">
             <label class="recording__level">
               <span>Recording</span>
-              <input id="recordingVolume" v-model.number="link.volume" type="range" min="0" max="1" step="0.05" :aria-valuetext="percent(link.volume)" />
-              <span class="recording__value">{{ percent(link.volume) }}</span>
+              <input id="recordingVolume" v-model.number="link.volume" type="range" min="0" max="1" step="0.05" :aria-valuetext="link.muted ? 'Muted' : percent(link.volume)" @input="setMuted(false)" />
+              <span class="recording__value">{{ link.muted ? 'Muted' : percent(link.volume) }}</span>
             </label>
             <label class="recording__level">
               <span>Song's tracks</span>
@@ -133,6 +133,7 @@ import {
   removeRecording,
   resetToWrittenTempo,
   setEnabled,
+  setMuted,
   startAtFirstSound,
   startRecordingSession,
   startTapping,

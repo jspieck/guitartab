@@ -13,9 +13,9 @@ import {
   type WrittenBar,
 } from '../src/utils/audioTimeMap'
 import { TimeStretcher } from '../src/utils/timeStretch'
-import { computePeaks, firstSound, peakBetween, PEAKS_PER_SECOND } from '../src/utils/waveform'
+import { barWavePath, computePeaks, firstSound, peakBetween, PEAKS_PER_SECOND } from '../src/utils/waveform'
 import { RecordingTimeline } from '../src/services/recording/recordingTimeline'
-import { validLink } from '../src/services/recording/recordingLink'
+import { mixLevels, validLink } from '../src/services/recording/recordingLink'
 
 /** Playing along with a recording (Big win 27): the pure parts. */
 
@@ -274,8 +274,45 @@ describe('recording link', () => {
       volume: 1,
       songVolume: 0.5,
       enabled: true,
+      muted: false,
+      solo: false,
+    })
+    expect(validLink({ name: 'take.mp3', hash, muted: true, solo: 'yes' })).toMatchObject({
+      muted: true,
+      solo: false,
     })
     expect(validLink({ name: 'take.mp3', hash: 'nope' })).toBeNull()
     expect(validLink(null)).toBeNull()
+  })
+})
+
+describe('the recording in the sequencer', () => {
+  it('mutes and solos together with the tracks', () => {
+    const link = { volume: 0.8, songVolume: 0.5, muted: false, solo: false }
+    expect(mixLevels(link, false)).toEqual({ recording: 0.8, song: 0.5 })
+    expect(mixLevels({ ...link, muted: true }, false)).toEqual({ recording: 0, song: 0.5 })
+    expect(mixLevels({ ...link, solo: true }, false)).toEqual({ recording: 0.8, song: 0 })
+    // A soloed track silences the recording, unless that is soloed too.
+    expect(mixLevels(link, true)).toEqual({ recording: 0, song: 0.5 })
+    expect(mixLevels({ ...link, solo: true }, true)).toEqual({ recording: 0.8, song: 0.5 })
+    expect(mixLevels({ ...link, solo: true, muted: true }, false)).toEqual({ recording: 0, song: 0 })
+  })
+
+  it('draws each bar the part of the recording it plays', () => {
+    // 2 s: silence, then half level, then full level from 1.5 s.
+    const peaks = new Float32Array(2 * PEAKS_PER_SECOND)
+    peaks.fill(0.25, PEAKS_PER_SECOND)
+    peaks.fill(0.5, 1.5 * PEAKS_PER_SECOND)
+    // The first bar starts before the recording; the third has no place in it.
+    const path = barWavePath(peaks, [{ from: -1, to: 1 }, { from: 1, to: 2 }, undefined], 8, 20)
+    const columns = [...path.matchAll(/M(\d+) [\d.]+h1.5v([\d.]+)/g)].map(([, x, size]) => [+x, +size])
+    expect(columns).toEqual([
+      [4, 1],
+      [6, 1],
+      [8, 8],
+      [10, 8],
+      [12, 16],
+      [14, 16],
+    ])
   })
 })

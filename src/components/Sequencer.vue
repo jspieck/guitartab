@@ -60,6 +60,7 @@
                         </template>
                         <span class="seqRow__menu"></span>
                     </div>
+                    <RecordingRow v-if="recordingLink.current" :link="recordingLink.current" :show-effects="showEffects" />
                     <div v-for="(track, trackId) in reactiveSongData.tracks" :key="trackId" class="seqRow disable-select"
                         :class="{ 'seqRow--active': activeInstrumentIndex === trackId }" @click="handleRowClick($event, trackId)">
                         <span class="seqRow__stripe" :style="{ background: trackColor(trackId) }"></span>
@@ -179,6 +180,11 @@
                                     reactiveSongData.measureMeta[blockId - 1].marker?.text }}</button>
                             </div>
                         </div>
+                        <div v-if="recordingLink.current" id="recordingRowMain" class="sequencerOneBlock seqGridRow"
+                            @click="sequencerClick($event, reactiveSongData.currentTrackId, reactiveSongData.currentVoiceId)"
+                            @mousedown="sequencerMouseDown" @mouseup="sequencerMouseUp" @mousemove="sequencerMouseMove">
+                            <RecordingRowWave :link="recordingLink.current" :bars="numBlocks" :bar-width="SEQUENCER_BLOCK_WIDTH" :height="rowHeight" />
+                        </div>
                         <template v-for="(track, trackId) in reactiveSongData.tracks" :key="trackId">
                             <div class="sequencerOneBlock seqGridRow" @click="sequencerClick($event, trackId, reactiveSongData.currentVoiceId)"
                                 @mousedown="sequencerMouseDown" @mouseup="sequencerMouseUp" @mousemove="sequencerMouseMove">
@@ -189,7 +195,7 @@
                         </template>
                         <span id="indicator" :style="{ height: indicatorLineHeight + 'px', left: indicatorLeft + 'px' }"></span>
                         <span id="indicatorCell" :style="{ left: indicatorLeft + 'px', top: indicatorCellTop + 'px' }"></span>
-                        <SequenceMarker v-if="hasIntervalSelection" :block-start="blockIntervalStart" :block-end="blockIntervalEnd" :height="reactiveSongData.tracks.length * rowHeight + 30" />
+                        <SequenceMarker v-if="hasIntervalSelection" :block-start="blockIntervalStart" :block-end="blockIntervalEnd" :height="reactiveSongData.tracks.length * rowHeight + tracksTop" />
                     </div>
                 </div>
             </div>
@@ -220,6 +226,7 @@ import SequenceMarker from './SequenceMarker.vue';
 import Fader from './Fader.vue';
 import { openAddTrack, openChangeInstrument } from '../services/editor/trackActions';
 import { registerMeterCanvas, sequencerState, setSequencerIndicator, setSequencerRange } from '../stores/sequencerState';
+import { recordingLink } from '../stores/recordingState';
 import { useSongData } from '../composables/useSongData';
 import { changeTrackWithLoading, focusEditorPosition } from '../services/editorNavigation';
 import AppIcon from './AppIcon.vue';
@@ -232,6 +239,9 @@ import { trackPresetKey } from '../services/audio/samplePlayer';
 
 // On demand: opened from the Amp column; it kept 6 KB in the startup set.
 const TrackAmpPanel = defineAsyncComponent(() => import('./audio/TrackAmpPanel.vue'));
+// The song's linked recording (Big win 27), only for songs that have one.
+const RecordingRow = defineAsyncComponent(() => import('./practice/RecordingRow.vue'));
+const RecordingRowWave = defineAsyncComponent(() => import('./practice/RecordingRowWave.vue'));
 // Opened by a click, so not part of the startup set.
 const TrackRowMenu = defineAsyncComponent(() => import('./TrackRowMenu.vue'));
 
@@ -255,6 +265,8 @@ const colorPalette = ['#F8B195', '#F67280', '#C06C84', '#6C5B7B', '#355C7D', '#9
 const SEQUENCER_BLOCK_WIDTH = 30;
 /** Every row (bar numbers, master, tracks) is one block high. */
 const rowHeight = SEQUENCER_BLOCK_WIDTH;
+/** Where the track rows start: under the master and, if there is one, the recording. */
+const tracksTop = computed(() => SEQUENCER_BLOCK_WIDTH + (recordingLink.current ? rowHeight : 0));
 const KNOB_HELP = ' · drag up/down or scroll to change, double-click to reset';
 
 let sequencerMouseDownClientX = 0;
@@ -342,9 +354,9 @@ const blockIntervalStart = computed(() => sequencerState.rangeStart);
 const blockIntervalEnd = computed(() => sequencerState.rangeEnd);
 // The indicator is drawn from the store only, so it follows added/removed tracks, row height
 // changes and song loads (a local copy of its position used to go stale and vanish).
-const indicatorLineHeight = computed(() => SEQUENCER_BLOCK_WIDTH + (reactiveSongData.measures?.length ?? 0) * rowHeight);
+const indicatorLineHeight = computed(() => tracksTop.value + (reactiveSongData.measures?.length ?? 0) * rowHeight);
 const indicatorLeft = computed(() => sequencerState.indicator.blockId * SEQUENCER_BLOCK_WIDTH);
-const indicatorCellTop = computed(() => SEQUENCER_BLOCK_WIDTH + sequencerState.indicator.trackId * rowHeight);
+const indicatorCellTop = computed(() => tracksTop.value + sequencerState.indicator.trackId * rowHeight);
 const sequencerMenuBodyRef = ref<HTMLElement | null>(null);
 const sequencerMainHeaderRef = ref<HTMLElement | null>(null);
 const sequencerMainBodyRef = ref<HTMLElement | null>(null);

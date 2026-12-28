@@ -47,3 +47,36 @@ export function firstSound(peaks: Float32Array, thresholdDb = -30): number {
   const index = peaks.findIndex((peak) => peak >= threshold)
   return Math.max(0, (index - 2) / PEAKS_PER_SECOND)
 }
+
+/**
+ * The waveform on a grid of equally wide bars, as an SVG path: every bar shows the part of the
+ * recording it plays (`spans`, by bar; seconds), a column every 2 px. The loudest place shown
+ * fills the height, so a quiet recording can be read too.
+ */
+export function barWavePath(
+  peaks: Float32Array,
+  spans: readonly ({ from: number; to: number } | undefined)[],
+  barWidth: number,
+  height: number,
+): string {
+  const COLUMN = 2
+  const columns: { x: number; peak: number }[] = []
+  Array.from(spans).forEach((span, bar) => {
+    if (span == null) return
+    const perPixel = (span.to - span.from) / barWidth
+    for (let x = 0; x < barWidth; x += COLUMN) {
+      const from = span.from + x * perPixel
+      const to = from + COLUMN * perPixel
+      if (to > 0 && from * PEAKS_PER_SECOND < peaks.length)
+        columns.push({ x: bar * barWidth + x, peak: peakBetween(peaks, from, to) })
+    }
+  })
+  const loudest = columns.reduce((max, { peak }) => Math.max(max, peak), 0.01)
+  const middle = height / 2
+  return columns
+    .map(({ x, peak }) => {
+      const half = Math.max(0.5, (peak / loudest) * (middle - 2))
+      return `M${x} ${(middle - half).toFixed(1)}h1.5v${(2 * half).toFixed(1)}h-1.5z`
+    })
+    .join('')
+}

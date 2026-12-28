@@ -29,5 +29,20 @@ export function validLink(value: unknown): RecordingLink | null {
     volume: level(link.volume, 1),
     songVolume: level(link.songVolume, 0.5),
     enabled: link.enabled !== false,
+    muted: link.muted === true,
+    solo: link.solo === true,
   }
+}
+
+/**
+ * How loud the recording and the song's tracks play together. Mute and solo work as on the
+ * tracks, over both: once anything is soloed, only what is soloed sounds.
+ */
+export function mixLevels(
+  link: Pick<RecordingLink, 'volume' | 'songVolume' | 'muted' | 'solo'>,
+  trackSoloed: boolean,
+): { recording: number; song: number } {
+  const recordingHeard = !link.muted && (link.solo || !trackSoloed)
+  const songHeard = trackSoloed || !link.solo
+  return { recording: recordingHeard ? link.volume : 0, song: songHeard ? link.songVolume : 0 }
 }

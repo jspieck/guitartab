@@ -41,6 +41,12 @@ const MAX_MINUTES: Record<RecordingKind, number> = {
 /** How sure a note start must be, per sensitivity ('normal' is what scored best in the trial). */
 const ONSET_LEVELS: Record<Sensitivity, number> = { few: 0.75, normal: 0.6, many: 0.4 }
 
+/**
+ * The new song next to its recording: a finished recording is some 15 dB louder than the tab's
+ * instruments, which couldn't be heard under it.
+ */
+const CHECKING_LEVELS = { volume: 0.3, songVolume: 1 }
+
 const INSTRUMENTS: Record<TranscribedKind, Omit<TranscribedInstrument, 'tuning'>> = {
   guitar: { name: 'Guitar', program: 25, frets: 22, planned: true },
   bass: { name: 'Bass', program: 33, frets: 17, planned: false },
@@ -374,7 +380,8 @@ export async function createSong(): Promise<boolean> {
     startRecordingSession()
     await openRecordingFile(recording)
     // Loading the song closed the dialogs, so from here on only the banner is seen.
-    if (recordingLink.current != null) recordingLink.current.anchors = linkAnchors(lines)
+    const link = recordingLink.current
+    if (link != null) Object.assign(link, CHECKING_LEVELS, { anchors: linkAnchors(lines) })
     else showUserError('The song was created, but its recording could not be linked to it.')
     state.phase = 'ready'
     return true

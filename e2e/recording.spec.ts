@@ -221,4 +221,111 @@ test.describe('playing along with a recording', () => {
     }
     await expect(page.locator('#recordingSummary')).toContainText(`about ${Math.round(song.bpm * 0.8)} BPM`)
   })
+
+  test('is a row in the sequencer with its waveform, mute, solo and volume', async ({ page }) => {
+    await waitForEditorShell(page)
+    await waitForSoundFont(page)
+    const { wav } = recordingFor(await songFacts(page))
+    await expect(page.locator('#recordingRow')).toHaveCount(0)
+    const gridTop = () => page.locator('#sequence_0_0').evaluate((cell) => cell.getBoundingClientRect().top)
+    const topWithout = await gridTop()
+    await openRecordingDialog(page)
+    await page
+      .locator('#recordingFileInput')
+      .setInputFiles({ name: 'take.wav', mimeType: 'audio/wav', buffer: wav })
+    await expect(page.locator('#recordingRowWave path')).toHaveAttribute('d', /^M/)
+    await page
+      .locator('#recordingModal .modalCloseButton, #recordingModal [aria-label^="Close"]')
+      .first()
+      .click()
+
+    // The track rows moved down together, and the indicator with them.
+    const tops = await page.evaluate(() =>
+      ['#recordingRow', '#recordingRowMain', '#labelImg0', '#sequence_0_0', '#indicatorCell'].map(
+        (id) => document.querySelector(id)!.getBoundingClientRect().top,
+      ),
+    )
+    expect(tops[0]).toBeCloseTo(tops[1], 0)
+    expect(tops[2]).toBeCloseTo(tops[3], 0)
+    expect(tops[4]).toBeCloseTo(tops[3], 0)
+    const row = await page.locator('#recordingRowMain').boundingBox()
+    expect(tops[3] - tops[1]).toBeCloseTo(row!.height, 0)
+    await expectNoAxeViolations(page, '#sequencerBar')
+    if (process.env.GT_SHOTS) await page.screenshot({ path: `${process.env.GT_SHOTS}/recording-row.png` })
+
+    /** The loudest moment of the song's tracks and of everything, while playing for a second. */
+    const listen = () =>
+      page.evaluate(async () => {
+        const { audioGraph } = await import('/src/services/audio/audioGraph.ts')
+        const { playback } = await import('/src/services/playback/index.ts')
+        const { recordingHooks } = await import('/src/stores/recordingState.ts')
+        const meter = (node: AudioNode) => {
+          const analyser = audioGraph.context.createAnalyser()
+          analyser.fftSize = 8192
+          node.connect(analyser)
+          const data = new Float32Array(analyser.fftSize)
+          return () => {
+            analyser.getFloatTimeDomainData(data)
+            return Math.max(...data.map(Math.abs))
+          }
+        }
+        const song = meter(audioGraph.songGain)
+        const all = meter(audioGraph.masterGain)
+        await playback.jumpToBeat(0, 0, 0, 0)
+        await new Promise((resolve) => setTimeout(resolve, 200))
+        playback.togglePlayback()
+        const loudest = { song: 0, all: 0, drives: recordingHooks.clock != null }
+        for (let i = 0; i < 15; i += 1) {
+          await new Promise((resolve) => setTimeout(resolve, 80))
+          loudest.song = Math.max(loudest.song, song())
+          loudest.all = Math.max(loudest.all, all())
+        }
+        playback.stop()
+        await new Promise((resolve) => setTimeout(resolve, 400))
+        return loudest
+      })
+
+    await page.locator('#recordingRowVolume').fill('0.8')
+    await expect
+      .poll(() =>
+        page.evaluate(
+          async () => (await import('/src/stores/recordingState.ts')).recordingLink.current?.volume,
+        ),
+      )
+      .toBe(0.8)
+    await page.locator('#recordingSolo').click()
+    const solo = await listen()
+    expect(solo.song).toBeLessThan(0.001)
+    expect(solo.all).toBeGreaterThan(0.1)
+
+    // Muted: only the tracks, still at the recording's tempo.
+    await page.locator('#recordingSolo').click()
+    await page.locator('#recordingMute').click()
+    await expect(page.locator('#recordingMute')).toHaveAttribute('aria-pressed', 'true')
+    const muted = await listen()
+    expect(muted.song).toBeGreaterThan(0.001)
+    expect(muted.all).toBeLessThan(muted.song * 1.5)
+    expect(muted.drives).toBe(true)
+
+    // A soloed track silences the recording as well.
+    await page.locator('#recordingMute').click()
+    await page.locator('.seqRow:has(#labelImg0) .soloBtn').click()
+    const trackSolo = await listen()
+    expect(trackSolo.song).toBeGreaterThan(0.001)
+    expect(trackSolo.all).toBeLessThan(trackSolo.song * 1.5)
+
+    // A click on the waveform goes to that bar; removing the recording removes the row.
+    await page.locator('#recordingRowMain').click({ position: { x: 45, y: 15 } })
+    await expect
+      .poll(() =>
+        page.evaluate(
+          async () => (await import('/src/stores/sequencerState.ts')).sequencerState.indicator.blockId,
+        ),
+      )
+      .toBe(1)
+    await page.locator('#recordingRowSettings').click()
+    await page.locator('#recordingRemove').click()
+    await expect(page.locator('#recordingRow')).toHaveCount(0)
+    expect(await gridTop()).toBeCloseTo(topWithout, 0)
+  })
 })

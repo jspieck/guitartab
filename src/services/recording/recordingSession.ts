@@ -30,7 +30,7 @@ import { audioGraph } from '../audio/audioGraph'
 import { playback } from '../playback'
 import { buildPlayOrder, type PlayedBar } from '../playback/playOrder'
 import { findRecording, hashBytes, saveRecording } from './recordingFiles'
-import { validLink } from './recordingLink'
+import { mixLevels, validLink } from './recordingLink'
 import { RecordingPlayer } from './recordingPlayer'
 import { RecordingTimeline } from './recordingTimeline'
 
@@ -131,14 +131,20 @@ const clock: RecordingClock = {
   },
 }
 
+function trackSoloed(): boolean {
+  return Song.playBackInstrument.some((channel) => channel?.solo)
+}
+
 /** The recording drives the clock while it is loaded and switched on. */
 function applyLink(): void {
   const link = recordingLink.current
   const drives = session.status === 'ready' && link != null && link.enabled && !session.tapping
   if (recordingHooks.clock === clock && !drives) clock.stop()
   recordingHooks.clock = drives ? clock : null
-  audioGraph.songGain.gain.setTargetAtTime(drives ? link.songVolume : 1, audioGraph.getCurrentTime(), 0.02)
-  player?.setVolume(link?.volume ?? 1)
+  const levels = link == null ? { recording: 1, song: 1 } : mixLevels(link, trackSoloed())
+  audioGraph.songGain.gain.setTargetAtTime(drives ? levels.song : 1, audioGraph.getCurrentTime(), 0.02)
+  // While tapping along the recording plays alone, so it is always heard.
+  player?.setVolume(session.tapping ? link?.volume || 1 : levels.recording)
 }
 
 // ----- loading
@@ -206,6 +212,8 @@ export async function openRecordingFile(file: File): Promise<void> {
       volume: previous?.volume ?? 1,
       songVolume: previous?.songVolume ?? 0.5,
       enabled: true,
+      muted: false,
+      solo: false,
     }
     session.status = 'ready'
     session.selectedBar = 0
@@ -265,6 +273,23 @@ export function removeRecording(): void {
 
 export function setEnabled(enabled: boolean): void {
   if (recordingLink.current != null) recordingLink.current.enabled = enabled
+}
+
+/** Silent, with the song still in its time; unmuting also brings back a recording that was switched off. */
+export function setMuted(muted: boolean): void {
+  const link = recordingLink.current
+  if (link == null) return
+  link.muted = muted
+  if (!muted) link.enabled = true
+}
+
+export function setVolume(volume: number): void {
+  if (recordingLink.current != null) recordingLink.current.volume = volume
+}
+
+export function toggleSolo(): void {
+  const link = recordingLink.current
+  if (link != null) link.solo = !link.solo
 }
 
 // ----- the time map
@@ -425,7 +450,10 @@ export function startRecordingSession(): void {
     () => mapChanged(),
   )
   watch(
-    () => [recordingLink.current?.enabled, recordingLink.current?.volume, recordingLink.current?.songVolume],
+    () => {
+      const link = recordingLink.current
+      return [link?.enabled, link?.volume, link?.songVolume, link?.muted, link?.solo, trackSoloed()]
+    },
     () => applyLink(),
   )
   // bars added, removed or repeated differently: the play order changes

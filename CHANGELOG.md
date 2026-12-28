@@ -5,6 +5,10 @@ after an update (File → What's new). Write for players, not developers: one li
 `##` headings, `-` points; `**bold**` and `` `code` `` work inside a line. The heading is what
 "seen" remembers, so give every release a new one.
 
+## December 2026: the recording in the sequencer
+
+- **Your recording is a track now:** a song's linked recording has its own row in the sequencer, with its waveform over the bars, mute, solo and volume. Mute it and the song keeps the recording's timing. The button at the end of the row opens its settings, where you can line up the bars or remove it.
+
 ## December 2026: sounds and looks more like the real thing
 
 - **Playing techniques you can hear:** palm mutes, accents, staccato, hammer-ons and pull-offs, tremolo picking, harmonics, volume swells and the whammy bar now sound the way they're written. Trills jump between two notes, slides move fret by fret, and vibrato builds up like a finger's.
