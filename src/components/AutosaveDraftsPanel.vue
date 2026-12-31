@@ -88,6 +88,7 @@ onMounted(() => {
   left: 50%;
   transform: translateX(-50%);
   z-index: 1200;
+  box-sizing: border-box;
   width: min(440px, calc(100vw - 32px));
   max-height: 60vh;
   overflow: auto;

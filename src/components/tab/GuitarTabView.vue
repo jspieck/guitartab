@@ -18,8 +18,10 @@
       <!-- Simple tab content for now -->
       <g :transform="`translate(${paddingLeft}, ${paddingTop})`">
         <!-- Tab header info -->
-        <g v-if="showTabInfo">
+        <ChordStrip v-if="chordStrip.length > 0" :chords="chordStrip" :width="tabGroupWidth" :num-strings="editorCore.getTrackStringCount(trackId)" />
+        <g>
           <text 
+            v-if="showTitle"
             :x="tabGroupWidth / 2" 
             y="30" 
             font-family="Source Sans Pro" 
@@ -30,6 +32,7 @@
             {{ songTitle }}
           </text>
           <text 
+            v-if="showTitle"
             :x="tabGroupWidth / 2" 
             y="55" 
             font-family="Source Sans Pro" 
@@ -66,11 +69,10 @@
           <text
             v-for="staff in scoreStaves"
             :key="staff.key"
-            x="-9"
-            :y="staff.middle + 4"
+            :transform="uprightNames ? `translate(-8, ${staff.middle}) rotate(-90)` : `translate(-9, ${staff.middle + 4})`"
             font-family="Source Sans Pro"
             font-size="11px"
-            text-anchor="end"
+            :text-anchor="uprightNames ? 'middle' : 'end'"
             class="score-track-name"
             :class="{ 'score-track-name--edited': staff.edited }"
           >
@@ -118,7 +120,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, defineAsyncComponent, onMounted, onUnmounted, ref } from 'vue'
 import TabRow from './TabRow.vue'
 import ClassicalNotationLayer from './ClassicalNotationLayer.vue'
 import { useGuitarTabLayout } from '../../composables/useGuitarTabLayout'
@@ -129,15 +131,17 @@ import { registerSelectionSurface } from '../../stores/selectionSurfaceState'
 import { useTabEditorCommands } from '../../composables/useTabEditorCommands'
 import { useVisibleTabRows } from '../../composables/useVisibleTabRows'
 import { useTabSelectionBridge } from '../../composables/useTabSelectionBridge'
-import { useSongData } from '../../composables/useSongData'
 import { useTabSelection } from '../../composables/useTabSelection'
 import editorCore from '../../services/editor/editorCore'
-import { layoutModeState } from '../../stores/layoutModeState'
+import { layoutModeState, phoneMusic } from '../../stores/layoutModeState'
 import { noteMenuState, openNoteMenu } from '../../stores/toolbarUiState'
 import { openNoteMenuAtCursor } from '../../services/editor/noteMenu'
 import { switchTrack } from '../../services/editor/trackLoading'
 import { TAB_CONSTANTS } from '../../utils/tabLayout'
 import Song from '../../stores/song'
+
+// phones only
+const ChordStrip = defineAsyncComponent(() => import('./ChordStrip.vue'))
 
 interface Props {
   trackId: number
@@ -151,7 +155,6 @@ const props = withDefaults(defineProps<Props>(), {
   height: 1600,
 })
 
-const { reactiveSongData } = useSongData()
 
 const {
   currentSelection,
@@ -167,7 +170,8 @@ const svgRoot = ref<SVGSVGElement | null>(null)
 const playbackBarGroup = ref<SVGGElement | null>(null)
 let unregisterSelectionBridge = () => {}
 
-const showTabInfo = true
+// A phone's top row has the title (compact/CompactBar.vue).
+const showTitle = computed(() => !phoneMusic())
 const {
   paddingLeft,
   paddingTop,
@@ -175,6 +179,9 @@ const {
   pageWidth,
   songTitle,
   songAuthor,
+  trackIsEmpty,
+  chordStrip,
+  headerHeight,
   tabRows,
   getPlaybackBarHeight,
   totalHeight,
@@ -194,6 +201,9 @@ function shortTrackName(trackId: number): string {
   const first = name.split(/\s+/)[0]
   return first.length > 8 ? `${first.slice(0, 7)}.` : first
 }
+
+/** A phone's page margin is too narrow for the names, so they run up along the staff there. */
+const uprightNames = computed(() => paddingLeft.value < 40)
 
 const scoreStaves = computed(() =>
   visibleTabRows.value
@@ -236,21 +246,13 @@ const playheadSpan = computed(() => {
   return { top: system.top - y - 5, height: system.bottom - system.top + 10 }
 })
 
-// Empty-score hint. The scan stops at the first note, so for real songs it reads a few beats.
-const trackIsEmpty = computed(() => {
-  const blocks = reactiveSongData.measures[props.trackId]
-  if (blocks == null || blocks.length === 0) return false
-  return blocks.every((voices) =>
-    voices.every((beats) => beats.every((beat) => !beat.notes.some((note) => note != null))),
-  )
-})
 const emptyHintText = computed(() =>
   layoutModeState.compact
-    ? 'This track is empty. Tap the pencil, then a string, then a fret.'
+    ? 'This track is empty. Tap Edit, then a string, then a fret.'
     : 'This track is empty. Click a line in the tab and type a fret number.',
 )
 // Between the author line (y 55) and the first row's top lane.
-const emptyHintY = computed(() => Math.min(76, (tabRows.value[0]?.top ?? 80) - 4))
+const emptyHintY = computed(() => Math.min(headerHeight.value - 4, (tabRows.value[0]?.top ?? 80) - 4))
 
 // Each mounted ClassicalRowSurface redraws itself when its row changes.
 const { isActive: classicalNotationActive } = useClassicalNotation(props.trackId, props.voiceId)
@@ -298,7 +300,7 @@ const playbackBarStyle = computed(() => ({
 }))
 
 function handleMouseDown(_event: MouseEvent) {
-  svgRoot.value?.focus()
+  svgRoot.value?.focus({ preventScroll: true })
 }
 
 /** Right-click or long-press on a string: select the beat and open the note menu there (Shift+F10: at the cursor). */
@@ -333,7 +335,7 @@ onMounted(() => {
   registerSelectionSurface(true)
   unregisterSelectionBridge = registerNavigationSelectionBridge()
 
-  svgRoot.value?.focus()
+  svgRoot.value?.focus({ preventScroll: true })
 })
 
 onUnmounted(() => {

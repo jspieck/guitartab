@@ -1,7 +1,7 @@
 import { expect, test } from './test'
 import { waitForEditorShell } from './helpers'
 
-/** Big win 28 on phones (the `mobile` project): practice options, tuner and print in the ⋯ menu. */
+/** Big win 28 on phones (the `mobile` project): practice options, tuner and the fretboard dock. */
 
 test.describe('practice on a phone', () => {
   test.beforeEach(async ({ page }) => {
@@ -9,8 +9,8 @@ test.describe('practice on a phone', () => {
     await expect(page.locator('#compactBar')).toBeVisible()
   })
 
-  test('the ⋯ menu opens the practice options as a sheet', async ({ page }) => {
-    await page.locator('#compactMoreButton').click()
+  test('the speed sheet opens all practice options', async ({ page }) => {
+    await page.locator('#compactSpeed').click()
     await page.locator('#compactPracticeOptions').click()
     const sheet = page.locator('#practiceModal')
     await expect(sheet).toHaveClass(/active/)
@@ -26,15 +26,15 @@ test.describe('practice on a phone', () => {
     await expect(page.locator('#practiceDock .fretboard')).toBeVisible()
   })
 
-  test('the ⋯ menu opens the tuner and toggles the fretboard', async ({ page }) => {
-    await page.locator('#compactMoreButton').click()
+  test('Practice opens the tuner and toggles the fretboard', async ({ page }) => {
+    await page.locator('#phoneMode-practice').click()
     await page.locator('#compactTuner').click()
     await expect(page.locator('#tunerModal')).toHaveClass(/active/)
     await page.keyboard.press('Escape')
-    await page.locator('#compactMoreButton').click()
     await page.locator('#compactDockToggle').click()
     await expect(page.locator('#practiceDock')).toBeVisible()
-    await page.locator('#compactMoreButton').click()
-    await expect(page.locator('#compactDockToggle')).toHaveText(/hide/i)
+    await expect(page.locator('#compactDockToggle')).toHaveAttribute('aria-pressed', 'true')
+    await page.locator('#compactDockToggle').click()
+    await expect(page.locator('#practiceDock')).toHaveCount(0)
   })
 })

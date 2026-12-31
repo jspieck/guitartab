@@ -4,7 +4,7 @@ import { waitForEditorShell } from './helpers'
 test('phone: the ⋯ menu opens the Jam dialog as a sheet and creates a song', async ({ page }) => {
   await waitForEditorShell(page)
   await page.locator('#compactMoreButton').tap()
-  await page.locator('#compactMoreMenu').getByRole('menuitem', { name: 'Jam: backing tracks…' }).tap()
+  await page.locator('#compactMoreMenu').getByRole('button', { name: 'Jam tracks' }).tap()
   const dialog = page.locator('#jamModal')
   await expect(dialog).toBeVisible()
   const box = (await dialog.boundingBox())!

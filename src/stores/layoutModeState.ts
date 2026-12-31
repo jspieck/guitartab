@@ -1,27 +1,54 @@
 import { reactive } from 'vue'
 
-/** Below this width the app uses the compact (phone) layout. */
+/** Up to this width the app uses the compact (phone) layout. */
 export const COMPACT_MAX_WIDTH = 899
 /** Up to this width (tablets in landscape) the desktop layout fits the sheet to the window. */
 export const TABLET_MAX_WIDTH = 1199
-const COMPACT_QUERY = `(max-width: ${COMPACT_MAX_WIDTH}px)`
+// A big phone held sideways is wider than that (915 px) but only ~410 px high, too low for the
+// desktop toolbar and sequencer. A laptop window can be that low too, so touch screens only.
+const COMPACT_QUERY = `(max-width: ${COMPACT_MAX_WIDTH}px), (max-height: 500px) and (pointer: coarse)`
 const TABLET_QUERY = `(max-width: ${TABLET_MAX_WIDTH}px)`
 // `?layout=compact` / `?layout=desktop` force a layout, e.g. to try the phone layout on a desktop.
 const LAYOUT_PARAM = 'layout'
 
+/** What the phone's bottom bar has chosen: the player, the note pad or the practice tools. */
+export type PhoneMode = 'play' | 'edit' | 'practice'
+
 export interface LayoutModeState {
-  /** Phone layout: tab full width, one transport bar, desktop chrome hidden. */
+  /** Phone layout: tab full width, the player below it, desktop chrome hidden. */
   compact: boolean
-  /** Compact layout with the touch note pad open. */
-  editing: boolean
+  /** Always 'play' outside the phone layout. */
+  mode: PhoneMode
+  /** Phone layout with the touch note pad open (mode 'edit'). */
+  readonly editing: boolean
   /** Desktop layout on a narrow screen: the sheet follows the window width. */
   tablet: boolean
+  /** The phone's song is laid out like the desktop's paper for a moment (print, PDF, video). */
+  paper: boolean
 }
 
-export const layoutModeState = reactive<LayoutModeState>({ compact: false, editing: false, tablet: false })
+export const layoutModeState = reactive<LayoutModeState>({
+  compact: false,
+  mode: 'play',
+  get editing(): boolean {
+    return this.mode === 'edit'
+  },
+  tablet: false,
+  paper: false,
+})
+
+/**
+ * The music is drawn for a phone: no title (it is in the top row), chord diagrams once at the
+ * top and only their names in the rows.
+ */
+export function phoneMusic(): boolean {
+  return layoutModeState.compact && !layoutModeState.paper
+}
 
 /** How the tab sheet is sized: fitted to the screen (phone, tablet) or the fixed desktop sheet. */
-export function sheetFitMode(state: LayoutModeState = layoutModeState): 'compact' | 'tablet' | 'desktop' {
+export function sheetFitMode(
+  state: Pick<LayoutModeState, 'compact' | 'tablet'> = layoutModeState,
+): 'compact' | 'tablet' | 'desktop' {
   if (state.compact) return 'compact'
   return state.tablet ? 'tablet' : 'desktop'
 }
@@ -39,11 +66,15 @@ export function isCompactViewport(matches: boolean, forced = forcedLayout()): bo
 
 export function setCompactLayout(compact: boolean): void {
   layoutModeState.compact = compact
-  if (!compact) layoutModeState.editing = false
+  if (!compact) layoutModeState.mode = 'play'
+}
+
+export function setPhoneMode(mode: PhoneMode): void {
+  if (layoutModeState.compact) layoutModeState.mode = mode
 }
 
 export function setCompactEditing(editing: boolean): void {
-  layoutModeState.editing = layoutModeState.compact && editing
+  setPhoneMode(editing ? 'edit' : 'play')
 }
 
 /** Follows the viewport width; returns a function that stops following. */

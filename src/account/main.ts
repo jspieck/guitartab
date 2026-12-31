@@ -8,9 +8,12 @@ import AccountPage from './AccountPage.vue'
  * entry so it loads Vue and this page only, never the editor.
  */
 
-// The editor's theme setting (stores/settingsState.ts persists it as guitartab_darkMode).
+// The editor's theme setting (stores/settingsState.ts persists it as guitartab_darkMode; without
+// a stored choice the system's setting counts).
 try {
-  if (localStorage.getItem('guitartab_darkMode') === 'true') document.body.id = 'darkMode'
+  const stored = localStorage.getItem('guitartab_darkMode')
+  if (stored == null ? matchMedia('(prefers-color-scheme: dark)').matches : stored === 'true')
+    document.body.id = 'darkMode'
 } catch {
   // Storage blocked: light theme.
 }

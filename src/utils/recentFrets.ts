@@ -1,5 +1,5 @@
-/** Room for recent frets in the touch pad's row (one grid row of 8, minus its label). */
-export const RECENT_FRET_COUNT = 7
+/** Room for recent frets in the touch pad's row, beside the Frets | Fretboard switch. */
+export const RECENT_FRET_COUNT = 5
 
 /**
  * The recent frets after `fret` was entered: newest first, each fret once. A riff mostly

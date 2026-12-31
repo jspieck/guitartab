@@ -54,6 +54,8 @@ export interface RowLanes {
   whammyZero: number
   /** Verses in the lyrics lane (one line each, verse 1 on top). */
   lyricVerses: number
+  /** Set in the phone's rows (`RowLaneInput.phone`). */
+  phone?: true
 }
 
 export interface LaneBeatInput {
@@ -82,6 +84,8 @@ export interface RowLaneInput {
   blocks: LaneBlockInput[]
   numStrings: number
   stringSpacing: number
+  /** Low rows for a phone: chords by name only, the tempo beside the marker. */
+  phone?: boolean
 }
 
 /** Reserved strip directly above the top string for measure numbers / repeat counts. */
@@ -127,6 +131,9 @@ export const LANE_HEIGHTS: Record<AboveLaneId | BelowLaneId, number> = {
   lyrics: 15,
 }
 
+/** A line of the chord lane when it has names only (phones). */
+export const CHORD_NAME_HEIGHT = 18
+
 /** Bottom-to-top order of the lanes above the strings. */
 const ABOVE_ORDER: AboveLaneId[] = [
   'rhythm',
@@ -163,6 +170,7 @@ export const ARTICULATION_TOKENS: Array<[keyof TabNoteData & string, string]> = 
 const TEXT_CHAR_WIDTH = 6.5
 const TEXT_GAP = 6
 const CHORD_DIAGRAM_WIDTH = 72
+const CHORD_NAME_CHAR_WIDTH = 8
 
 export const beatKey = (blockId: number, beatIndex: number) => `${blockId}:${beatIndex}`
 
@@ -241,6 +249,7 @@ interface RowScan {
   /** -1 while no bar of the row has stems going up */
   upBeamLevels: number
   lyricVerses: number
+  phone: boolean
 }
 
 function scanBeat(
@@ -285,11 +294,10 @@ function scanBeatAnnotations(scan: RowScan, key: string, beat: TabBeat | undefin
     scan.textItems.push({ key, left, right: left + estimateTextWidth(String(beat.text)) })
   }
   if (beat?.chord != null) {
-    scan.chordItems.push({
-      key,
-      left: centerX - CHORD_DIAGRAM_WIDTH / 2,
-      right: centerX + CHORD_DIAGRAM_WIDTH / 2,
-    })
+    const width = scan.phone
+      ? estimateTextWidth(String(beat.chord.name ?? ''), CHORD_NAME_CHAR_WIDTH)
+      : CHORD_DIAGRAM_WIDTH
+    scan.chordItems.push({ key, left: centerX - width / 2, right: centerX + width / 2 })
   }
   if (beat?.dynamicPresent && beat.dynamic) scan.used.add('dynamic')
   if (beat?.tuplet) scan.used.add('tuplet')
@@ -308,6 +316,7 @@ function scanRow(input: RowLaneInput): RowScan {
     beamLevels: 0,
     upBeamLevels: -1,
     lyricVerses: 0,
+    phone: input.phone === true,
   }
   for (const block of input.blocks) {
     if (block.meta?.bpm != null) scan.used.add('tempo')
@@ -319,6 +328,14 @@ function scanRow(input: RowLaneInput): RowScan {
     })
   }
   return scan
+}
+
+/** Phones: the tempo goes beside its bar's marker unless the next bar has a marker of its own. */
+function tempoSharesMarkerLane({ phone, blocks }: RowLaneInput, used: RowScan['used']): boolean {
+  if (!phone || !used.has('tempo') || !used.has('marker')) return false
+  return blocks.every(
+    ({ meta }, index) => meta?.bpm == null || meta.marker == null || blocks[index + 1]?.meta?.marker == null,
+  )
 }
 
 export function computeRowLanes(input: RowLaneInput): RowLanes {
@@ -341,6 +358,8 @@ export function computeRowLanes(input: RowLaneInput): RowLanes {
   if (chords.count > 0) used.add('chord')
   if (lyricVerses > 0) used.add('lyrics')
   if (upBeamLevels >= 0) used.add('rhythm')
+  const shareMarkerLane = tempoSharesMarkerLane(input, used)
+  if (shareMarkerLane) used.delete('tempo')
 
   const heightOf = (lane: AboveLaneId | BelowLaneId): number => {
     switch (lane) {
@@ -351,7 +370,7 @@ export function computeRowLanes(input: RowLaneInput): RowLanes {
       case 'text':
         return LANE_HEIGHTS.text * text.count
       case 'chord':
-        return LANE_HEIGHTS.chord * chords.count
+        return (input.phone ? CHORD_NAME_HEIGHT : LANE_HEIGHTS.chord) * chords.count
       case 'whammy':
         return LANE_HEIGHTS.whammy + whammyUp + whammyDown
       case 'lyrics':
@@ -369,6 +388,7 @@ export function computeRowLanes(input: RowLaneInput): RowLanes {
     cursor -= height
     above[lane] = { top: cursor, height }
   }
+  if (shareMarkerLane) above.tempo = above.marker
 
   const below: RowLanes['below'] = {}
   const lastString = (input.numStrings - 1) * input.stringSpacing
@@ -390,5 +410,6 @@ export function computeRowLanes(input: RowLaneInput): RowLanes {
     articulationLine,
     whammyZero: LANE_HEIGHTS.whammy / 2 + whammyUp,
     lyricVerses,
+    ...(input.phone ? { phone: true as const } : {}),
   }
 }

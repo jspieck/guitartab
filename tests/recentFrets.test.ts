@@ -11,7 +11,7 @@ describe('recent frets (touch pad)', () => {
   it('keeps one row of frets', () => {
     let recent: number[] = []
     for (let fret = 0; fret < 12; fret += 1) recent = withRecentFret(recent, fret)
-    expect(recent).toEqual([11, 10, 9, 8, 7, 6, 5])
+    expect(recent).toEqual([11, 10, 9, 8, 7])
     expect(recent).toHaveLength(RECENT_FRET_COUNT)
   })
 })

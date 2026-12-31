@@ -4,16 +4,56 @@ import { expectNoAxeViolations } from './axe'
 
 /** axe-core on the phone layout (runs in the `mobile` project). */
 
-test('axe finds nothing on the phone layout, the note pad and the menu', async ({ page }) => {
-  await waitForEditorShell(page)
-  await expect(page.locator('#compactBar')).toBeVisible()
-  await expectNoAxeViolations(page)
+for (const colorScheme of ['light', 'dark'] as const) {
+  test.describe(`${colorScheme} theme`, () => {
+    // Contrast is measured on what is drawn: not while something fades in.
+    test.use({ colorScheme, contextOptions: { reducedMotion: 'reduce' } })
 
-  await page.locator('#compactEditToggle').tap()
-  await expect(page.locator('.note-pad')).toBeVisible()
-  await expectNoAxeViolations(page)
+    test('axe finds nothing in the three modes, upright and sideways', async ({ page }) => {
+      await waitForEditorShell(page, { demo: 'arrangement' })
+      await expect(page.locator('body')).toHaveAttribute('id', `${colorScheme}Mode`)
+      await page.getByRole('button', { name: 'Got it' }).tap()
+      for (const viewport of [
+        { width: 412, height: 839 },
+        { width: 844, height: 390 },
+      ]) {
+        await page.setViewportSize(viewport)
+        for (const mode of ['play', 'practice', 'edit']) {
+          await page.locator(`#phoneMode-${mode}`).tap()
+          await expect(page.locator(`#phoneMode-${mode}`)).toHaveAttribute('aria-current', 'true')
+          await expectNoAxeViolations(page)
+        }
+        await page.getByRole('button', { name: 'Fretboard', exact: true }).tap()
+        await expect(page.locator('#touchFretboard')).toBeVisible()
+        await expectNoAxeViolations(page)
+        await page.getByRole('button', { name: 'Number keys' }).tap()
+      }
+    })
 
-  await page.locator('#compactMoreButton').tap()
-  await expect(page.locator('.compact-menu')).toBeVisible()
-  await expectNoAxeViolations(page, '.compact-menu')
-})
+    test('axe finds nothing in the sheets', async ({ page }) => {
+      await waitForEditorShell(page, { demo: 'arrangement' })
+      await page.getByRole('button', { name: 'Got it' }).tap()
+      for (const [button, sheet] of [
+        ['#compactTracks', '#phoneTracksSheet'],
+        ['#compactLoop', '#phoneLoopSheet'],
+        ['#compactSpeed', '#phoneSpeedSheet'],
+        ['#compactMoreButton', '#compactMoreMenu'],
+      ]) {
+        await page.locator(button).tap()
+        await expect(page.locator(sheet)).toBeVisible()
+        await expectNoAxeViolations(page, sheet)
+        if (sheet === '#compactMoreMenu') {
+          await page.locator('#compactSaveAs').tap()
+          await expect(page.locator('#phoneSaveSheet')).toBeVisible()
+          await expectNoAxeViolations(page, '#phoneSaveSheet')
+        }
+        await page.keyboard.press('Escape')
+        await expect(page.locator('.phone-sheet')).toHaveCount(0)
+      }
+      await page.locator('#phoneMode-edit').tap()
+      await page.locator('#touchEffects').tap()
+      await expect(page.locator('#noteSheet')).toBeVisible()
+      await expectNoAxeViolations(page, '#noteSheet')
+    })
+  })
+}

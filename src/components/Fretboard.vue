@@ -128,7 +128,7 @@ const boardStyle = computed(() => ({
   '--fretboard-tracks': props.input
     ? `repeat(${columns.value.length - 1}, var(--fretboard-fret))`
     : fretWidths(columns.value.length - 1).map((width) => `minmax(0, ${width.toFixed(3)}fr)`).join(' '),
-  '--fretboard-row': props.input ? `${Math.round(Math.min(38, Math.max(28, 216 / strings.value)))}px` : '1fr',
+  '--fretboard-row': props.input ? `${Math.round(Math.min(38, Math.max(28, 192 / strings.value)))}px` : '1fr',
 }))
 
 const scroller = ref<HTMLElement | null>(null)

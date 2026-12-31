@@ -1,5 +1,5 @@
 <template>
-  <div class="practice-options">
+  <div class="practice-options" :class="{ 'practice-options--sheet': transport }">
     <button id="openListen" type="button" class="practice-options__listen" @click="openListen">
       Play along: the app listens and scores you…
     </button>
@@ -81,7 +81,11 @@
       </select>
     </label>
 
-    <p class="practice-options__hint">
+    <p v-if="layoutModeState.compact" class="practice-options__hint">
+      Set the loop by its bar numbers. With the trainer on, each section starts at its own speed
+      and climbs from there. Speed and loop are remembered per song.
+    </p>
+    <p v-else class="practice-options__hint">
       Drag a range of beats on the tab, or click a marker in the sequencer, to loop it; drag the
       A and B handles to move the loop's ends. With the trainer on, each section starts at its
       own speed and climbs from there. Speed and loop are remembered per song.
@@ -93,6 +97,7 @@
 import { computed, ref, watch } from 'vue'
 import { practiceState, setPlaybackRate } from '../../stores/practiceState'
 import Settings from '../../stores/settingsState'
+import { layoutModeState } from '../../stores/layoutModeState'
 import { practiceDockState } from '../../stores/practiceDockState'
 import { playbackLoopState } from '../../stores/playbackLoopState'
 import { sectionPracticeState } from '../../stores/sectionPracticeState'
@@ -223,6 +228,38 @@ const sectionSpeeds = computed(() =>
   background: var(--color-surface);
   color: var(--color-text);
   cursor: pointer;
+}
+
+/* As a window or the phone's sheet: fields like the other dialogs', rows a finger can hit. */
+.practice-options--sheet .practice-options__listen,
+.practice-options--sheet .practice-options__loop {
+  font-size: var(--text-md);
+  line-height: 1.4;
+}
+
+.practice-options--sheet .practice-options__listen,
+.practice-options--sheet .practice-options__row {
+  min-height: 44px;
+  margin-top: 0;
+}
+
+.practice-options--sheet select {
+  min-width: 96px;
+  height: 36px;
+  padding: 0 28px 0 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background-color: var(--color-field);
+  color: var(--color-text);
+}
+
+.practice-options--sheet .practice-options__loop button {
+  min-width: 44px;
+  height: 36px;
+}
+
+.practice-options--sheet .practice-options__hint {
+  line-height: 1.5;
 }
 
 .practice-options__hint {

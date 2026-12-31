@@ -1,7 +1,5 @@
 /* Compact (phone) layout. `layoutModeState.compact` puts `.layout-compact` on #content. */
 
-
-
 /* The desktop chrome stays mounted (legacy code looks its elements up by id) but hidden. */
 #content.layout-compact #completeBar,
 #content.layout-compact #trackCapsule,
@@ -28,21 +26,31 @@
   filter: none;
 }
 
-/* Banners sit below the compact bar instead of the (hidden) desktop toolbar. */
+/* Banners sit below the phone's top row instead of the (hidden) desktop toolbar. */
 #content.layout-compact .autosave-banner {
   top: auto;
-  bottom: 16px;
+  /* over the tab, above the song neck and the transport */
+  bottom: 204px;
   flex-wrap: wrap;
   white-space: normal;
 }
 
 #content.layout-compact .autosave-drafts {
-  top: 112px;
+  top: 56px;
 }
 
-/* The phone layout has no desktop toolbar: the notification sits at the top as before. */
+/* Below the phone's top row. */
 #content.layout-compact #notificationEmblem {
-  top: 29px;
+  top: 56px;
+}
+
+#content.layout-compact .first-run-hint {
+  bottom: 204px;
+}
+
+#content.layout-compact .big-beat {
+  top: 60px;
+  bottom: auto;
 }
 
 /* Dialogs are bottom sheets on a phone: full width, scrolling inside, and not draggable
@@ -77,4 +85,55 @@
 
 #content.layout-compact .modal .modal-field-grid.two-column {
   grid-template-columns: minmax(0, 1fr);
+}
+
+/* The mixer's strips use the sheet's whole width (they leave room for a window's edges). */
+#content.layout-compact #mixerModal .tm {
+  width: auto;
+  min-width: 0;
+}
+
+#content.layout-compact #mixerModal .mx-strips {
+  max-width: calc(100vw - 28px) !important;
+}
+
+/* A window is dragged down by its title bar to close, like the phone's own sheets
+   (BaseModal.vue, components/compact/PhoneSheet.vue). */
+#content.layout-compact .modal .modalTopBar {
+  min-height: 56px;
+  padding-top: 10px;
+  touch-action: none;
+}
+
+#content.layout-compact .modal .modalTopBar::before {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  width: 40px;
+  height: 5px;
+  margin-left: -20px;
+  border-radius: 3px;
+  background: var(--color-border-strong);
+  content: '';
+}
+
+#content.layout-compact .modal .modalTopBarLabel {
+  font-size: 18px;
+}
+
+/* A phone held sideways: dialog sheets stop below the top row. The shell's own layout is phone.css. */
+@media (orientation: landscape) and (max-height: 500px) {
+  #content.layout-compact .modal {
+    box-sizing: border-box;
+    max-height: calc(100vh - 44px);
+  }
+
+  #content.layout-compact :is(.autosave-banner, .first-run-hint) {
+    right: 88px;
+    bottom: 88px;
+  }
+
+  #content.layout-compact .big-beat {
+    right: 88px;
+  }
 }

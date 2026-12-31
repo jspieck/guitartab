@@ -1,13 +1,6 @@
 <template>
-  <Teleport to="body">
-    <!-- A tap on the dimmed tab closes the sheet: on click, so the tap doesn't reach the tab, and only
-         for a tap that started here (the click the browser sends after the opening long-press doesn't). -->
-    <div
-      v-if="noteMenuState.open && noteMenuState.sheet"
-      class="note-menu-backdrop"
-      @pointerdown="backdropPressed = true"
-      @click="onBackdropClick"
-    />
+  <!-- On phones the menu is the content of the phone's sheet; elsewhere a popover. -->
+  <component :is="noteMenuState.sheet ? PhoneSheet : PopoverFrame" v-bind="noteMenuState.sheet ? { sheetId: 'noteSheet', title: positionText } : {}" @close="close({ restoreFocus: false })">
     <div
       v-if="noteMenuState.open"
       id="noteMenu"
@@ -20,8 +13,7 @@
       @keydown="onKeydown"
       @contextmenu.prevent
     >
-      <div v-if="noteMenuState.sheet" class="note-menu__grabber" aria-hidden="true" />
-      <div class="note-menu__header">
+      <div v-if="!noteMenuState.sheet" class="note-menu__header">
         <span class="note-menu__position">{{ positionText }}</span>
         <!-- Escape closes the menu; a non-item button inside role="menu" would break its structure. -->
         <button type="button" class="note-menu__close" aria-hidden="true" tabindex="-1" @click="close()">
@@ -78,7 +70,7 @@
           :class="{ 'is-pressed': isPressed(action.id) }"
           :aria-checked="isPressed(action.id)"
           :aria-label="action.label"
-          :title="actionTooltip(action)"
+          :title="noteMenuState.sheet ? action.label : actionTooltip(action)"
           :disabled="isDisabled(action.id)"
           @click="runAction(action)"
         >
@@ -110,8 +102,8 @@
             type="button"
             :role="isToggle(action) ? 'menuitemcheckbox' : 'menuitem'"
             class="note-menu__item note-menu__item--nested"
-            :class="{ 'is-pressed': isToggle(action) && isPressed(action.id) }"
-            :aria-checked="isToggle(action) ? isPressed(action.id) : undefined"
+            :class="{ 'is-pressed': isToggle(action) && isActionPressed(action) }"
+            :aria-checked="isToggle(action) ? isActionPressed(action) : undefined"
             :disabled="isDisabled(action.id)"
             @click="runAction(action, { close: true })"
           >
@@ -131,17 +123,29 @@
         @click="runAction(action, { close: true })"
       >
         <span class="note-menu__label">{{ action.label }}</span>
-        <span v-if="keysOf(action)" class="note-menu__hint">{{ keysOf(action) }}</span>
+        <!-- A finger has no Ctrl key: no shortcuts in the phone's sheet. -->
+        <span v-if="!noteMenuState.sheet && keysOf(action)" class="note-menu__hint">{{ keysOf(action) }}</span>
       </button>
       <button id="noteMenuWriting" type="button" role="menuitem" class="note-menu__item" @click="openWriting">
         <span class="note-menu__label">Harmonize or add a bass line…</span>
       </button>
     </div>
-  </Teleport>
+  </component>
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import {
+  computed,
+  defineAsyncComponent,
+  h,
+  nextTick,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  Teleport,
+  watch,
+  type FunctionalComponent,
+} from 'vue'
 import AppIcon from '../AppIcon.vue'
 import Song from '../../stores/song'
 import { selectionState } from '../../stores/selectionState'
@@ -151,38 +155,30 @@ import editorCore from '../../services/editor/editorCore'
 import {
   actionsInGroup,
   actionTooltip,
-  groupsOfTab,
-  toolbarAction,
   type ToolbarAction,
 } from '../../services/editor/toolbarActions'
+import {
+  NOTE_MENU_ALL_EFFECTS as everyEffect,
+  NOTE_MENU_CLIPBOARD as clipboard,
+  NOTE_MENU_DYNAMICS as dynamics,
+  NOTE_MENU_LENGTHS as lengths,
+  NOTE_MENU_QUICK_EFFECTS as quickEffects,
+  NOTE_MENU_SUBMENUS,
+} from '../../services/noteMenuActions'
 import { formatCursorPosition } from '../../utils/positionLabel'
 import { focusMenuItem } from './menuKeyboard'
 import { DIALOGS, openDialog } from '../../services/dialogs/dialogs'
+
+const PhoneSheet = defineAsyncComponent(() => import('../compact/PhoneSheet.vue'))
+const PopoverFrame: FunctionalComponent = (_props, { slots }) => h(Teleport, { to: 'body' }, slots.default?.() ?? [])
+PopoverFrame.inheritAttrs = false
 
 const props = defineProps<{
   isPressed: (id: string) => boolean
   isDisabled: (id: string) => boolean
 }>()
 
-// The effects used most, as labelled toggles; the rest are one click away under "All effects".
-const quickEffects = ['pullDown', 'slide', 'bend', 'vibrato', 'palmMute', 'letRing', 'dead', 'ghost'].map(
-  toolbarAction,
-)
-const dynamics = actionsInGroup('dynamics')
-const lengths = [...actionsInGroup('length'), toolbarAction('dotted')]
-const clipboard = actionsInGroup('clipboard')
-const everyEffect = groupsOfTab('effects').flatMap((group) => actionsInGroup(group.id))
-const submenus = [
-  {
-    id: 'bar',
-    label: 'Bar',
-    actions: ['timeMeter', 'bpmMeter', 'openBar', 'closeBar', 'repeatAlternative', 'addMeasure', 'removeMeasure'].map(
-      toolbarAction,
-    ),
-  },
-  { id: 'text', label: 'Text', actions: actionsInGroup('text') },
-  { id: 'beat', label: 'Beat', actions: actionsInGroup('beat') },
-]
+const submenus = computed(() => NOTE_MENU_SUBMENUS.filter((submenu) => noteMenuState.sheet || !submenu.sheetOnly))
 /** Bar-structure commands, not states; everything else in the submenus shows pressed. */
 const COMMANDS = new Set(['addMeasure', 'removeMeasure', ...actionsInGroup('beat').map((action) => action.id)])
 
@@ -190,11 +186,12 @@ const menuRef = ref<HTMLElement | null>(null)
 const openSubmenu = ref<string | null>(null)
 /** The phone has no edit bar: "All effects" shows them here instead of switching its tab. */
 const allEffects = ref(false)
-let backdropPressed = false
 const shownEffects = computed(() => (allEffects.value ? everyEffect : quickEffects))
 const size = ref({ width: 0, height: 0 })
 
 const isPressed = (id: string) => props.isPressed(id)
+/** The voices know their own state; the rest comes from the note under the cursor. */
+const isActionPressed = (action: ToolbarAction) => action.pressed?.() ?? props.isPressed(action.id)
 
 /** The writing helpers (Big win 44) for the selection or the part. */
 function openWriting(): void {
@@ -274,7 +271,7 @@ function onKeydown(event: KeyboardEvent): void {
     event.preventDefault()
     event.stopPropagation()
     close()
-  } else if (event.key === 'Tab') {
+  } else if (event.key === 'Tab' && !noteMenuState.sheet) {
     close()
   } else if (focusMenuItem(menuRef.value, event.key)) {
     event.preventDefault()
@@ -282,16 +279,10 @@ function onKeydown(event: KeyboardEvent): void {
   }
 }
 
-function onBackdropClick(): void {
-  if (backdropPressed) close({ restoreFocus: false })
-  backdropPressed = false
-}
-
 function onPointerDown(event: PointerEvent): void {
-  const target = event.target as Element
-  // The sheet's backdrop closes on click instead.
-  if (target.classList?.contains('note-menu-backdrop')) return
-  if (noteMenuState.open && !menuRef.value?.contains(target)) close({ restoreFocus: false })
+  // The phone's sheet has its own backdrop.
+  if (noteMenuState.sheet) return
+  if (noteMenuState.open && !menuRef.value?.contains(event.target as Element)) close({ restoreFocus: false })
 }
 
 function onViewportChange(event: Event): void {
@@ -306,7 +297,6 @@ watch(
     if (!opened) return
     openSubmenu.value = null
     allEffects.value = false
-    backdropPressed = false
     size.value = { width: 0, height: 0 }
     await nextTick()
     measure()
@@ -330,33 +320,18 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-/* Phones: a bottom sheet over a dimmed tab, with finger-sized targets. */
-.note-menu-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 1090;
-  background: var(--color-backdrop);
-}
-
+/* Phones: the content of the phone's sheet, with finger-sized targets. */
 .note-menu.note-menu--sheet {
-  right: 0;
-  bottom: 0;
-  left: 0;
+  position: static;
   width: auto;
-  max-height: 75vh;
-  padding: 4px var(--space-3) calc(var(--space-3) + env(safe-area-inset-bottom));
-  border-width: 1px 0 0;
-  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  max-height: none;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: none;
   font-size: var(--text-lg);
-}
-
-.note-menu__grabber {
-  flex: none;
-  width: 36px;
-  height: 4px;
-  margin: 4px auto 6px;
-  border-radius: 2px;
-  background: var(--color-border-strong);
+  box-shadow: none;
 }
 
 .note-menu--sheet .note-menu__grid {
@@ -364,13 +339,14 @@ onBeforeUnmount(() => {
 }
 
 .note-menu--sheet .note-menu__chip,
-.note-menu--sheet .note-menu__item,
-.note-menu--sheet .note-menu__close {
+.note-menu--sheet .note-menu__item {
   min-height: 44px;
 }
 
-.note-menu--sheet .note-menu__close {
-  width: 44px;
+.note-menu--sheet .note-menu__section-label {
+  font-size: 15px;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 .note-menu__letter {

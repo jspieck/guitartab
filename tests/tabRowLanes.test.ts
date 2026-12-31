@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import type { TabBeat, TabNoteData } from '../src/types/tab'
 import {
+  CHORD_NAME_HEIGHT,
   computeRowLanes,
   getRhythmBandHeight,
+  LANE_HEIGHTS,
   MEASURE_NUMBER_STRIP,
   type LaneBlockInput,
 } from '../src/utils/tabRowLanes'
@@ -99,5 +101,28 @@ describe('computeRowLanes', () => {
     expect(lanes.below.tuplet!.top).toBe(5 * 12 + getRhythmBandHeight(0))
     expect(lanes.below.dynamic!.top).toBe(lanes.below.tuplet!.top + lanes.below.tuplet!.height)
     expect(lanes.bodyHeight).toBe(lanes.below.dynamic!.top + lanes.below.dynamic!.height)
+  })
+
+  it('on a phone names the chords only and puts the tempo beside the marker', () => {
+    const chord = { chord: { name: 'Am', frets: [0, 1, 2, 2, 0, -1] } } as Partial<TabBeat>
+    const block = (blockId: number, meta: LaneBlockInput['meta']) => ({
+      blockId,
+      meta,
+      beats: [{ beat: beat(chord), centerX: 20 + blockId * 40 }],
+    })
+    const marker = { text: 'Intro' }
+    const lanes = (blocks: LaneBlockInput[], phone: boolean) =>
+      computeRowLanes({ numStrings: 6, stringSpacing: 12, blocks, phone })
+
+    const blocks = [block(0, { bpm: 112, marker }), block(1, undefined)]
+    expect(lanes(blocks, false).above.tempo!.top).toBeLessThan(lanes(blocks, false).above.marker!.top)
+    expect(lanes(blocks, false).above.chord!.height).toBe(2 * LANE_HEIGHTS.chord)
+    const phone = lanes(blocks, true)
+    expect(phone.above.tempo).toEqual(phone.above.marker)
+    // short names 40 px apart share a line; two diagrams don't
+    expect(phone.above.chord!.height).toBe(CHORD_NAME_HEIGHT)
+    // the next bar's own marker needs that room
+    const crowded = lanes([block(0, { bpm: 112, marker }), block(1, { marker })], true)
+    expect(crowded.above.tempo).not.toEqual(crowded.above.marker)
   })
 })

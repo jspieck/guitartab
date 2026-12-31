@@ -5,6 +5,18 @@ after an update (File → What's new). Write for players, not developers: one li
 `##` headings, `-` points; `**bold**` and `` `code` `` work inside a line. The heading is what
 "seen" remembers, so give every release a new one.
 
+## December 2026: a new SereneTab for your phone
+
+- **Play, Edit, Practice:** three buttons at the bottom switch between listening, writing and practising. Everything you need for each sits right above them, in reach of your thumb, and the tab gets the rest of the screen.
+- **Your song is a guitar neck:** every bar is a fret, and the coloured edge shows intro, verse and solo. Drag along it to move through the song, tap a section's name to loop it, and drag the two capos to make the loop longer or shorter.
+- **All tracks in one place:** tap the instrument at the top to switch tracks, mute, solo, set volumes, change their order, or get to tuning and instrument.
+- **Sheets you can pull:** drag a sheet up for more, down to close it. The ⋯ button opens the song sheet: open, save, share, song info, view and help.
+- **More music on the screen:** the chord shapes stand once at the top, and the rows below only name the chords.
+- **Save and share from the phone:** ⋯ → **Save as** hands the song to your phone's share sheet as SereneTab, Guitar Pro, MusicXML, MIDI or ChordPro, and **PDF** makes a printable sheet. If your phone can't share a file type, it's downloaded.
+- **Sideways:** turn the phone and the tools move to the right side, next to the tab instead of over it.
+- **More in the note menu:** key signature, clef, repeat signs like segno and coda, tuplets, ties and the second voice.
+- **Dark theme by itself:** if you never chose a theme, SereneTab follows your device's light or dark setting.
+
 ## December 2026: the recording in the sequencer
 
 - **Your recording is a track now:** a song's linked recording has its own row in the sequencer, with its waveform over the bars, mute, solo and volume. Mute it and the song keeps the recording's timing. The button at the end of the row opens its settings, where you can line up the bars or remove it.

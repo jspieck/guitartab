@@ -8,6 +8,7 @@ import { buildMusicXml, musicXmlFileName } from './musicXmlExport'
 import { buildGpif } from './gpifExport'
 import { buildGpFile, buildGpxFile } from './gpxWriter'
 import { markSongSaved } from './songAutosave'
+import { saveFile, songFileBase, type SaveResult } from './saveFile'
 import { showUserError } from './userNotifications'
 import { trackProgram } from '../utils/trackProgram'
 import { buildMidiFile, midiFileName } from './midiExport'
@@ -15,23 +16,6 @@ import { buildMidiFile, midiFileName } from './midiExport'
 // Download formats offered in the toolbar (utils/exportFormats.ts). Loaded on demand, so none
 // of this is in the startup bundle.
 export type { ExportFormat }
-
-function baseName(): string {
-  const title = Song.songDescription.title.replace(/[\\/:*?"<>|]+/g, '').trim()
-  return title && title !== '[Title]' ? title : 'song'
-}
-
-function download(data: BlobPart, fileName: string, type: string): void {
-  const url = URL.createObjectURL(new Blob([data], { type }))
-  const link = document.createElement('a')
-  link.href = url
-  link.download = fileName
-  document.body.appendChild(link)
-  link.click()
-  link.remove()
-  // Revoking right away can cancel the download in some browsers.
-  setTimeout(() => URL.revokeObjectURL(url), 10_000)
-}
 
 function songSource() {
   const channels = toRaw(Song.allChannels)
@@ -68,33 +52,37 @@ export function songAsMusicXml(): string {
   return buildMusicXml(songSource())
 }
 
-export function exportSong(format: ExportFormat): void {
+async function saveAs(format: ExportFormat): Promise<SaveResult> {
+  if (format === 'gt')
+    return saveFile(
+      serializeSongToGtBytes(currentPracticeMemory()),
+      `${songFileBase()}.gt`,
+      'application/octet-stream',
+    )
+  if (format === 'gp5')
+    return saveFile(currentSongAsGp5(), `${songFileBase()}.gp5`, 'application/octet-stream')
+  if (format === 'midi' || format === 'midi-bars')
+    return saveFile(songAsMidi(format === 'midi'), midiFileName(Song.songDescription.title), 'audio/midi')
+  if (format === 'gp') return saveFile(songAsGp(), `${songFileBase()}.gp`, 'application/octet-stream')
+  if (format === 'gpx') return saveFile(songAsGpx(), `${songFileBase()}.gpx`, 'application/octet-stream')
+  if (format === 'chordpro') {
+    // From the song sheet code (lazy chord-sheet chunk).
+    const sheet = await import('./chordSheet/chordSheetCommands')
+    return sheet.downloadSongAsChordPro()
+  }
+  return saveFile(
+    songAsMusicXml(),
+    musicXmlFileName(Song.songDescription.title),
+    'application/vnd.recordare.musicxml+xml',
+  )
+}
+
+/** Saves the song as a file: the share sheet on phones, a download elsewhere (`saveFile`). */
+export async function exportSong(format: ExportFormat): Promise<void> {
   try {
-    if (format === 'gt') {
-      download(
-        serializeSongToGtBytes(currentPracticeMemory()),
-        `${baseName()}.gt`,
-        'application/octet-stream',
-      )
-      markSongSaved()
-    } else if (format === 'gp5') {
-      download(currentSongAsGp5(), `${baseName()}.gp5`, 'application/octet-stream')
-    } else if (format === 'midi' || format === 'midi-bars') {
-      download(songAsMidi(format === 'midi'), midiFileName(Song.songDescription.title), 'audio/midi')
-    } else if (format === 'gp') {
-      download(songAsGp(), `${baseName()}.gp`, 'application/octet-stream')
-    } else if (format === 'gpx') {
-      download(songAsGpx(), `${baseName()}.gpx`, 'application/octet-stream')
-    } else if (format === 'chordpro') {
-      // From the song sheet code (lazy chord-sheet chunk).
-      void import('./chordSheet/chordSheetCommands').then((sheet) => sheet.downloadSongAsChordPro())
-    } else {
-      download(
-        songAsMusicXml(),
-        musicXmlFileName(Song.songDescription.title),
-        'application/vnd.recordare.musicxml+xml',
-      )
-    }
+    const result = await saveAs(format)
+    // Closing the share sheet without choosing saves nothing.
+    if (format === 'gt' && result !== 'cancelled') markSongSaved()
   } catch (error) {
     console.error('Export failed', error)
     showUserError('Could not export the song.')

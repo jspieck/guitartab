@@ -118,7 +118,7 @@ test('site screenshot (phone): tab and fret pad', async ({ browser }) => {
   })
   const page = await context.newPage()
   await openDemo(page)
-  await page.locator('#compactEditToggle').tap()
+  await page.locator('#phoneMode-edit').tap()
   await expect(page.locator('#touchNotePad')).toBeVisible()
   await settle(page)
   await page.screenshot({ path: 'public/site/phone.jpg', type: 'jpeg', quality: 82 })

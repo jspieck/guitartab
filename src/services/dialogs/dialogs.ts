@@ -29,6 +29,7 @@ export const DIALOGS = {
   TUNER: { id: 'tunerModal', name: 'Tuner' },
   LISTEN: { id: 'listenModal', name: 'Play along' },
   RECORDING: { id: 'recordingModal', name: 'Recording' },
+  SHEET_VIEW: { id: 'sheetViewModal', name: 'Sheet view' },
   PRACTICE: { id: 'practiceModal', name: 'Practice' },
   ARTIFICIAL: { id: 'artificialModal', name: 'Artificial' },
   BEND: { id: 'bendModal', name: 'Bend' },

@@ -11,6 +11,7 @@
       :aria-labelledby="`${modalId}Title`"
       tabindex="-1"
       :style="windowStyle"
+      :data-dragged="dragOffset > 0 ? '' : undefined"
       :data-resized="resizedHeight ? '' : undefined"
       @pointerdown.capture="bringDialogToFront(modalId)"
     >
@@ -73,10 +74,15 @@
   const box = reactive({ left: 0, top: 0, width: 0, height: 0 })
   const resizedWidth = ref(false)
   const resizedHeight = ref(false)
+  /** Phones: px the sheet is pulled down by its title bar. */
+  const dragOffset = ref(0)
 
   const windowStyle = computed(() => {
     const style: Record<string, string> = { zIndex: String(dialogZIndex(props.modalId)) }
-    if (layoutModeState.compact) return style
+    if (layoutModeState.compact) {
+      if (dragOffset.value > 0) style.transform = `translateY(${dragOffset.value}px)`
+      return style
+    }
     style.left = `${box.left}px`
     style.top = `${box.top}px`
     if (resizedWidth.value) style.width = `${box.width}px`
@@ -146,7 +152,7 @@
     stopPointer()
   })
 
-  // ---- Dragging and resizing (pointer events; not on phones, where windows are sheets) ----
+  // ---- Dragging and resizing (pointer events; phones only pull a window down to close it) ----
 
   let stopPointer = () => {}
 
@@ -173,10 +179,28 @@
     target.addEventListener('pointercancel', onUp)
   }
 
+  /** Pulled down this far, a phone's sheet closes when it is let go. */
+  const SHEET_CLOSE_DISTANCE = 110
+
   function startDrag(event: PointerEvent) {
-    if (layoutModeState.compact || event.button !== 0) return
-    if ((event.target as Element).closest('button') != null) return
+    if (event.button !== 0) return
+    if ((event.target as Element).closest('button, input, select, a') != null) return
     event.preventDefault()
+    if (layoutModeState.compact) {
+      let pulled = 0
+      track(
+        event,
+        (_dx, dy) => {
+          pulled += dy
+          dragOffset.value = Math.max(0, pulled)
+        },
+        () => {
+          dragOffset.value = 0
+          if (pulled > SHEET_CLOSE_DISTANCE) hideDialog(props.modalId)
+        },
+      )
+      return
+    }
     track(event, (dx, dy) => {
       const rect = root.value!.getBoundingClientRect()
       // The whole window stays on screen.

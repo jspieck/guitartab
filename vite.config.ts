@@ -62,6 +62,26 @@ const MODULE_CHUNKS: Record<string, string[]> = {
     '/src/components/toolbar/SheetViewPanel.vue',
     '/src/services/editor/sheetViewCommands.ts',
   ],
+  // The phone's shell (Big win 51): top row, song neck, transport, mode bar.
+  // Its sheets come with the first one opened: the frame here below, the contents in PhoneSheets.
+  'phone-shell': [
+    // the sheets' styles too: a phone always has the shell
+    '/src/assets/css/phone.css',
+    '/src/components/compact/CompactBar.vue',
+    '/src/components/compact/PhoneShell.vue',
+    '/src/components/compact/PhoneTransport.vue',
+    '/src/components/compact/SongNeck.vue',
+    '/src/services/phoneTransport.ts',
+    '/src/stores/phoneShellState.ts',
+    '/src/utils/songNeck.ts',
+    '/src/components/tab/ChordStrip.vue',
+  ],
+  'phone-sheet': ['/src/components/compact/PhoneSheet.vue', '/src/components/compact/sheetDrag.ts'],
+  // The note pad and the practice tools: fetched after the phone's first screen.
+  'phone-tools': ['/src/components/compact/PracticeDeck.vue', '/src/components/compact/TouchNotePad.vue'],
+  // Shared by the phone's note pad, the guitar dialog and the practice dock; in phone-shell the
+  // desktop would load the phone's shell with it.
+  fretboard: ['/src/components/Fretboard.vue'],
   // The amp and cabinet simulation: loaded by the first track bus that turns its amp on.
   'amp-sim': ['/src/services/audio/ampSimulator.ts'],
   // The tuner's microphone input and pitch detection, used only by its dialog.
@@ -226,6 +246,19 @@ const EDITOR_CORE_PATHS = [
   // Count-in and beat positions: the scheduler needs them; unassigned, Rollup moved them into
   // the lazy audio-export chunk (which also uses them) and editor-core imported it.
   '/src/services/practiceTiming.ts',
+  // Also used by the phone's shell (see TAB_RENDERER_PATHS); practiceMemory needs it here.
+  '/src/services/sectionLoops.ts',
+]
+
+const TAB_RENDERER_PATHS = [
+  '/src/components/tab/',
+  '/src/utils/songChords.ts',
+  // Used at startup and by the phone's shell: unassigned, Rollup moved them into phone-shell and
+  // every visit loaded it.
+  '/src/services/editorNavigation.ts',
+  '/src/composables/useSongData.ts',
+  '/src/composables/songDataState.ts',
+  '/src/composables/useTab',
 ]
 
 // The VexFlow code: loaded with the classical notation, never at startup.
@@ -293,7 +326,7 @@ function manualChunks(id: string): string | undefined {
     return 'editor-core'
   }
 
-  if (normalizedId.includes('/src/components/tab/')) {
+  if (TAB_RENDERER_PATHS.some((path) => normalizedId.includes(path))) {
     return 'tab-renderer'
   }
 

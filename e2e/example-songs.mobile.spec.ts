@@ -4,7 +4,7 @@ import { waitForEditorShell } from './helpers'
 test('phone: the ⋯ menu opens the example songs as a sheet and loads one', async ({ page }) => {
   await waitForEditorShell(page)
   await page.locator('#compactMoreButton').tap()
-  await page.locator('#compactMoreMenu').getByRole('menuitem', { name: 'Example songs…' }).tap()
+  await page.locator('#compactMoreMenu').getByRole('button', { name: 'Examples' }).tap()
   const dialog = page.locator('#exampleSongsModal')
   await expect(dialog).toBeVisible()
   // A bottom sheet: as wide as the screen, buttons stacked under each piece.

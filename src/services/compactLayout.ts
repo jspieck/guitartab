@@ -1,7 +1,13 @@
+import { nextTick } from 'vue'
 import { redrawTrack } from './editor/layoutInvalidation'
 import Song from '../stores/song'
 import Settings from '../stores/settingsState'
-import { applyViewportPageMode, tabViewportState } from '../stores/tabViewportState'
+import {
+  applyViewportPageMode,
+  CM_TO_PX,
+  DIN_A4_WIDTH_CM,
+  tabViewportState,
+} from '../stores/tabViewportState'
 import { layoutModeState, sheetFitMode } from '../stores/layoutModeState'
 import { selectionState } from '../stores/selectionState'
 import { typedEventBus } from '../utils/typedEventBus'
@@ -89,6 +95,29 @@ export function fitCompactSheet(container: HTMLElement, requestedZoom = readComp
   setZoom(zoom)
   redraw()
   return true
+}
+
+/**
+ * Runs `task` with the song laid out as wide as the desktop's paper sheet, then fits it to the
+ * phone again. Print and PDF pages would otherwise copy the phone's one or two bars per row.
+ */
+export async function withPaperSheet<T>(task: () => Promise<T>): Promise<T> {
+  const { sheetWidthPx, zoom, mainContentEl } = tabViewportState
+  const scrollTop = mainContentEl?.scrollTop ?? 0
+  layoutModeState.paper = true
+  applyViewportPageMode(false, DIN_A4_WIDTH_CM * CM_TO_PX, false)
+  redraw()
+  try {
+    await nextTick()
+    return await task()
+  } finally {
+    layoutModeState.paper = false
+    applyViewportPageMode(false, sheetWidthPx, false)
+    setZoom(zoom)
+    redraw()
+    await nextTick()
+    if (mainContentEl) mainContentEl.scrollTop = scrollTop
+  }
 }
 
 /** Zooms the compact sheet (pinch or buttons), keeping the reading position. */

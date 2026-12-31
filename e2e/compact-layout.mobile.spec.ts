@@ -50,7 +50,7 @@ test.describe('phone layout', () => {
       .locator('#mainContent')
       .evaluate((element) => element.scrollWidth - element.clientWidth)
     expect(overflow).toBeLessThanOrEqual(1)
-    await expect(page.locator('#compactTrackSelect')).toHaveValue('0')
+    await expect(page.locator('#phoneMode-play')).toHaveAttribute('aria-current', 'true')
   })
 
   test('play and pause from the compact bar', async ({ page }) => {
@@ -63,9 +63,11 @@ test.describe('phone layout', () => {
     await expect(play).toHaveAttribute('aria-label', 'Play')
   })
 
-  test('the speed menu sets the practice speed', async ({ page }) => {
+  test('the speed sheet sets the practice speed', async ({ page }) => {
     await openPhoneLayout(page)
-    await page.locator('#compactSpeed').selectOption('0.75')
+    await page.locator('#compactSpeed').tap()
+    await page.locator('#phoneSpeedSheet [data-speed="75"]').tap()
+    await expect(page.locator('#compactSpeed')).toHaveText('75%')
     const rate = await page.evaluate(
       async () => (await import('/src/stores/practiceState.ts')).practiceState.playbackRate,
     )
@@ -74,7 +76,7 @@ test.describe('phone layout', () => {
 
   test('enters, shortens, undoes and deletes a note with the touch pad', async ({ page }) => {
     await openPhoneLayout(page)
-    await page.locator('#compactEditToggle').tap()
+    await page.locator('#phoneMode-edit').tap()
     const pad = page.locator('#touchNotePad')
     await expect(pad).toBeVisible()
     // Without a tap in the tab the pad starts at the cursor: bar 1, beat 1, lowest string.
@@ -95,20 +97,20 @@ test.describe('phone layout', () => {
     await pad.locator('[data-length="s"]').tap()
     await expect(pad.locator('[data-length="s"]')).toHaveClass(/is-current/)
 
-    await pad.getByRole('button', { name: 'Undo' }).tap()
-    await pad.getByRole('button', { name: 'Undo' }).tap()
+    await page.locator('#compactBar').getByRole('button', { name: 'Undo' }).tap()
+    await page.locator('#compactBar').getByRole('button', { name: 'Undo' }).tap()
     await expect.poll(() => firstBeatFrets(page)).toEqual([0, '-', '-', '-', '-', 7])
 
     await pad.getByRole('button', { name: 'Delete note' }).tap()
     await expect.poll(() => firstBeatFrets(page)).toEqual([0, '-', '-', '-', '-', '-'])
 
-    await pad.getByRole('button', { name: 'Done' }).tap()
+    await page.locator('#phoneMode-play').tap()
     await expect(pad).toHaveCount(0)
   })
 
   test('recent frets sit in one row above the grid, newest first', async ({ page }) => {
     await openPhoneLayout(page)
-    await page.locator('#compactEditToggle').tap()
+    await page.locator('#phoneMode-edit').tap()
     const pad = page.locator('#touchNotePad')
     const recent = pad.locator('#touchRecentFrets')
     await expect(recent).toHaveCount(0)
@@ -127,7 +129,7 @@ test.describe('phone layout', () => {
 
   test('enters notes on the fretboard and remembers the choice', async ({ page }) => {
     await openPhoneLayout(page)
-    await page.locator('#compactEditToggle').tap()
+    await page.locator('#phoneMode-edit').tap()
     const pad = page.locator('#touchNotePad')
     await pad.getByRole('button', { name: 'Fretboard', exact: true }).tap()
     const board = page.locator('#touchFretboard')
@@ -146,12 +148,12 @@ test.describe('phone layout', () => {
     await expect.poll(() => firstBeatFrets(page)).toEqual([0, '-', '-', 17, '-', 5])
     expect(await board.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0)
 
-    await pad.getByRole('button', { name: 'Undo' }).tap()
+    await page.locator('#compactBar').getByRole('button', { name: 'Undo' }).tap()
     await expect.poll(() => firstBeatFrets(page)).toEqual([0, '-', '-', '-', '-', 5])
 
     // The choice is a setting: the pad opens on the fretboard next time.
-    await pad.getByRole('button', { name: 'Done' }).tap()
-    await page.locator('#compactEditToggle').tap()
+    await page.locator('#phoneMode-play').tap()
+    await page.locator('#phoneMode-edit').tap()
     await expect(page.locator('#touchFretboard')).toBeVisible()
     const stored = await page.evaluate(() => localStorage.getItem('guitartab_touchFretboard'))
     expect(stored).toBe('true')
@@ -159,7 +161,7 @@ test.describe('phone layout', () => {
 
   test('tapping a string in the tab moves the pad to it', async ({ page }) => {
     await openPhoneLayout(page)
-    await page.locator('#compactEditToggle').tap()
+    await page.locator('#phoneMode-edit').tap()
     // The first click area is the top line of the first bar.
     await page
       .locator('.string-click-area')
@@ -222,14 +224,16 @@ test.describe('phone layout', () => {
     await expect(page.locator('#compactBar')).toHaveCount(0)
   })
 
-  test('the track menu switches tracks and the first-run card speaks touch', async ({ page }) => {
+  test('the tracks sheet switches tracks and the first-run card speaks touch', async ({ page }) => {
     await openPhoneLayout(page, { demo: 'arrangement' })
-    await expect(page.locator('#firstRunHint')).toContainText('Tap the pencil')
+    await expect(page.locator('#firstRunHint')).toContainText('Tap Edit')
     await expect(page.locator('#firstRunHint')).not.toContainText('Space')
     await page.locator('#firstRunHint').getByRole('button', { name: 'Got it' }).tap()
 
-    await expect(page.locator('#compactTrackSelect option')).toHaveCount(4)
-    await page.locator('#compactTrackSelect').selectOption({ label: 'Bass' })
+    await page.locator('#compactTracks').tap()
+    await expect(page.locator('#phoneTracks > li')).toHaveCount(4)
+    await page.locator('#phoneTracks').getByRole('button', { name: 'Bass E A D G' }).tap()
+    await expect(page.locator('#compactTracks')).toContainText('Bass')
     await expect
       .poll(() => page.evaluate(async () => (await import('/src/stores/song.ts')).default.currentTrackId))
       .toBe(2)

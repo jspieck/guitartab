@@ -5,8 +5,8 @@
       <button type="button" class="first-run-hint__close" aria-label="Close" @click="dismissFirstRunHint">×</button>
     </div>
     <ol v-if="layoutModeState.compact" class="first-run-hint__steps">
-      <li><strong>Listen.</strong> Tap play; slow it down with the % menu.</li>
-      <li><strong>Enter notes.</strong> Tap the pencil, then a string in the tab, then a fret.</li>
+      <li><strong>Listen.</strong> Tap the pick; 100% beside it slows the song down.</li>
+      <li><strong>Enter notes.</strong> Tap Edit, then a string in the tab, then a fret.</li>
       <li><strong>Your own tabs.</strong> Pinch to zoom; open Guitar Pro, MusicXML, MIDI or .gt files from the ⋯ menu.</li>
       <li><strong>More music.</strong> Classical guitar pieces to hear and play along under Example songs.</li>
     </ol>
@@ -56,6 +56,7 @@ function showShortcuts(): void {
   right: 16px;
   bottom: 56px;
   z-index: 1150;
+  box-sizing: border-box;
   width: min(340px, calc(100vw - 32px));
   padding: 12px 14px;
   border-radius: 8px;

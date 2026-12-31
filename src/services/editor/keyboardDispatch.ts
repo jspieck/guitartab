@@ -145,10 +145,15 @@ const blockedWhileModalOpen = new Set<ShortcutId>([
   'deleteBeat',
 ])
 
+/** A phone's sheet covers the tab (components/compact/PhoneSheet.vue): its keys stay in it. */
+function isInPhoneSheet(target: EventTarget | null): boolean {
+  return (target as Element | null)?.closest?.('.phone-sheet') != null
+}
+
 export function handleKeyDown(event: KeyboardEvent): void {
   // Something closer to the focus (a popover, a modal field) already took the key.
   if (event.defaultPrevented) return
-  if (isKeyboardControlTarget(event.target)) return
+  if (isKeyboardControlTarget(event.target) || isInPhoneSheet(event.target)) return
   // ←/→ on a toolbar button reached with the keyboard move along the toolbar (Menu.vue).
   if (isToolbarNavigationKey(event)) return
 

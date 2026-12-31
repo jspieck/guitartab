@@ -116,7 +116,7 @@ import {
   getMeasureBeatWidth,
   getMeasureBeatX,
 } from '../../utils/measureBeatLayout'
-import { beatKey, LANE_HEIGHTS, MEASURE_NUMBER_STRIP, type RowLanes } from '../../utils/tabRowLanes'
+import { beatKey, CHORD_NAME_HEIGHT, LANE_HEIGHTS, MEASURE_NUMBER_STRIP, type RowLanes } from '../../utils/tabRowLanes'
 import { CHORD_DIAGRAM_NAME_HEIGHT, CHORD_DIAGRAM_WIDTH } from './chordDiagramGeometry'
 import Song from '../../stores/song'
 import { tabStemsGoUp } from '../../utils/otherVoiceNotes'
@@ -230,12 +230,13 @@ const chordsToShow = computed<RenderedChordPlacement[]>(() => {
       chords.push({
         data: {
           name: chord.name || 'Unknown',
-          frets: chord.frets || [],
+          // a phone's rows only name the chords; ChordStrip shows them once at the top
+          frets: props.lanes?.phone ? [] : chord.frets || [],
           fingers: chord.fingers || [],
           display: chord.display !== false,
         },
         x: getBeatXOffset(beatIndex) + beatNoteOffset(beat, getBeatWidth(beatIndex)) - CHORD_DIAGRAM_WIDTH / 2,
-        y: laneTop + line * LANE_HEIGHTS.chord + CHORD_DIAGRAM_NAME_HEIGHT,
+        y: laneTop + line * (props.lanes?.phone ? CHORD_NAME_HEIGHT : LANE_HEIGHTS.chord) + CHORD_DIAGRAM_NAME_HEIGHT,
       })
     }
   })

@@ -1,3 +1,4 @@
+import { phoneMusic } from '../../stores/layoutModeState'
 import { toRaw } from 'vue'
 import { BAR_LEFT_PADDING, barLeftOffset, keySignatureRoom } from '../../utils/measureBeatLayout'
 import { groupMeasureBeats } from './beatGrouping'
@@ -394,7 +395,12 @@ export function beginTrackLayout(
     // Vertical layout: lanes above/below the strings, then the classical staff.
     const lanes = reuseUnchangedLanes(
       `${trackId}:${voiceId}:${rowId}`,
-      computeRowLanes({ blocks: laneBlocks, numStrings, stringSpacing: TAB_CONSTANTS.STRING_SPACING }),
+      computeRowLanes({
+        blocks: laneBlocks,
+        numStrings,
+        stringSpacing: TAB_CONSTANTS.STRING_SPACING,
+        phone: phoneMusic(),
+      }),
     )
     const yOffset = top + lanes.overBarHeight
     let bottom = yOffset + lanes.bodyHeight

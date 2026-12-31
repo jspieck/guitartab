@@ -5,10 +5,7 @@ test('phone: the ⋯ menu opens the song sheet as a bottom sheet', async ({ page
   await waitForEditorShell(page)
   page.on('dialog', (dialog) => void dialog.accept())
   await page.locator('#compactMoreButton').tap()
-  await page
-    .locator('#compactMoreMenu')
-    .getByRole('menuitem', { name: 'Song sheet: chords and lyrics…' })
-    .tap()
+  await page.locator('#compactMoreMenu').getByRole('button', { name: 'Chords and lyrics' }).tap()
   const dialog = page.locator('#songSheetModal')
   await expect(dialog).toBeVisible()
   const box = (await dialog.boundingBox())!

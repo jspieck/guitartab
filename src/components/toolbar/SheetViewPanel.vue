@@ -1,6 +1,26 @@
 <template>
   <!-- Sheet view: how notes are written and how the score is arranged (ViewSwitcher's popover). -->
   <div class="sheet-view">
+    <!-- The toolbar's Track | Score switch, for phones, which have no toolbar. -->
+    <section v-if="layoutSwitch" class="sheet-view__section" aria-labelledby="sheetViewLayoutHeading">
+      <h3 id="sheetViewLayoutHeading" class="sheet-view__heading">Layout</h3>
+      <div class="sheet-view__segmented" role="radiogroup" aria-labelledby="sheetViewLayoutHeading">
+        <button
+          v-for="option in LAYOUT_OPTIONS"
+          :id="`sheetLayout-${option.id}`"
+          :key="option.id"
+          type="button"
+          role="radio"
+          :class="{ 'is-selected': scoreViewShown() === option.score }"
+          :aria-checked="scoreViewShown() === option.score"
+          :disabled="option.score && songState.tracks.length < 2"
+          @click="setScoreView(option.score)"
+        >
+          {{ option.label }}
+        </button>
+      </div>
+    </section>
+
     <section class="sheet-view__section" aria-labelledby="sheetViewNotationHeading">
       <h3 id="sheetViewNotationHeading" class="sheet-view__heading">Notation</h3>
       <div class="sheet-view__choices" role="radiogroup" aria-labelledby="sheetViewNotationHeading">
@@ -139,7 +159,7 @@ import { DIALOGS, openDialog } from '../../services/dialogs/dialogs'
 import Settings, { type ScoreSpacing } from '../../stores/settingsState'
 import { songState } from '../../stores/songState'
 import { scoreViewState } from '../../stores/scoreViewState'
-import { isTrackInScore, scoreViewShown, toggleScoreTrack } from '../../services/editor/scoreViewCommands'
+import { isTrackInScore, scoreViewShown, setScoreView, toggleScoreTrack } from '../../services/editor/scoreViewCommands'
 import {
   applyScorePreset,
   moveScoreTrack,
@@ -155,6 +175,13 @@ import {
 } from '../../services/editor/sheetViewCommands'
 import { toolbarAction } from '../../services/editor/toolbarActions'
 import AppIcon from '../AppIcon.vue'
+
+withDefaults(defineProps<{ layoutSwitch?: boolean }>(), { layoutSwitch: false })
+
+const LAYOUT_OPTIONS = [
+  { id: 'track', label: 'This track', score: false },
+  { id: 'score', label: 'Score: all tracks', score: true },
+]
 
 /** How the tab itself is drawn (view only, saved as settings). */
 const tabOptions = ['tiedParenthesesToggle', 'rhythmStemsToggle', 'multiRestToggle'].map(toolbarAction)
@@ -442,6 +469,23 @@ function presetActive(preset: ScorePreset): boolean {
   background: var(--color-surface);
   color: var(--color-text);
   box-shadow: var(--shadow-sm);
+}
+
+.sheet-view__segmented button:disabled {
+  opacity: 0.5;
+}
+
+/* Phones: rows and buttons a finger can hit */
+.layout-compact .sheet-view__option,
+.layout-compact .sheet-view__track,
+.layout-compact .sheet-view__segmented button,
+.layout-compact .sheet-view__chip {
+  min-height: 44px;
+}
+
+.layout-compact .sheet-view__move {
+  width: 44px;
+  height: 44px;
 }
 
 .sheet-view button:focus-visible,

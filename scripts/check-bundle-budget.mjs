@@ -24,7 +24,7 @@ const BUDGETS_KB = {
   // sheet entry points of Big win 41 (open .cho/.txt, Save as ChordPro, the Song sheet action:
   // 1.5 KB; 248 had 15 bytes left); 254 KB with the playing techniques and the human feel of
   // HANDOVER 3.73 (articulation.ts, humanFeel.ts: 5 KB; every note played needs them).
-  'editor-core-': 256,
+  'editor-core-': 258,
   'notation-': 1100,
   // The shortcut table; the key handler matches every key against it, so it can't be lazy
   // (6.9 KB with the selection, rhythm, voice and transpose keys of audit Big win 8;
@@ -85,8 +85,16 @@ const BUDGETS_KB = {
   'recording-': 14,
   'RecordingModal-': 16,
   // The dialog shell; each dialog is its own chunk now (each costs ~0.4 KB of preload list here;
-  // 21 KB with the share dialogs of Big win 49; 22.6 KB with the Song sheet of Big win 41)
-  'ModalsContainer-': 23,
+  // 21 KB with the share dialogs of Big win 49; 22.6 KB with the Song sheet of Big win 41;
+  // 23.3 KB with the phone's sheet view of Big win 51)
+  'ModalsContainer-': 24,
+  // The phone app (Big win 51): its shell (15 KB), the note pad and practice tools (9 KB), what
+  // its sheets show (15 KB), and the neck it shares with the guitar dialog and the practice dock
+  'phone-shell-': 18,
+  'phone-tools-': 10,
+  'phone-sheet-': 5,
+  'PhoneSheets-': 17,
+  'fretboard-': 6,
   // Share links (Big win 49): the viewer of /s/<id>, its banner, the preview drawing
   'sharedSongView-': 4,
   'SharedSongBanner-': 3,
@@ -237,7 +245,11 @@ const LAZY_CHUNKS = [
   'offline-',
   'ReadOnlyBanner-',
   'NoteMenu-',
-  'CompactBar-',
+  'phone-shell-',
+  'phone-tools-',
+  'phone-sheet-',
+  'PhoneSheets-',
+  'fretboard-',
 ]
 
 function startupChunks(fileNames) {

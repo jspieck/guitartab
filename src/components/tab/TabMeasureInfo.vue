@@ -231,6 +231,10 @@ const timeMeter = computed(() => ({
 const timeMeterX = computed(() => (props.measureMeta?.repeatOpen ? 22 : 8))
 
 const bpmX = computed(() => {
+  // Phones: in the marker's lane, to the right of its box
+  if (props.lanes?.phone && props.measureMeta.marker != null && tempoLane.value.top === markerLane.value.top) {
+    return markerWidth.value + 10
+  }
   // BPM is usually centered over the measure or at the start
   return props.contentPadding || 10
 })

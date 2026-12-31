@@ -59,11 +59,15 @@ export function scoreTrackOrder(): number[] {
 
 /** Moves a track one staff up (-1) or down (1) in the score; false at the top or bottom. */
 export function moveScoreTrack(trackId: number, step: 1 | -1): boolean {
+  return placeScoreTrack(trackId, scoreTrackOrder().indexOf(trackId) + step)
+}
+
+/** Moves a track to place `to` in the order; false when it is there already or `to` is outside. */
+export function placeScoreTrack(trackId: number, to: number): boolean {
   const order = scoreTrackOrder()
   const from = order.indexOf(trackId)
-  const to = from + step
-  if (from < 0 || to < 0 || to >= order.length) return false
-  ;[order[from], order[to]] = [order[to], order[from]]
+  if (from < 0 || to < 0 || to >= order.length || to === from) return false
+  order.splice(to, 0, ...order.splice(from, 1))
   scoreViewState.order = order.every((id, index) => id === index) ? null : order
   if (Settings.scoreView) redrawTrack(Song.currentTrackId, Song.currentVoiceId)
   return true

@@ -2,6 +2,7 @@ import { toRaw } from 'vue'
 import Song from '../../stores/song'
 import { loadBuiltSong } from '../songImport'
 import { warnImport } from '../importWarnings'
+import { saveFile, type SaveResult } from '../saveFile'
 import { builtInVoicing } from '../jam/voicings'
 import type { GpifSong } from '../import/songData'
 import { sheetFromSong } from './sheetFromSong'
@@ -102,29 +103,18 @@ function fileBase(sheet: ChordSheet): string {
   return title || 'song-sheet'
 }
 
-function download(data: BlobPart, fileName: string, type: string): void {
-  const url = URL.createObjectURL(new Blob([data], { type }))
-  const link = document.createElement('a')
-  link.href = url
-  link.download = fileName
-  document.body.appendChild(link)
-  link.click()
-  link.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 10_000)
-}
-
-export function downloadChordPro(sheet: ChordSheet): void {
-  download(writeChordPro(sheet), `${fileBase(sheet)}.cho`, 'text/plain;charset=utf-8')
+export function downloadChordPro(sheet: ChordSheet): Promise<SaveResult> {
+  return saveFile(writeChordPro(sheet), `${fileBase(sheet)}.cho`, 'text/plain;charset=utf-8')
 }
 
 /** The open song's sheet as ChordPro (File → Save as). */
-export function downloadSongAsChordPro(): void {
-  downloadChordPro(currentSongSheet().sheet)
+export function downloadSongAsChordPro(): Promise<SaveResult> {
+  return downloadChordPro(currentSongSheet().sheet)
 }
 
 export function downloadSheetPdf(sheet: ChordSheet, diagrams: SheetDiagram[], info: string): void {
   const pdf = buildSheetPdf(sheet, { diagrams, info })
-  download(pdf.slice().buffer, `${fileBase(sheet)}.pdf`, 'application/pdf')
+  void saveFile(pdf.slice().buffer, `${fileBase(sheet)}.pdf`, 'application/pdf')
 }
 
 function element(tag: string, className: string, text?: string): HTMLElement {

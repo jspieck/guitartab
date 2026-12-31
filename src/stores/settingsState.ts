@@ -5,6 +5,7 @@ import { reactive, watch } from 'vue'
  * Read and write it anywhere; Vue code that reads it updates by itself.
  */
 export interface AppSettings {
+  /** Follows the system's setting until the user chooses a theme. */
   darkMode: boolean
   vexFlowIsActive: boolean
   currentZoom: number
@@ -51,8 +52,12 @@ type PersistedSettingKey = Exclude<keyof AppSettings, 'songPlaying'>
 /** Seven 30 px rows: the master and six tracks; more tracks scroll. */
 export const DEFAULT_SEQUENCER_HEIGHT = 210
 
+function systemPrefersDark(): boolean {
+  return typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches
+}
+
 const DEFAULTS: AppSettings = {
-  darkMode: false,
+  darkMode: systemPrefersDark(),
   vexFlowIsActive: false,
   currentZoom: 1.0,
   pageMode: true,

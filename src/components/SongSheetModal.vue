@@ -329,7 +329,7 @@ function pdf(): void {
 }
 
 function chordPro(): void {
-  downloadChordPro(shown.value)
+  void downloadChordPro(shown.value)
 }
 
 async function copyText(): Promise<void> {

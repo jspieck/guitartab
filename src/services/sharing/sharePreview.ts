@@ -1,3 +1,5 @@
+import { nextTick } from 'vue'
+import { layoutModeState, phoneMusic } from '../../stores/layoutModeState'
 import { composeFullTabExportSvg } from '../pdfExport'
 
 /**
@@ -43,6 +45,18 @@ export function previewCrop(width: number, height: number): { width: number; hei
 
 /** PNG (or JPEG when large) bytes of the open song's first row; null when there is no tab to draw. */
 export async function captureTabPreview(): Promise<Uint8Array | null> {
+  if (!phoneMusic()) return drawTabPreview()
+  // On a phone the tab has no title; the preview needs it.
+  layoutModeState.paper = true
+  try {
+    await nextTick()
+    return await drawTabPreview()
+  } finally {
+    layoutModeState.paper = false
+  }
+}
+
+async function drawTabPreview(): Promise<Uint8Array | null> {
   const width = document.querySelector('.guitar-tab-view .tab-svg')?.getAttribute('width')
   const sheetWidth = Number(width) || PREVIEW_WIDTH
   const crop = previewCrop(sheetWidth, Number.POSITIVE_INFINITY)

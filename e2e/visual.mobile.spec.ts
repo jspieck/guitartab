@@ -5,8 +5,9 @@ import { waitForEditorShell, waitForSoundFont } from './helpers'
 
 const SCREENSHOT = { maxDiffPixelRatio: 0.01, animations: 'disabled' } as const
 
-async function openPhoneLayout(page: Page): Promise<void> {
-  await waitForEditorShell(page)
+async function openPhoneLayout(page: Page, demo: 'riff' | 'arrangement' = 'riff'): Promise<void> {
+  await waitForEditorShell(page, { demo })
+  if (demo === 'arrangement') await page.getByRole('button', { name: 'Got it' }).tap()
   await expect(page.locator('#compactBar')).toBeVisible()
   await expect
     .poll(async () => Number(await page.locator('.tab-svg').getAttribute('width')))
@@ -25,9 +26,48 @@ test.describe('phone layout baselines', { tag: '@visual' }, () => {
 
   test('editing: touch note pad', async ({ page }) => {
     await openPhoneLayout(page)
-    await page.locator('#compactEditToggle').tap()
+    await page.locator('#phoneMode-edit').tap()
     const pad = page.locator('#touchNotePad')
     await expect(pad).toBeVisible()
     await expect(pad).toHaveScreenshot('touch-note-pad.png', SCREENSHOT)
   })
+
+  for (const colorScheme of ['light', 'dark'] as const) {
+    test.describe(colorScheme, () => {
+      test.use({ colorScheme })
+
+      for (const [turned, viewport] of [
+        ['upright', { width: 390, height: 844 }],
+        ['sideways', { width: 844, height: 390 }],
+      ] as const) {
+        test(`the three modes ${turned}`, async ({ page }) => {
+          await page.setViewportSize(viewport)
+          await openPhoneLayout(page, 'arrangement')
+          for (const mode of ['play', 'practice', 'edit']) {
+            await page.locator(`#phoneMode-${mode}`).tap()
+            // The sheet is fitted to its new width a moment later.
+            await page.waitForTimeout(400)
+            await expect(page).toHaveScreenshot(`${mode}-${turned}-${colorScheme}.png`, SCREENSHOT)
+          }
+        })
+      }
+
+      test('the sheets', async ({ page }) => {
+        await openPhoneLayout(page, 'arrangement')
+        for (const [button, name] of [
+          ['#compactTracks', 'tracks'],
+          ['#compactLoop', 'loop'],
+          ['#compactSpeed', 'speed'],
+          ['#compactMoreButton', 'song'],
+        ]) {
+          await page.locator(button).tap()
+          await expect(page.locator('.phone-sheet')).toBeVisible()
+          await page.waitForTimeout(400)
+          await expect(page).toHaveScreenshot(`sheet-${name}-${colorScheme}.png`, SCREENSHOT)
+          await page.keyboard.press('Escape')
+          await expect(page.locator('.phone-sheet')).toHaveCount(0)
+        }
+      })
+    })
+  }
 })

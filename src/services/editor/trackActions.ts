@@ -4,7 +4,7 @@ import { showUserError } from '../userNotifications'
 import editorCore from './editorCore'
 
 /**
- * Track actions shared by the sequencer and the phone's ⋯ menu: settings (name, strings,
+ * Track actions shared by the sequencer and the phone's tracks sheet: settings (name, strings,
  * capo, tuning, colour), changing the instrument, adding and deleting a track.
  */
 

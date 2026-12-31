@@ -33,6 +33,7 @@ const DIALOG_COMPONENTS: Record<string, Component> = {
   [DIALOGS.LISTEN.id]: lazy(() => import('./ListenModal.vue')),
   [DIALOGS.RECORDING.id]: lazy(() => import('./RecordingModal.vue')),
   [DIALOGS.PRACTICE.id]: lazy(() => import('./PracticeModal.vue')),
+  [DIALOGS.SHEET_VIEW.id]: lazy(() => import('./SheetViewModal.vue')),
   [DIALOGS.STROKE.id]: lazy(() => import('./StrokeModal.vue')),
   [DIALOGS.TEXT.id]: lazy(() => import('./AddTextModal.vue')),
   [DIALOGS.MARKER.id]: lazy(() => import('./AddMarkerModal.vue')),

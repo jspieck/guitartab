@@ -42,18 +42,29 @@ describe('layout mode', () => {
 
   it('follows the window width through matchMedia until stopped', () => {
     let width = 412
+    let height = 915
+    let touch = true
     const listeners = new Set<() => void>()
     vi.stubGlobal('window', {
       matchMedia: (query: string) => ({
         get matches() {
-          return width <= Number(/max-width: (\d+)px/.exec(query)![1])
+          return query.split(', ').some((part) => {
+            const maxWidth = /max-width: (\d+)px/.exec(part)
+            const maxHeight = /max-height: (\d+)px/.exec(part)
+            return (
+              (!maxWidth || width <= Number(maxWidth[1])) &&
+              (!maxHeight || height <= Number(maxHeight[1])) &&
+              (!part.includes('pointer: coarse') || touch)
+            )
+          })
         },
         addEventListener: (_type: string, listener: () => void) => listeners.add(listener),
         removeEventListener: (_type: string, listener: () => void) => listeners.delete(listener),
       }),
     })
-    const resize = (next: number) => {
+    const resize = (next: number, nextHeight = 915) => {
       width = next
+      height = nextHeight
       listeners.forEach((listener) => listener())
     }
 
@@ -63,6 +74,13 @@ describe('layout mode', () => {
     expect(layoutModeState).toMatchObject({ compact: false, tablet: true })
     resize(1600)
     expect(layoutModeState).toMatchObject({ compact: false, tablet: false })
+
+    // A big phone held sideways stays a phone; a low laptop window doesn't become one.
+    resize(915, 412)
+    expect(layoutModeState).toMatchObject({ compact: true, tablet: false })
+    touch = false
+    resize(915, 412)
+    expect(layoutModeState).toMatchObject({ compact: false, tablet: true })
 
     stop()
     expect(listeners.size).toBe(0)

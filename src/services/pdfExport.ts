@@ -10,6 +10,9 @@ import { classicalNotation } from './notation/classicalNotationAdapter'
 import { pageLabel, printPageSlices, printTab } from './printView'
 import { applyTheme } from './theme'
 import Settings from '../stores/settingsState'
+import { layoutModeState } from '../stores/layoutModeState'
+import { hideNotification } from '../stores/notificationState'
+import { downloadFile, saveFile, songFileBase } from './saveFile'
 
 /** Page numbers on the white PDF pages. */
 const PAGE_NUMBER_COLOR = '#595959'
@@ -235,15 +238,6 @@ async function rasterizeSvgPages(
   })
 }
 
-function downloadBlob(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob)
-  const anchor = document.createElement('a')
-  anchor.href = url
-  anchor.download = filename
-  anchor.click()
-  URL.revokeObjectURL(url)
-}
-
 /** Vector SVG of the current tab (+ classical when active). */
 export async function exportTabAsSvg(): Promise<void> {
   const composed = await composeFullTabExportSvg()
@@ -258,29 +252,46 @@ export async function exportTabAsSvg(): Promise<void> {
   )
 }
 
-/** Printable PDF + companion vector SVG of the composed tab surface. */
-export async function exportTabAsPdf(): Promise<void> {
+/** On phones the pages are laid out at paper width, not with the phone's short rows. */
+async function onPaper<T>(task: () => Promise<T>): Promise<T> {
+  if (!layoutModeState.compact) return task()
+  const { withPaperSheet } = await import('./compactLayout')
+  return withPaperSheet(task)
+}
+
+/** The tab as PDF pages, with its vector SVG; null (and a message) when there is nothing to export. */
+async function buildTabPdf() {
   const composed = await composeFullTabExportSvg()
   if (!composed) {
     showUserError('No tab view found to export.')
-    return
+    return null
   }
+  showUserMessage('Creating PDF…', 'info')
+  const pages = await rasterizeSvgPages(composed.svg, composed.width, composed.height)
+  if (pages.length === 0) {
+    showUserError('Export SVG was empty.')
+    return null
+  }
+  return { composed, pageCount: pages.length, blob: buildJpegPdf(pages) }
+}
 
+/** Printable PDF of the composed tab surface; on the desktop with a companion vector SVG. */
+export async function exportTabAsPdf(): Promise<void> {
   try {
-    showUserMessage('Creating PDF…', 'info')
-    // Vector companion for editing / high-quality print via other tools
-    downloadSvgMarkup(composed.svgMarkup)
-
-    const pages = await rasterizeSvgPages(composed.svg, composed.width, composed.height)
-    if (pages.length === 0) {
-      showUserError('Export SVG was empty.')
+    const pdf = await onPaper(buildTabPdf)
+    if (!pdf) return
+    if (layoutModeState.compact) {
+      // A phone gets one file, named after the song, in its share sheet.
+      hideNotification()
+      await saveFile(pdf.blob, `${songFileBase()}.pdf`, 'application/pdf')
       return
     }
-    const blob = buildJpegPdf(pages)
-    downloadBlob(blob, 'guitartab.pdf')
-    const classicalNote = composed.includesClassical ? ' with classical notation' : ''
+    // Vector companion for editing / high-quality print via other tools
+    downloadSvgMarkup(pdf.composed.svgMarkup)
+    downloadFile(new File([pdf.blob], 'guitartab.pdf', { type: 'application/pdf' }))
+    const classicalNote = pdf.composed.includesClassical ? ' with classical notation' : ''
     showUserMessage(
-      `PDF + SVG downloaded${classicalNote} (${pages.length} page${pages.length === 1 ? '' : 's'}).`,
+      `PDF + SVG downloaded${classicalNote} (${pdf.pageCount} page${pdf.pageCount === 1 ? '' : 's'}).`,
       'info',
     )
   } catch (error) {
@@ -291,5 +302,5 @@ export async function exportTabAsPdf(): Promise<void> {
 
 /** The browser's print dialog with the tab on A4 pages (whole rows per page, page numbers). */
 export function printCurrentTab(): Promise<void> {
-  return printTab(composeFullTabExportSvg)
+  return onPaper(() => printTab(composeFullTabExportSvg))
 }

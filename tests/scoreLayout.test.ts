@@ -31,6 +31,7 @@ import {
   applyScorePreset,
   moveScoreTrack,
   notationModeAvailable,
+  placeScoreTrack,
   resetScoreOrder,
   scorePresetTracks,
   scoreTrackOrder,
@@ -123,6 +124,15 @@ describe('score view', () => {
     expect(scoreViewState.trackIds).toEqual([0, 2, 3])
     toggleScoreTrack(1)
     expect(scoreViewState.trackIds).toBeNull()
+  })
+
+  it('puts a track at a place, and forgets the order when it is the song order again', () => {
+    expect(placeScoreTrack(3, 1)).toBe(true)
+    expect(scoreTrackOrder()).toEqual([0, 3, 1, 2])
+    expect(placeScoreTrack(3, 1)).toBe(false)
+    expect(placeScoreTrack(3, 4)).toBe(false)
+    expect(placeScoreTrack(3, 3)).toBe(true)
+    expect(scoreViewState.order).toBeNull()
   })
 
   it('stacks the staves in the chosen order; moving past the ends does nothing', () => {

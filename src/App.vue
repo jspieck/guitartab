@@ -32,9 +32,9 @@
         </div>
       </div>
     </div>
-    <!-- The fretboard or keyboard following playback (Big win 28); above the phone's note pad. -->
+    <!-- The fretboard or keyboard following playback (Big win 28); above the phone's tools. -->
     <PracticeDock v-if="practiceDockState.instrument !== 'off'" />
-    <TouchNotePad v-if="layoutModeState.editing" />
+    <PhoneShell v-if="layoutModeState.compact" />
     <div class="bottomBars" role="region" aria-label="Effects and tracks">
       <EffectsBar :track-id="currentTrackId" />
       <Sequencer/>
@@ -135,7 +135,7 @@ const PracticeDock = defineAsyncComponent(() => import('./components/practice/Pr
 const AutosaveDraftsPanel = defineAsyncComponent(() => import('./components/AutosaveDraftsPanel.vue'))
 const HelpOverlays = defineAsyncComponent(() => import('./components/HelpOverlays.vue'))
 const CompactBar = defineAsyncComponent(() => import('./components/compact/CompactBar.vue'))
-const TouchNotePad = defineAsyncComponent(() => import('./components/compact/TouchNotePad.vue'))
+const PhoneShell = defineAsyncComponent(() => import('./components/compact/PhoneShell.vue'))
 // Only needed once someone right-clicks a note.
 const NoteMenu = defineAsyncComponent(() => import('./components/toolbar/NoteMenu.vue'))
 // A song opened from a share link (Big win 49).

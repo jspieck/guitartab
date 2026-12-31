@@ -49,7 +49,7 @@ test('a sideways swipe moves the cursor a beat while editing, and does nothing o
   page,
 }) => {
   const cdp = await openPhone(page)
-  await page.locator('#compactEditToggle').tap()
+  await page.locator('#phoneMode-edit').tap()
   // The note pad opens and the sheet refits to the smaller space (debounced); swipe after that.
   await expect(page.locator('#touchNotePad')).toBeVisible()
   await page.waitForTimeout(500)
@@ -81,11 +81,13 @@ test('a long-press opens the note menu as a bottom sheet on that note', async ({
   const sheet = page.locator('#noteMenu')
   await expect(sheet).toBeVisible()
   await expect(sheet).toHaveClass(/note-menu--sheet/)
-  const box = (await sheet.boundingBox())!
+  await page.waitForTimeout(400) // it slides in
+  const box = (await page.locator('#noteSheet').boundingBox())!
   const viewport = page.viewportSize()!
   expect(Math.round(box.x)).toBe(0)
   expect(Math.round(box.x + box.width)).toBe(viewport.width)
-  expect(Math.round(box.y + box.height)).toBe(viewport.height)
+  // Half open: the note stays in sight above it.
+  expect(box.y).toBeGreaterThan(viewport.height * 0.4)
   const selected = await cursor(page)
 
   // The phone has no edit bar: "All effects" lists every effect in the sheet.
@@ -101,7 +103,9 @@ test('a long-press opens the note menu as a bottom sheet on that note', async ({
   expect(await cursor(page)).toEqual(selected)
 })
 
-test('the ⋯ menu has the song tempo and the track actions, and closes on a tap outside', async ({ page }) => {
+test('the song sheet has the tempo, the tracks sheet the track actions; a tap outside closes', async ({
+  page,
+}) => {
   await openPhone(page)
   const bpm = () => page.evaluate(async () => (await import('/src/stores/song.ts')).default.bpm)
   const before = await bpm()
@@ -109,16 +113,16 @@ test('the ⋯ menu has the song tempo and the track actions, and closes on a tap
   await page.locator('#compactMoreButton').tap()
   const menu = page.locator('#compactMoreMenu')
   await expect(menu).toBeVisible()
-  await menu.getByRole('menuitem', { name: 'Faster' }).tap()
+  await menu.getByRole('group', { name: 'Song tempo' }).getByRole('button').last().tap()
   await expect.poll(bpm).toBe(before + 5)
   await expect(page.locator('#compactTempo')).toContainText(String(before + 5))
 
-  // Left of the menu, which hangs from the right edge.
-  await page.touchscreen.tap(30, 400)
+  // Above the sheet.
+  await page.touchscreen.tap(200, 20)
   await expect(menu).toBeHidden()
 
-  await page.locator('#compactMoreButton').tap()
-  await menu.getByRole('menuitem', { name: 'Track settings and tuning…' }).tap()
+  await page.locator('#compactTracks').tap()
+  await page.locator('#compactTrackSettings').tap()
   const dialog = page.locator('#instrumentSettingsModal')
   await expect(dialog).toBeVisible()
   // A full-width sheet at the bottom of the screen.
