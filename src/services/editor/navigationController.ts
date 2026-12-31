@@ -6,7 +6,8 @@ import { getYPosOfPage } from './tabLayoutMetrics'
 import { getScrollTop, setScrollTop, TAB_SHEET } from '../../utils/tabSheetConstants'
 import { getRowRenderLayout, getTrackRenderLayout } from '../../stores/tabRenderLayout'
 import { getViewportMainContent } from '../../stores/tabViewportState'
-import { revealScrollTop, ROW_SCROLL_MARGIN, smoothScrollTo } from '../../utils/smoothScroll'
+import { layoutModeState } from '../../stores/layoutModeState'
+import { followScrollTop, revealScrollTop, ROW_SCROLL_MARGIN, smoothScrollTo } from '../../utils/smoothScroll'
 
 export function scrollToSvgBlock(trackId: number, voiceId: number, blockId: number): void {
   const rowId = tabLayout.blockToRow?.[trackId]?.[voiceId]?.[blockId]?.rowId
@@ -20,7 +21,8 @@ export function scrollToSvgBlock(trackId: number, voiceId: number, blockId: numb
 /**
  * Brings a row into view like turning a page: nothing moves while the row is fully visible;
  * when it isn't (playback reached the bottom of the screen, or jumped back), the view scrolls
- * once so the row sits just below the top and the following rows show underneath.
+ * once so the row sits just below the top and the following rows show underneath. On a phone the
+ * playing row is kept in the upper third instead.
  */
 export function scrollToSvgPos(trackId: number, voiceId: number, rowId: number, blockId: number): void {
   const mainContentDiv = getViewportMainContent()
@@ -28,10 +30,11 @@ export function scrollToSvgPos(trackId: number, voiceId: number, rowId: number, 
     return
   }
   const span = measuredRowSpan(mainContentDiv, trackId, voiceId, rowId)
-  const target =
-    span != null
-      ? revealScrollTop(span, mainContentDiv.scrollTop, mainContentDiv.clientHeight)
-      : estimatedRowScrollTop(trackId, voiceId, rowId, blockId)
+  let target: number | null
+  if (span == null) target = estimatedRowScrollTop(trackId, voiceId, rowId, blockId)
+  else if (layoutModeState.compact && Settings.songPlaying)
+    target = followScrollTop(span, mainContentDiv.clientHeight)
+  else target = revealScrollTop(span, mainContentDiv.scrollTop, mainContentDiv.clientHeight)
   if (target == null) {
     return
   }

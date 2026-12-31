@@ -1,5 +1,5 @@
 <template>
-  <div id="content" class="main" :class="{ 'layout-compact': layoutModeState.compact, 'compact-editing': layoutModeState.editing }">
+  <div id="content" class="main" :class="{ 'layout-compact': layoutModeState.compact, 'compact-editing': layoutModeState.editing, 'phone-reading': layoutModeState.reading }">
     <svg width="0" height="0">
       <defs>
         <filter x="-0.02" y="0" width="1.04" height="1.1" id="solid">

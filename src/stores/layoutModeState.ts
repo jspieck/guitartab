@@ -21,6 +21,8 @@ export interface LayoutModeState {
   mode: PhoneMode
   /** Phone layout with the touch note pad open (mode 'edit'). */
   readonly editing: boolean
+  /** The phone's song plays and its bars are out of the way (services/phonePlaying/autoHide.ts). */
+  reading: boolean
   /** Desktop layout on a narrow screen: the sheet follows the window width. */
   tablet: boolean
   /** The phone's song is laid out like the desktop's paper for a moment (print, PDF, video). */
@@ -33,6 +35,7 @@ export const layoutModeState = reactive<LayoutModeState>({
   get editing(): boolean {
     return this.mode === 'edit'
   },
+  reading: false,
   tablet: false,
   paper: false,
 })

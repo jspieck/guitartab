@@ -92,6 +92,7 @@ const BUDGETS_KB = {
   // its sheets show (15 KB), and the neck it shares with the guitar dialog and the practice dock
   'phone-shell-': 18,
   'phone-tools-': 10,
+  'phone-playing-': 5,
   'phone-sheet-': 5,
   'PhoneSheets-': 17,
   'fretboard-': 6,
@@ -247,6 +248,7 @@ const LAZY_CHUNKS = [
   'NoteMenu-',
   'phone-shell-',
   'phone-tools-',
+  'phone-playing-',
   'phone-sheet-',
   'PhoneSheets-',
   'fretboard-',

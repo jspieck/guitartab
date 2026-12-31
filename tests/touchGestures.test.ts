@@ -59,6 +59,7 @@ describe('attachTouchGestures', () => {
       pinchMove: vi.fn(),
       pinchEnd: vi.fn(),
       swipe: vi.fn(),
+      tap: vi.fn(() => false),
       longPress: vi.fn(),
     }
     detach = attachTouchGestures(container, handlers)
@@ -116,6 +117,22 @@ describe('attachTouchGestures', () => {
     pointer('pointermove', 2, 20, 160)
     expect(handlers.swipe).not.toHaveBeenCalled()
     expect(handlers.longPress).not.toHaveBeenCalled()
+  })
+
+  it('a tap that is used up is no click; any other is', () => {
+    const clicked = vi.fn()
+    container.addEventListener('click', clicked)
+    const tap = () => {
+      pointer('pointerdown', 1, 50, 60)
+      pointer('pointerup', 1, 51, 60)
+      container.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    }
+    vi.mocked(handlers.tap).mockReturnValueOnce(true)
+    tap()
+    expect(clicked).not.toHaveBeenCalled()
+    tap()
+    expect(clicked).toHaveBeenCalledTimes(1)
+    expect(handlers.tap).toHaveBeenCalledTimes(2)
   })
 
   it('swallows the emulated click after a swipe and blocks the native long-press menu', () => {

@@ -14,6 +14,10 @@ after an update (File → What's new). Write for players, not developers: one li
 - **More music on the screen:** the chord shapes stand once at the top, and the rows below only name the chords.
 - **Save and share from the phone:** ⋯ → **Save as** hands the song to your phone's share sheet as SereneTab, Guitar Pro, MusicXML, MIDI or ChordPro, and **PDF** makes a printable sheet. If your phone can't share a file type, it's downloaded.
 - **Sideways:** turn the phone and the tools move to the right side, next to the tab instead of over it.
+- **Only the music while you play:** a few seconds after you press Play the bars slide away and the tab fills the screen. Tap the tab to bring them back. The bar that's playing stays in the upper third, so you always see what comes next.
+- **The screen stays on** while the song plays.
+- **On the lock screen:** pause, play and jump between sections from the lock screen or your headphones, on phones that support it.
+- **A closer look at the neck:** zoom the fretboard under the tab with two fingers or the **1×** button. It follows your hand up and down the neck.
 - **More in the note menu:** key signature, clef, repeat signs like segno and coda, tuplets, ties and the second voice.
 - **Dark theme by itself:** if you never chose a theme, SereneTab follows your device's light or dark setting.
 

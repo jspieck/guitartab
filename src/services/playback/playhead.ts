@@ -50,6 +50,11 @@ class Playhead {
 
   private trackChanged = false
 
+  /** The running animation loop; 0 when it has ended. */
+  private loop = 0
+
+  private loops = 0
+
   /**
    * After a track switch while playing: where the song is now. Until the first beat of the new
    * track is reached, the playhead is put there every frame (its beats already scheduled were
@@ -103,11 +108,35 @@ class Playhead {
   }
 
   start(): void {
-    this.frame()
+    // Paused and started again in a hidden page (lock screen): no frame came to end the old loop.
+    if (this.loop !== 0) {
+      this.reset()
+      this.queue.length = 0
+    }
+    this.loop = ++this.loops
+    this.frame(this.loop)
   }
 
-  private readonly frame = (): void => {
+  /** Moves on to the beat sounding at `now`; the last one reached. */
+  private reachBeats(now: number): QueuedBeat | null {
+    let reached: QueuedBeat | null = null
+    while (this.queue.length > 0 && this.queue[0].time < now) {
+      reached = this.queue.shift()!
+      this.block = reached.block
+      this.beat = reached.beat
+    }
+    return reached
+  }
+
+  /** A hidden page gets no animation frames: `block` and `beat` are brought up to date here. */
+  catchUp(): void {
+    this.reachBeats(audioGraph.getCurrentTime())
+  }
+
+  private frame(loop: number): void {
+    if (loop !== this.loop) return
     if (!Settings.songPlaying) {
+      this.loop = 0
       this.reset()
       this.queue.length = 0
       resetBeatClock()
@@ -115,12 +144,7 @@ class Playhead {
     }
     const now = audioGraph.getCurrentTime()
     advanceBeatClock(now)
-    let reached: QueuedBeat | null = null
-    while (this.queue.length > 0 && this.queue[0].time < now) {
-      reached = this.queue.shift()!
-      this.block = reached.block
-      this.beat = reached.beat
-    }
+    const reached = this.reachBeats(now)
     // before the first beat (count-in, just after a switch) `block` is -1: off the grid
     if (this.block >= 0) setSequencerIndicator(Song.currentTrackId, this.block)
     if (reached != null && this.showBeat(reached)) this.followPosition = null
@@ -128,7 +152,7 @@ class Playhead {
     else this.moveNext()
     // Keep going even when a beat could not be shown: after a track switch the new track's
     // rows may not be laid out yet, and stopping here left playback without a playhead.
-    window.requestAnimationFrame(this.frame)
+    window.requestAnimationFrame(() => this.frame(loop))
   }
 
   /** A beat started sounding; false when its row has no layout (yet), so nothing moved. */

@@ -52,6 +52,25 @@ test.describe('phone layout baselines', { tag: '@visual' }, () => {
         })
       }
 
+      for (const [turned, viewport] of [
+        ['upright', { width: 390, height: 844 }],
+        ['sideways', { width: 844, height: 390 }],
+      ] as const) {
+        test(`the bars out of the way ${turned}`, async ({ page }) => {
+          await page.setViewportSize(viewport)
+          await openPhoneLayout(page, 'arrangement')
+          // As while playing (autoHide.ts), but standing still for the picture.
+          await page.locator('#phoneMode-practice').tap()
+          await page.locator('#compactDockToggle').tap()
+          await page.locator('#practiceDockZoom').tap()
+          await page.evaluate(async () => {
+            ;(await import('/src/stores/layoutModeState.ts')).layoutModeState.reading = true
+          })
+          await page.waitForTimeout(500)
+          await expect(page).toHaveScreenshot(`reading-${turned}-${colorScheme}.png`, SCREENSHOT)
+        })
+      }
+
       test('the sheets', async ({ page }) => {
         await openPhoneLayout(page, 'arrangement')
         for (const [button, name] of [

@@ -43,6 +43,7 @@ export const playback = {
       else scheduler.start()
       return
     }
+    if (typeof document !== 'undefined' && document.hidden) playhead.catchUp()
     const blockId = Math.max(0, playhead.block)
     const beatId = Math.max(0, playhead.beat)
     scheduler.stop()

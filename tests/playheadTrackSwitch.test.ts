@@ -76,4 +76,20 @@ describe('playhead after a track switch', () => {
     expect(playbackController.movePlayBackBarToPosInBlock).toHaveBeenCalledWith(1, 3, 0, 32, 0)
     expect(frames).toHaveLength(1)
   })
+
+  it('a hidden page (no frames): pausing knows the beat, starting again leaves one loop', () => {
+    tabLayout.blockToRow = []
+    playhead.start()
+    queue(1)
+    playhead.catchUp()
+    expect(playhead.block).toBe(0)
+    queue(2) // left over from before the pause
+    playhead.start()
+    expect(playhead.block).toBe(-1)
+    expect(frames).toHaveLength(2)
+    frames[0](0) // the old loop's frame, when the page shows again
+    expect(frames).toHaveLength(2)
+    frames[1](0)
+    expect(frames).toHaveLength(3)
+  })
 })

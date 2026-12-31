@@ -186,6 +186,12 @@ function attachCompactGestures(container: HTMLElement): () => void {
       const { trackId, voiceId, blockId } = selectionState.cursor
       if (blockId !== before) typedEventBus.emit('navigation.scrollToBlock', { trackId, voiceId, blockId })
     },
+    tap() {
+      // While the song plays the first tap only brings the phone's bars back.
+      if (!layoutModeState.reading) return false
+      layoutModeState.reading = false
+      return true
+    },
     longPress: dispatchLongPressMenu,
   })
 }

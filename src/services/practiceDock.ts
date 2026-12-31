@@ -42,6 +42,15 @@ export function beatNotes(song: DockSong, voiceId: number, at: BeatPosition): Do
   return notes
 }
 
+/**
+ * The frets a zoomed neck should show: the notes now and the next beat's, without open strings
+ * (they need no place on the neck). Null when nothing is fretted.
+ */
+export function frettedSpan(...beats: readonly (readonly DockNote[])[]): [number, number] | null {
+  const frets = beats.flat().flatMap((note) => (note.neckFret > 0 ? [note.neckFret] : []))
+  return frets.length > 0 ? [Math.min(...frets), Math.max(...frets)] : null
+}
+
 /** The beat after `at` in the voice: the next one in its bar, the next bar's first, the loop's start. */
 export function nextBeat(
   song: DockSong,

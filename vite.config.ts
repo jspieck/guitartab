@@ -79,6 +79,8 @@ const MODULE_CHUNKS: Record<string, string[]> = {
   'phone-sheet': ['/src/components/compact/PhoneSheet.vue', '/src/components/compact/sheetDrag.ts'],
   // The note pad and the practice tools: fetched after the phone's first screen.
   'phone-tools': ['/src/components/compact/PracticeDeck.vue', '/src/components/compact/TouchNotePad.vue'],
+  // While a phone plays: hiding bars, screen on, lock screen controls. Fetched with the tools.
+  'phone-playing': ['/src/services/phonePlaying/'],
   // Shared by the phone's note pad, the guitar dialog and the practice dock; in phone-shell the
   // desktop would load the phone's shell with it.
   fretboard: ['/src/components/Fretboard.vue'],

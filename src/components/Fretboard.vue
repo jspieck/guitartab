@@ -2,7 +2,7 @@
   <div
     ref="scroller"
     class="fretboard"
-    :class="{ 'fretboard--input': input, 'fretboard--nut-right': nut === 'right' }"
+    :class="{ 'fretboard--input': input, 'fretboard--nut-right': nut === 'right', 'fretboard--zoomed': zoom > 1 }"
     :style="boardStyle"
   >
     <div class="fretboard__neck">
@@ -75,6 +75,10 @@ const props = withDefaults(defineProps<{
   selectedString?: number | null
   /** Input mode: scrolled into view when it changes. */
   focusNeckFret?: number | null
+  /** Display mode: the neck is this many times as wide as the board and scrolls sideways. */
+  zoom?: number
+  /** Zoomed: the lowest and highest fret to keep in view. */
+  focusSpan?: readonly [number, number] | null
 }>(), {
   capo: 0,
   nut: 'left',
@@ -82,6 +86,8 @@ const props = withDefaults(defineProps<{
   marks: () => [],
   selectedString: null,
   focusNeckFret: null,
+  zoom: 1,
+  focusSpan: null,
 })
 
 const emit = defineEmits<{ pick: [string: number, tabFret: number] }>()
@@ -124,6 +130,7 @@ function markAt(string: number, column: number): FretboardMark | undefined {
 const capoColumn = computed(() => (props.input || capo.value === 0 ? -1 : columnOfNeckFret(capo.value, capo.value, false)))
 
 const boardStyle = computed(() => ({
+  '--fretboard-zoom': props.zoom,
   // the phone's input board keeps equal columns: every fret is a touch target
   '--fretboard-tracks': props.input
     ? `repeat(${columns.value.length - 1}, var(--fretboard-fret))`
@@ -133,21 +140,33 @@ const boardStyle = computed(() => ({
 
 const scroller = ref<HTMLElement | null>(null)
 
-/** Brings a position into view (only if it isn't), centred. */
-function revealNeckFret(neckFret: number | null): void {
+/** Brings frets into view (only if they aren't), centred. */
+function revealFrets(span: readonly [number, number] | null, behavior: ScrollBehavior = 'auto'): void {
   const board = scroller.value
-  if (!board || neckFret == null) return
-  const column = columnOfNeckFret(neckFret, capo.value, props.input)
-  const cell = board.querySelector<HTMLElement>(`.fretboard__cell[data-column="${column}"]`)
-  if (!cell) return
+  if (!board || span == null) return
+  const boxes = span.map((neckFret) => {
+    const column = columnOfNeckFret(neckFret, capo.value, props.input)
+    return board.querySelector(`.fretboard__cell[data-column="${column}"]`)?.getBoundingClientRect()
+  })
+  if (boxes[0] == null || boxes[1] == null) return
   const view = board.getBoundingClientRect()
-  const box = cell.getBoundingClientRect()
-  if (box.left >= view.left && box.right <= view.right) return
-  board.scrollLeft += box.left - view.left - (view.width - box.width) / 2
+  const left = Math.min(boxes[0].left, boxes[1].left)
+  const right = Math.max(boxes[0].right, boxes[1].right)
+  if (left >= view.left && right <= view.right) return
+  board.scrollTo({ left: board.scrollLeft + (left + right) / 2 - (view.left + view.right) / 2, behavior })
 }
 
-watch(() => props.focusNeckFret, (neckFret) => nextTick(() => revealNeckFret(neckFret)))
-onMounted(() => revealNeckFret(props.focusNeckFret))
+const focusFrets = computed<readonly [number, number] | null>(() => {
+  if (props.input) return props.focusNeckFret == null ? null : [props.focusNeckFret, props.focusNeckFret]
+  return props.zoom > 1 ? props.focusSpan : null
+})
+const calm = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+// by its frets: every beat makes a new span
+watch(
+  () => focusFrets.value?.join(),
+  () => nextTick(() => revealFrets(focusFrets.value, props.input || calm() ? 'auto' : 'smooth')),
+)
+onMounted(() => revealFrets(focusFrets.value))
 </script>
 
 <style scoped>
@@ -375,14 +394,27 @@ button.fretboard__cell:focus-visible {
   cursor: pointer;
 }
 
+/* The practice dock on a phone: part of the neck, the rest a swipe away. */
+.fretboard--zoomed {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  /* two fingers zoom (PracticeDock.vue) */
+  touch-action: pan-x;
+}
+
+.fretboard--zoomed .fretboard__neck {
+  width: calc(100% * var(--fretboard-zoom));
+}
+
 /* Narrow frets high up the neck would cut the dots. */
-.layout-compact .fretboard:not(.fretboard--input) .fretboard__inlay {
+.layout-compact .fretboard:not(.fretboard--input, .fretboard--zoomed) .fretboard__inlay {
   width: 7px;
   height: 7px;
 }
 
 /* Phones: 25 columns on a narrow neck leave no room for letters. */
-.layout-compact .fretboard__mark--scale {
+.layout-compact .fretboard:not(.fretboard--zoomed) .fretboard__mark--scale {
   width: 9px;
   height: 9px;
   font-size: 0;

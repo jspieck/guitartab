@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { revealScrollTop } from '../src/utils/smoothScroll'
+import { followScrollTop, revealScrollTop } from '../src/utils/smoothScroll'
 
 describe('page-turn scrolling', () => {
   const view = { scrollTop: 1000, height: 600 } // shows 1000–1600
@@ -21,5 +21,16 @@ describe('page-turn scrolling', () => {
 
   it('never asks for a negative position', () => {
     expect(revealScrollTop({ top: 5, bottom: 200 }, 300, 600)).toBe(0)
+  })
+})
+
+describe('following the song on a phone', () => {
+  it('keeps the end of the playing row at a third of the view', () => {
+    expect(followScrollTop({ top: 1000, bottom: 1130 }, 780)).toBe(870)
+    expect(followScrollTop({ top: 1130, bottom: 1260 }, 780)).toBe(1000)
+  })
+  it('puts a tall row at the top and never scrolls above the song', () => {
+    expect(followScrollTop({ top: 1000, bottom: 1300 }, 390)).toBe(984)
+    expect(followScrollTop({ top: 20, bottom: 150 }, 780)).toBe(0)
   })
 })

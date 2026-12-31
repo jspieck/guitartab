@@ -56,6 +56,8 @@ export interface GestureHandlers {
   pinchMove?: (a: Point, b: Point) => void
   pinchEnd?: () => void
   swipe?: (direction: 'left' | 'right') => void
+  /** True when the tap is used up: then it is no click on the tab. */
+  tap?: () => boolean
   /** `target` is the element under the finger when it went down. */
   longPress?: (point: Point, target: Element | null) => void
 }
@@ -163,6 +165,7 @@ class GestureTracker {
       // A quick flick can end before a move event crossed the swipe distance.
       const gesture = classifyGesture(this.sample(point, true))
       if (gesture === 'swipe-left' || gesture === 'swipe-right') this.finish(gesture, point)
+      else if (gesture === 'tap' && this.handlers.tap?.()) this.decided = 'tap'
     }
     this.pointers.delete(event.pointerId)
     // The emulated mouse events follow the finger lifting, however long it was held.

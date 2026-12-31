@@ -1,5 +1,5 @@
 <template>
-  <section class="phone-transport" :class="{ 'phone-transport--rail': rail }" aria-label="Playback">
+  <section class="phone-transport" :class="{ 'phone-transport--rail': rail, 'phone-transport--mini': mini }" aria-label="Playback">
     <button
       id="compactLoop"
       type="button"
@@ -7,10 +7,10 @@
       :class="{ 'is-on': playbackLoopState.active }"
       aria-haspopup="dialog"
       :aria-label="playbackLoopState.active ? `Loop: ${loopName}` : 'Loop'"
-      v-if="!rail || !layoutModeState.editing"
+      v-if="!mini && (!rail || !layoutModeState.editing)"
       @click="openPhoneSheet('loop')"
     ><AppIcon name="loop" :size="24" /></button>
-    <button v-if="!rail" id="compactBarBack" type="button" class="phone-icon-button" aria-label="Previous bar" @click="stepBar(-1)">
+    <button v-if="!rail && !mini" id="compactBarBack" type="button" class="phone-icon-button" aria-label="Previous bar" @click="stepBar(-1)">
       <AppIcon name="bar-back" :size="24" />
     </button>
     <!-- Speed before Play in the rail: Play sits at the bottom, under the thumb. -->
@@ -31,7 +31,7 @@
       </svg>
       <AppIcon :name="playbackTransportState.isPlaying ? 'pause' : 'play'" :size="28" />
     </button>
-    <template v-if="!rail">
+    <template v-if="!rail && !mini">
       <button id="compactBarForward" type="button" class="phone-icon-button" aria-label="Next bar" @click="stepBar(1)">
         <AppIcon name="bar-forward" :size="24" />
       </button>
@@ -56,6 +56,8 @@ import { loopedSection } from '../../services/sectionLoops'
 defineProps<{
   /** In the rail at the side of a phone held sideways: no bar buttons. */
   rail?: boolean
+  /** While the song plays: only the pick, beside the neck. */
+  mini?: boolean
 }>()
 
 /** A guitar pick lying on its side, pointing at what comes next. */

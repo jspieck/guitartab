@@ -10,10 +10,16 @@ export interface PracticeDockSettings {
   instrument: DockInstrument
   /** next beats drawn as fading marks (0–2) */
   ahead: number
+  /** how much of the neck a phone shows: 1 = all of it, 3 = a third */
+  neckZoom: number
+}
+
+export function clampNeckZoom(zoom: number): number {
+  return Math.min(3, Math.max(1, Math.round(zoom * 100) / 100 || 1))
 }
 
 const STORAGE_KEY = 'guitartab:practiceDock'
-const DEFAULTS: PracticeDockSettings = { instrument: 'off', ahead: 2 }
+const DEFAULTS: PracticeDockSettings = { instrument: 'off', ahead: 2, neckZoom: 1 }
 
 function readStored(): PracticeDockSettings {
   try {
@@ -24,7 +30,7 @@ function readStored(): PracticeDockSettings {
     const instrument =
       stored.instrument === 'guitar' || stored.instrument === 'piano' ? stored.instrument : 'off'
     const ahead = Math.min(2, Math.max(0, Math.round(Number(stored.ahead ?? DEFAULTS.ahead)) || 0))
-    return { instrument, ahead }
+    return { instrument, ahead, neckZoom: clampNeckZoom(Number(stored.neckZoom)) }
   } catch {
     return { ...DEFAULTS }
   }

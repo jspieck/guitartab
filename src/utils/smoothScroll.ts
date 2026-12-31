@@ -58,6 +58,19 @@ export function smoothScrollTo(element: HTMLElement, target: number, durationMs 
 export const ROW_SCROLL_MARGIN = 16
 
 /**
+ * The scrollTop while a phone follows the song: the playing row always ends at a third of the
+ * view (a taller one starts at the top), so the eye stays in one place and sees what comes.
+ */
+export function followScrollTop(
+  span: { top: number; bottom: number },
+  viewHeight: number,
+  margin = ROW_SCROLL_MARGIN,
+): number {
+  const above = Math.max(margin, viewHeight / 3 - (span.bottom - span.top))
+  return Math.max(0, Math.round(span.top - above))
+}
+
+/**
  * The scrollTop that shows `span` (content coordinates), or null when it is already fully
  * visible. A row that doesn't fit goes to the top.
  */
