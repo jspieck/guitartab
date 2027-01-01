@@ -41,11 +41,13 @@ const BUDGETS_KB = {
   'amp-sim-': 4,
   // The MIDI file reader and the example song list (audit Big win 23), both loaded on use
   'midi-import-': 12,
-  'example-songs-': 10,
+  'example-songs-': 12, // 20 songs with their credits: 11 KB
   // Backing tracks from a chord progression (audit Big win 39): parser, styles, generator and
   // commands, loaded by the Jam dialog (23 KB); the song builder it shares with the demo (2 KB)
   'jam-': 28,
   'song-builder-': 4,
+  // The text notation the longer example songs are written in; each song is its own chunk
+  'song-notation-': 9,
   // Chord sheets and ChordPro (audit Big win 41): parser, writer, song <-> sheet, the vector PDF
   // (25 KB); the Song sheet dialog is its own chunk
   'chord-sheet-': 28,
@@ -88,11 +90,12 @@ const BUDGETS_KB = {
   // 21 KB with the share dialogs of Big win 49; 22.6 KB with the Song sheet of Big win 41;
   // 23.3 KB with the phone's sheet view of Big win 51)
   'ModalsContainer-': 24,
-  // The phone app (Big win 51): its shell (15 KB), the note pad and practice tools (9 KB), what
+  // The phone app (Big win 51): its shell (15 KB), the note pad, selecting and practice tools (20 KB), what
   // its sheets show (15 KB), and the neck it shares with the guitar dialog and the practice dock
   'phone-shell-': 18,
-  'phone-tools-': 10,
+  'phone-tools-': 21,
   'phone-playing-': 5,
+  'phone-home-': 12,
   'phone-sheet-': 5,
   'PhoneSheets-': 17,
   'fretboard-': 6,
@@ -225,6 +228,7 @@ const LAZY_CHUNKS = [
   'LibraryModal-',
   'JamModal-',
   'song-builder-',
+  'song-notation-',
   'arrange-',
   'track-insertion-',
   'ArrangeModal-',
@@ -249,6 +253,7 @@ const LAZY_CHUNKS = [
   'phone-shell-',
   'phone-tools-',
   'phone-playing-',
+  'phone-home-',
   'phone-sheet-',
   'PhoneSheets-',
   'fretboard-',

@@ -252,6 +252,7 @@ export async function flushAutosave(): Promise<void> {
   if (content === lastSnapshotContent) {
     return
   }
+  autosaveHooks.beforeSnapshot?.(content)
   lastSnapshotContent = content
   snapshotCounter += 1
   const savedAt = now()
@@ -277,8 +278,14 @@ export async function flushAutosave(): Promise<void> {
   keepDraftsStored()
 }
 
-/** Set by the lazy tab sync (Big win 22): every song state written as a draft. */
-export const autosaveHooks: { onSnapshot?: (content: string) => void } = {}
+/**
+ * `onSnapshot`: set by the lazy tab sync (Big win 22), every song state written as a draft.
+ * `beforeSnapshot`: set by the phone's recent songs; called at once, before another song loads.
+ */
+export const autosaveHooks: {
+  onSnapshot?: (content: string) => void
+  beforeSnapshot?: (content: string) => void
+} = {}
 
 let persistenceAsked = false
 

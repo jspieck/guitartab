@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   attachTouchGestures,
+  longPressDrag,
   classifyGesture,
   LONG_PRESS_MS,
   SWIPE_MAX_MS,
@@ -117,6 +118,36 @@ describe('attachTouchGestures', () => {
     pointer('pointermove', 2, 20, 160)
     expect(handlers.swipe).not.toHaveBeenCalled()
     expect(handlers.longPress).not.toHaveBeenCalled()
+  })
+
+  it('hands a held finger on, until it lifts, once something takes it', () => {
+    const drag = { move: vi.fn(), end: vi.fn() }
+    longPressDrag.start = vi.fn(() => drag)
+    try {
+      pointer('pointerdown', 1, 50, 60)
+      vi.advanceTimersByTime(LONG_PRESS_MS + 10)
+      expect(longPressDrag.start).toHaveBeenCalledWith({ x: 50, y: 60 }, container)
+      expect(handlers.longPress).not.toHaveBeenCalled()
+      pointer('pointermove', 1, 200, 60)
+      // A second finger changes nothing now.
+      pointer('pointerdown', 2, 150, 60)
+      pointer('pointermove', 2, 180, 60)
+      pointer('pointerup', 2, 180, 60)
+      expect(drag.move.mock.calls).toEqual([[{ x: 200, y: 60 }]])
+      expect(drag.end).not.toHaveBeenCalled()
+      expect(handlers.pinchStart).not.toHaveBeenCalled()
+      pointer('pointerup', 1, 200, 60)
+      expect(drag.end.mock.calls).toEqual([[false]])
+      expect(handlers.swipe).not.toHaveBeenCalled()
+
+      // Taken away by the browser: cancelled.
+      pointer('pointerdown', 3, 50, 60)
+      vi.advanceTimersByTime(LONG_PRESS_MS + 10)
+      pointer('pointercancel', 3, 50, 60)
+      expect(drag.end.mock.calls).toEqual([[false], [true]])
+    } finally {
+      longPressDrag.start = null
+    }
   })
 
   it('a tap that is used up is no click; any other is', () => {

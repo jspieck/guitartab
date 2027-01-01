@@ -151,7 +151,8 @@ const startFret = computed(() => {
   if (playedFrets.length === 0) return 0
   
   const minFret = Math.min(...playedFrets)
-  return minFret > 4 ? minFret - 1 : 0
+  // also x5453x: from the nut its 5th fret would fall off the diagram's four frets
+  return Math.max(...playedFrets) > numFrets ? minFret - 1 : 0
 })
 
 const visibleFrets = computed(() => {

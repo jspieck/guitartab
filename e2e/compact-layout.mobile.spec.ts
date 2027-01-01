@@ -94,8 +94,8 @@ test.describe('phone layout', () => {
     await pad.locator('[data-fret="15"]').tap()
     await expect.poll(() => firstBeatFrets(page)).toEqual([0, '-', '-', '-', '-', 15])
 
-    await pad.locator('[data-length="s"]').tap()
-    await expect(pad.locator('[data-length="s"]')).toHaveClass(/is-current/)
+    await pad.locator('[data-action="16thNote"]').tap()
+    await expect(pad.locator('[data-action="16thNote"]')).toHaveClass(/is-current/)
 
     await page.locator('#compactBar').getByRole('button', { name: 'Undo' }).tap()
     await page.locator('#compactBar').getByRole('button', { name: 'Undo' }).tap()

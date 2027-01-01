@@ -26,6 +26,14 @@
   filter: none;
 }
 
+/* The start screen's place while it loads (PhoneHome.vue): over the song, under the dialogs. */
+.phone-home-cover {
+  position: fixed;
+  z-index: 190;
+  inset: 0;
+  background: var(--color-surface);
+}
+
 /* Banners sit below the phone's top row instead of the (hidden) desktop toolbar. */
 #content.layout-compact .autosave-banner {
   top: auto;

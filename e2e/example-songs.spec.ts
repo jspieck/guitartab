@@ -27,7 +27,7 @@ test.describe('example songs', () => {
     await page.locator('#exampleSongs').click()
     const dialog = page.locator('#exampleSongsModal')
     await expect(dialog).toBeVisible()
-    await expect(dialog.locator('.example-song')).toHaveCount(14)
+    await expect(dialog.locator('.example-song')).toHaveCount(20)
     await expectNoAxeViolations(page, '#exampleSongsModal')
     const romance = dialog.locator('.example-song', { hasText: 'Spanish Romance' })
     await expect(romance).toContainText('Typeset by Jeff Covey')
@@ -47,6 +47,24 @@ test.describe('example songs', () => {
       dirty: false,
     })
     await expect(page.locator('.tab-row').first()).toBeVisible()
+  })
+
+  test('a band song written in code opens with its tracks and its own mix', async ({ page }) => {
+    await waitForEditorShell(page)
+    await page.locator('#exampleSongs').click()
+    await page.locator('#exampleSongsModal').getByRole('button', { name: 'Open Iron Meridian' }).click()
+    await expect.poll(async () => (await songInfo(page)).title).toBe('Iron Meridian')
+    expect(await songInfo(page)).toMatchObject({
+      tracks: ['Guitar 1 (Drop D)', 'Guitar 2 (Drop D)', 'Lead Guitar', 'Bass (Drop D)', 'Drums'],
+      bars: 65,
+      dirty: false,
+    })
+    const pans = await page.evaluate(async () => {
+      const { default: Song } = await import('/src/stores/song.ts')
+      return Song.playBackInstrument.map((track) => track.balance)
+    })
+    expect(pans[0]).toBeLessThan(63)
+    expect(pans[1]).toBeGreaterThan(63)
   })
 
   test('the list scrolls to its last song and the buttons keep to one line', async ({ page }) => {

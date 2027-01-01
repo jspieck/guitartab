@@ -1,6 +1,6 @@
 /**
  * Touch gestures on the tab (phone layout): one pointer pipeline on #mainContent for pinch
- * (zoom), swipe (next/previous beat) and long-press (note menu). Vertical panning stays native
+ * (zoom), swipe (next/previous beat) and long-press (note menu; dragged on, a selection). Vertical panning stays native
  * scrolling (`touch-action: pan-y`); the browser then cancels the pointers and we stay out.
  */
 
@@ -67,8 +67,19 @@ const EMULATED_MOUSE_EVENTS = ['mousedown', 'mouseup', 'click'] as const
 /** They follow the finger lifting at once; the next touch ends the suppression anyway. */
 const SUPPRESS_MS = 600
 
-/** Long-press hands this marked `contextmenu` to the tab view, which opens the note menu. */
-export const LONG_PRESS_CONTEXTMENU = new WeakSet<Event>()
+/** Mouse events the gestures make themselves (the note menu, a range drag): let through. */
+export const GESTURE_EVENTS = new WeakSet<Event>()
+
+/** What a held finger does from the long-press on. */
+export interface LongPressDrag {
+  move(point: Point): void
+  end(cancelled: boolean): void
+}
+
+/** Set by `phoneEditing/touchSelection.ts` once it has loaded; until then a hold opens the note menu. */
+export const longPressDrag: { start: ((point: Point, target: Element | null) => LongPressDrag) | null } = {
+  start: null,
+}
 
 /**
  * Blocks what the browser adds to a touch: Android's long-press menu on the container, and the
@@ -78,7 +89,7 @@ export const LONG_PRESS_CONTEXTMENU = new WeakSet<Event>()
 function blockEmulatedEvents(container: HTMLElement) {
   let suppressUntil = 0
   const onContextMenu = (event: Event) => {
-    if (LONG_PRESS_CONTEXTMENU.has(event)) return
+    if (GESTURE_EVENTS.has(event)) return
     event.preventDefault()
     event.stopPropagation()
   }
@@ -87,7 +98,7 @@ function blockEmulatedEvents(container: HTMLElement) {
     suppressUntil = 0
   }
   const onEmulatedMouse = (event: Event) => {
-    if (performance.now() < suppressUntil) {
+    if (performance.now() < suppressUntil && !GESTURE_EVENTS.has(event)) {
       event.preventDefault()
       event.stopPropagation()
     }
@@ -113,6 +124,7 @@ class GestureTracker {
   private first: { id: number; x: number; y: number; at: number; target: Element | null } | null = null
   private decided: Gesture | null = null
   private timer: ReturnType<typeof setTimeout> | undefined
+  private drag: LongPressDrag | null = null
 
   constructor(
     private readonly handlers: GestureHandlers,
@@ -128,7 +140,7 @@ class GestureTracker {
       this.decided = null
       clearTimeout(this.timer)
       this.timer = setTimeout(() => this.checkLongPress(), LONG_PRESS_MS)
-    } else if (this.pointers.size === 2 && this.decided !== 'pinch') {
+    } else if (this.pointers.size === 2 && this.decided !== 'pinch' && this.drag == null) {
       // A second finger turns whatever the first one started into a pinch.
       clearTimeout(this.timer)
       this.decided = 'pinch'
@@ -148,7 +160,9 @@ class GestureTracker {
       }
       return
     }
-    if (this.decided != null || this.first == null || event.pointerId !== this.first.id) return
+    if (this.first == null || event.pointerId !== this.first.id) return
+    this.drag?.move(point)
+    if (this.decided != null) return
     const gesture = classifyGesture(this.sample(point, false))
     if (gesture === 'swipe-left' || gesture === 'swipe-right') this.finish(gesture, point)
     else if (gesture === 'scroll') {
@@ -160,13 +174,7 @@ class GestureTracker {
   up(event: PointerEvent): void {
     if (!this.pointers.has(event.pointerId)) return
     const point = { x: event.clientX, y: event.clientY }
-    const first = this.first
-    if (this.decided == null && first != null && event.pointerId === first.id && event.type === 'pointerup') {
-      // A quick flick can end before a move event crossed the swipe distance.
-      const gesture = classifyGesture(this.sample(point, true))
-      if (gesture === 'swipe-left' || gesture === 'swipe-right') this.finish(gesture, point)
-      else if (gesture === 'tap' && this.handlers.tap?.()) this.decided = 'tap'
-    }
+    if (event.pointerId === this.first?.id) this.firstUp(point, event.type !== 'pointerup')
     this.pointers.delete(event.pointerId)
     // The emulated mouse events follow the finger lifting, however long it was held.
     if (this.decided != null && this.decided !== 'scroll') this.blocker.suppress()
@@ -178,10 +186,27 @@ class GestureTracker {
     if (this.pointers.size === 0) this.reset()
   }
 
+  private firstUp(point: Point, cancelled: boolean): void {
+    if (this.decided == null && !cancelled) {
+      // A quick flick can end before a move event crossed the swipe distance.
+      const gesture = classifyGesture(this.sample(point, true))
+      if (gesture === 'swipe-left' || gesture === 'swipe-right') this.finish(gesture, point)
+      else if (gesture === 'tap' && this.handlers.tap?.()) this.decided = 'tap'
+    }
+    this.endDrag(cancelled)
+  }
+
   reset(): void {
+    this.endDrag(true)
     clearTimeout(this.timer)
     this.first = null
     this.decided = null
+  }
+
+  private endDrag(cancelled: boolean): void {
+    const { drag } = this
+    this.drag = null
+    drag?.end(cancelled)
   }
 
   private checkLongPress(): void {
@@ -208,7 +233,9 @@ class GestureTracker {
       this.handlers.swipe?.(gesture === 'swipe-left' ? 'left' : 'right')
     } else if (gesture === 'long-press') {
       this.blocker.suppress()
-      this.handlers.longPress?.(point, this.first?.target ?? null)
+      const target = this.first?.target ?? null
+      if (longPressDrag.start != null) this.drag = longPressDrag.start(point, target)
+      else this.handlers.longPress?.(point, target)
     }
   }
 }
@@ -244,6 +271,6 @@ export function dispatchLongPressMenu(point: Point, target: Element | null): voi
     clientY: point.y,
     button: 2,
   })
-  LONG_PRESS_CONTEXTMENU.add(event)
+  GESTURE_EVENTS.add(event)
   element.dispatchEvent(event)
 }

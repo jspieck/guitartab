@@ -1,6 +1,6 @@
 import type { IconName } from '../assets/icons/icons'
 import Settings from '../stores/settingsState'
-import { setCompactLayout } from '../stores/layoutModeState'
+import { layoutModeState, setCompactLayout } from '../stores/layoutModeState'
 import { openPhoneSheet } from '../stores/phoneShellState'
 import { hasBackend } from './backend/backendUrl'
 import { DIALOGS, openDialog } from './dialogs/dialogs'
@@ -38,6 +38,8 @@ const fromAction = (id: string, action: string, label: string, icon: IconName): 
 
 export const PHONE_MENU_ENTRIES: Readonly<Record<PhoneMenuSection, readonly PhoneMenuEntry[]>> = {
   open: [
+    { id: 'compactHome', label: 'Home', icon: 'home', run: () => (layoutModeState.home = 'menu') },
+    fromAction('compactNewSong', 'newSong', 'New song', 'add'),
     fromAction('compactOpenFile', 'openFile', 'File', 'open'),
     fromAction('compactExamples', 'exampleSongs', 'Examples', 'songs'),
     fromAction('compactJam', 'jam', 'Jam tracks', 'guitar'),

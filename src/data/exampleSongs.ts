@@ -2,8 +2,8 @@ import type { Clef } from '../utils/clefs'
 
 /**
  * The example songs offered in "Example songs" (File menu, phone menu, first-run card).
- * The two band songs are written in code for SereneTab (`demoArrangement.ts`,
- * `exampleShuffle.ts`); the others are each a MIDI file in `public/examples/` from the Mutopia
+ * The band songs are written in code for SereneTab (`demoArrangement.ts`,
+ * `exampleShuffle.ts`, `examples/`); the others are each a MIDI file in `public/examples/` from the Mutopia
  * Project (public domain or Creative Commons), converted to tab by the MIDI importer when
  * opened. Credits and licences are listed here, shown in the dialog and written into the
  * song info; `public/examples/CREDITS.md` repeats them for the files themselves.
@@ -37,6 +37,10 @@ export const EXAMPLE_KINDS: { kind: ExampleKind; label: string }[] = [
   { kind: 'solo', label: 'Solo guitar' },
 ]
 
+/** The songs written in code. */
+export type ExampleBuild =
+  'open-road' | 'shuffle' | 'classic-rock' | 'folk' | 'metal' | 'psychedelic' | 'pop' | 'jazz'
+
 export interface ExampleSong {
   id: string
   kind: ExampleKind
@@ -46,7 +50,7 @@ export interface ExampleSong {
   description: string
   /** File in `public/examples/`; or, for songs written in code, which one to build. */
   file?: string
-  build?: 'open-road' | 'shuffle'
+  build?: ExampleBuild
   /** Which of the file's tracks to keep (indexes in import order), and how to name and voice them. */
   tracks?: { index: number; track: ExampleTrack }[]
   /** Semitones; for editions typeset in plain treble clef, which sound an octave above a guitar. */
@@ -77,6 +81,54 @@ export const EXAMPLE_SONGS: readonly ExampleSong[] = [
     composer: 'SereneTab',
     description: 'A 12-bar blues: boogie rhythm guitar, lead licks, organ, walking bass, shuffle drums.',
     build: 'shuffle',
+  },
+  {
+    id: 'highway-lanterns',
+    kind: 'band',
+    title: 'Highway Lanterns',
+    composer: 'SereneTab',
+    description: 'Classic rock in A: a chord riff, two verses, big choruses, organ and a guitar solo.',
+    build: 'classic-rock',
+  },
+  {
+    id: 'willow-ferry',
+    kind: 'band',
+    title: 'Willow Ferry',
+    composer: 'SereneTab',
+    description: 'A folk waltz in G: fingerpicked guitar, flute and fiddle, first alone, then in harmony.',
+    build: 'folk',
+  },
+  {
+    id: 'iron-meridian',
+    kind: 'band',
+    title: 'Iron Meridian',
+    composer: 'SereneTab',
+    description: 'Metal in drop D: galloping riffs, twin guitars, a half-time breakdown, a tapped solo.',
+    build: 'metal',
+  },
+  {
+    id: 'paper-moons-underwater',
+    kind: 'band',
+    title: 'Paper Moons Underwater',
+    composer: 'SereneTab',
+    description: 'Psychedelic rock: sitar over an organ drone, a refrain in 3/4, fuzz guitar and sitar jam.',
+    build: 'psychedelic',
+  },
+  {
+    id: 'summer-on-repeat',
+    kind: 'band',
+    title: 'Summer on Repeat',
+    composer: 'SereneTab',
+    description: 'Pop in D: muted guitar, a synth hook, and a last chorus one step up.',
+    build: 'pop',
+  },
+  {
+    id: 'blue-hour-corner',
+    kind: 'band',
+    title: 'Blue Hour Corner',
+    composer: 'SereneTab',
+    description: 'Jazz, medium swing in F: guitar and tenor sax share the tune and the solos.',
+    build: 'jazz',
   },
   {
     id: 'eine-kleine-nachtmusik',

@@ -5,6 +5,7 @@ import {
   seedDemoNotes,
   wantsSmallDemo,
 } from '../data/demoSong'
+import { layoutModeState, openPhoneHomeAtStart } from '../stores/layoutModeState'
 import { startFirstRunHint } from '../stores/firstRunHintState'
 import { isShareLinkPage, isSongLinkAddress } from '../stores/sharedSongState'
 import { markStartupStepDone } from '../utils/startupReadiness'
@@ -49,9 +50,11 @@ export function startUp(): void {
   loadSongIntoEditor(0)
   // Screen reader announcements of cursor moves; not needed for the first paint.
   void import('./a11y/cursorAnnouncer').then(({ startCursorAnnouncements }) => startCursorAnnouncements())
-  // A share link (Big win 49) or a #song= link (22) shows its song (backgroundServices loads
-  // it), not the demo.
-  if (firstVisit && !wantsSmallDemo() && !isShareLinkPage() && !isSongLinkAddress()) {
+  // A share link (Big win 49), a #song= link (22) or the account page's ?library= (48) shows its
+  // song (backgroundServices loads it), not the demo or the phone's start screen.
+  const linked = isShareLinkPage() || isSongLinkAddress() || location.search.includes('library=')
+  if (!linked) openPhoneHomeAtStart(firstVisit)
+  if (firstVisit && !wantsSmallDemo() && !linked && !layoutModeState.home) {
     startFirstRunHint()
     // The multi-track demo lives in its own chunk, so it costs nothing after the first visit.
     void import('../data/demoArrangement')

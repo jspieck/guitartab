@@ -209,6 +209,13 @@ for (const viewport of [
       await page.locator(`#phoneMode-${mode}`).tap()
       expect(await smallTargets(page), mode).toEqual([])
     }
+    for (const tab of ['effects', 'bar', 'text']) {
+      await page.locator(`#touchPadTab-${tab}`).tap()
+      expect(await smallTargets(page), tab).toEqual([])
+    }
+    await page.evaluate(async () => (await import('/src/services/sectionLoops.ts')).loopBars(0, 0))
+    await expect(page.locator('#phoneSelectionBar')).toBeVisible()
+    expect(await smallTargets(page), 'selection bar').toEqual([])
     await page.locator('#phoneMode-play').tap()
     for (const button of ['#compactTracks', '#compactLoop', '#compactSpeed', '#compactMoreButton']) {
       await page.locator(button).tap()

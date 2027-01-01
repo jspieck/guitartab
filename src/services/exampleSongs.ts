@@ -1,11 +1,43 @@
 import Song from '../stores/song'
-import { EXAMPLE_SONGS, creditLine, type ExampleSong, type ExampleTrack } from '../data/exampleSongs'
+import {
+  EXAMPLE_SONGS,
+  creditLine,
+  type ExampleBuild,
+  type ExampleSong,
+  type ExampleTrack,
+} from '../data/exampleSongs'
+import type { Arrangement, Mix } from '../data/songNotation'
+import { audioGraph } from './audio/audioGraph'
 import type { MidiFileData } from './import/midiFile'
 import type { ImportedSong } from './midiImport'
 import { describeImportWarnings } from './importWarnings'
 import { importSongBytes, loadBuiltSong } from './songImport'
+import { markSongSaved } from './songAutosave'
 import { showUserMessage } from './userNotifications'
 import { setClefFrom } from '../utils/clefs'
+
+/** The songs written in code; each in its own chunk. */
+const BUILDERS: Record<ExampleBuild, () => Promise<Arrangement>> = {
+  'open-road': async () => ({
+    song: (await import('../data/demoArrangement')).buildDemoArrangement(),
+    mix: [],
+  }),
+  shuffle: async () => ({ song: (await import('../data/exampleShuffle')).buildShuffle(), mix: [] }),
+  'classic-rock': async () => (await import('../data/examples/classicRock')).buildClassicRock(),
+  folk: async () => (await import('../data/examples/folk')).buildFolk(),
+  metal: async () => (await import('../data/examples/metal')).buildMetal(),
+  psychedelic: async () => (await import('../data/examples/psychedelic')).buildPsychedelic(),
+  pop: async () => (await import('../data/examples/pop')).buildPop(),
+  jazz: async () => (await import('../data/examples/jazz')).buildJazz(),
+}
+
+/** Sets the mixer as the song wants it; part of the song as opened, so nothing counts as changed. */
+function applyMix(mix: Mix[]): void {
+  if (mix.length === 0) return
+  mix.forEach((settings, trackId) => Object.assign(Song.playBackInstrument[trackId], settings))
+  audioGraph.updateBusses(Song.playBackInstrument)
+  markSongSaved()
+}
 
 /** Shifts every pitched note (not the drum channel) by `semitones`. */
 function transposeMidi(midi: MidiFileData, semitones: number): MidiFileData {
@@ -63,12 +95,9 @@ export async function openExampleSong(id: string): Promise<void> {
   const example = EXAMPLE_SONGS.find((candidate) => candidate.id === id)
   if (example == null) throw new Error(`Unknown example song ${id}`)
   if (example.build != null) {
-    // Written in code; each in its own chunk.
-    const song =
-      example.build === 'shuffle'
-        ? (await import('../data/exampleShuffle')).buildShuffle()
-        : (await import('../data/demoArrangement')).buildDemoArrangement()
+    const { song, mix } = await BUILDERS[example.build]()
     loadBuiltSong(song)
+    applyMix(mix)
     return
   }
   if (example.file == null) throw new Error(`Example song ${id} has no file`)

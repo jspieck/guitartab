@@ -58,6 +58,66 @@ describe('example songs', () => {
       }
   })
 
+  for (const example of EXAMPLE_SONGS.filter((song) => song.build != null)) {
+    it(`opens ${example.id}, written in code, clean and with every bar full`, async () => {
+      const [{ openExampleSong }, { default: Song }, { isSongDirty }, { default: Duration }, invariants] =
+        await Promise.all([
+          import('../src/services/exampleSongs'),
+          import('../src/stores/song'),
+          import('../src/services/songAutosave'),
+          import('../src/utils/duration'),
+          import('../src/utils/songInvariants'),
+        ])
+      await openExampleSong(example.id)
+
+      expect(Song.songDescription.title).toBe(example.title)
+      expect(isSongDirty()).toBe(false)
+      expect(invariants.songInvariantProblems(toRaw(Song) as never)).toEqual([])
+      const channels = Song.tracks.map((track) => track.channel.index)
+      expect(new Set(channels).size).toBe(channels.length)
+      Song.measures.forEach((bars, t) =>
+        bars.forEach((voices, bar) => {
+          const length = voices[0].reduce((sum, beat) => sum + Duration.getDurationOfNote(beat, false), 0)
+          expect(length, `${Song.tracks[t].name} bar ${bar + 1}`).toBeCloseTo(
+            Duration.getDurationOfBar(Song.measureMeta[bar]),
+            5,
+          )
+          // A tie always goes on from a note (the loader drops the others).
+          for (const note of voices[0].flatMap((beat) => Array.from(beat.notes)))
+            if (note?.tied) expect(note.tiedTo.blockId).toBeGreaterThanOrEqual(0)
+        }),
+      )
+    })
+  }
+
+  it('the longer songs run at least a minute and a half and set up the mixer', async () => {
+    const [{ openExampleSong }, { default: Song }, { buildPlayOrder }] = await Promise.all([
+      import('../src/services/exampleSongs'),
+      import('../src/stores/song'),
+      import('../src/services/playback/playOrder'),
+    ])
+    const ids = [
+      'highway-lanterns',
+      'willow-ferry',
+      'iron-meridian',
+      'paper-moons-underwater',
+      'summer-on-repeat',
+      'blue-hour-corner',
+    ]
+    for (const id of ids) {
+      await openExampleSong(id)
+      let bpm = 0
+      let seconds = 0
+      for (const { blockId } of buildPlayOrder(toRaw(Song.measureMeta))) {
+        const meta = Song.measureMeta[blockId]
+        bpm = meta.bpm ?? bpm
+        seconds += (meta.numerator * 60) / bpm
+      }
+      expect(seconds, id).toBeGreaterThan(90)
+      expect(new Set(Song.playBackInstrument.map((track) => track.balance)).size, id).toBeGreaterThan(2)
+    }
+  })
+
   for (const example of EXAMPLE_SONGS.filter((song) => song.file != null)) {
     it(`opens ${example.id} as a playable guitar tab with its credits`, async () => {
       const [{ openExampleSong }, { default: Song }, { isSongDirty }, { showUserMessage }] =

@@ -247,9 +247,10 @@ export function applyGtContent(text: string, { fromFile }: { fromFile: boolean }
   if (fromFile) {
     undoHistory.clear()
     markSongSaved()
+    // Another song is open now (the library sync links or unlinks it, Big win 48); putting the
+    // song back after a failed import is not that.
+    typedEventBus.emit('song-loaded')
   }
-  // Another song is open now (the library sync links or unlinks it, Big win 48).
-  typedEventBus.emit('song-loaded')
 }
 
 /** Shows a song built in code (the demo song), set up exactly like an opened file. */

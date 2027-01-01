@@ -23,6 +23,10 @@ for (const colorScheme of ['light', 'dark'] as const) {
           await expect(page.locator(`#phoneMode-${mode}`)).toHaveAttribute('aria-current', 'true')
           await expectNoAxeViolations(page)
         }
+        for (const tab of ['effects', 'bar', 'text', 'notes']) {
+          await page.locator(`#touchPadTab-${tab}`).tap()
+          await expectNoAxeViolations(page)
+        }
         await page.getByRole('button', { name: 'Fretboard', exact: true }).tap()
         await expect(page.locator('#touchFretboard')).toBeVisible()
         await expectNoAxeViolations(page)
@@ -51,9 +55,17 @@ for (const colorScheme of ['light', 'dark'] as const) {
         await expect(page.locator('.phone-sheet')).toHaveCount(0)
       }
       await page.locator('#phoneMode-edit').tap()
-      await page.locator('#touchEffects').tap()
+      await page.evaluate(async () =>
+        (await import('/src/services/editor/noteMenu.ts')).openNoteMenuAtCursor(),
+      )
       await expect(page.locator('#noteSheet')).toBeVisible()
       await expectNoAxeViolations(page, '#noteSheet')
+      await page.keyboard.press('Escape')
+      await expect(page.locator('#noteSheet')).toHaveCount(0)
+
+      await page.evaluate(async () => (await import('/src/services/sectionLoops.ts')).loopBars(0, 0))
+      await expect(page.locator('#phoneSelectionBar')).toBeVisible()
+      await expectNoAxeViolations(page)
     })
   })
 }

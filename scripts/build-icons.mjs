@@ -68,7 +68,14 @@ function buildIcon(file) {
   // SVG's default fill is black: shapes and text without a fill would stay black in dark mode.
   if (rootAttrs.fill == null) rootAttrs.fill = 'currentColor'
   const paint = ROOT_PAINT.filter((a) => rootAttrs[a] != null).map((a) => `${a}="${rootAttrs[a]}"`)
-  const body = `<g ${paint.join(' ')}>${match[2]}</g>`
+  let shapes = match[2]
+    // what Inkscape leaves on texts
+    .replace(/ (?:xml:space|letter-spacing|word-spacing)="[^"]*"/g, '')
+    .replace(/ style="(?:line-height:[\d.]+%|-inkscape-font-specification:[^";]*)"/g, '')
+  // Every shape inherits the root's colour; only a group without a fill would change that.
+  if (rootAttrs.fill === 'currentColor' && !/<g[^>]* fill="none"/.test(shapes))
+    shapes = shapes.replaceAll(' fill="currentColor"', '')
+  const body = `<g ${paint.join(' ')}>${shapes}</g>`
   if (/#[0-9a-f]{3,6}\b/i.test(body)) throw new Error(`${file}: colour left after cleaning`)
   return { viewBox: rootAttrs.viewBox, body }
 }

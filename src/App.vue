@@ -40,6 +40,7 @@
       <Sequencer/>
     </div>
     <Footer/>
+    <PhoneHome v-if="layoutModeState.home" />
     
     <div id="loadingWheel" class="loader loader--style2" title="1">
       <svg version="1.1" id="loader-1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
@@ -87,7 +88,7 @@
 </template>
 
 <script setup lang="ts">
-import { defineAsyncComponent, onBeforeUnmount, onMounted, ref, toRef, watch } from 'vue'
+import { defineAsyncComponent, h, onBeforeUnmount, onMounted, ref, toRef, watch } from 'vue'
 import Menu from './components/Menu.vue'
 import AppIcon from './components/AppIcon.vue'
 import GuitarTabView from './components/tab/GuitarTabView.vue'
@@ -136,6 +137,16 @@ const AutosaveDraftsPanel = defineAsyncComponent(() => import('./components/Auto
 const HelpOverlays = defineAsyncComponent(() => import('./components/HelpOverlays.vue'))
 const CompactBar = defineAsyncComponent(() => import('./components/compact/CompactBar.vue'))
 const PhoneShell = defineAsyncComponent(() => import('./components/compact/PhoneShell.vue'))
+// Until it is there its background covers the empty song below.
+const PhoneHome = defineAsyncComponent({
+  loader: () => import('./components/compact/PhoneHome.vue'),
+  loadingComponent: () => h('div', { class: 'phone-home-cover' }),
+  delay: 0,
+  onError: (_error, _retry, fail) => {
+    layoutModeState.home = null
+    fail()
+  },
+})
 // Only needed once someone right-clicks a note.
 const NoteMenu = defineAsyncComponent(() => import('./components/toolbar/NoteMenu.vue'))
 // A song opened from a share link (Big win 49).
@@ -215,15 +226,18 @@ function dismissAutosaveDraft(): void {
 }
 
 onMounted(() => {
+  // First: on a phone startUp opens the start screen.
+  stopViewportLayout = watchViewportLayout()
   startUp()
   // After startUp, so the initial (empty or demo) song is the clean baseline.
   setupAutosaveListeners()
   watchPracticeMemory()
   // After "Reload" for a new version the open song comes straight back; otherwise offer a draft.
   // A share link's page shows the shared song; the draft is offered on the next normal visit.
-  if (!restoreSongAcrossReload() && !isShareLinkPage() && !isSongLinkAddress()) void checkForAutosaveDraft()
+  // The phone's start screen offers the draft itself.
+  if (restoreSongAcrossReload()) layoutModeState.home = null
+  else if (!layoutModeState.home && !isShareLinkPage() && !isSongLinkAddress()) void checkForAutosaveDraft()
 
-  stopViewportLayout = watchViewportLayout()
   // The sheet-fitting code is only loaded on phones and tablets (or after a resize from one).
   watch(() => sheetFitMode(), (mode, previous) => {
     if (mode === 'desktop' && (previous == null || previous === 'desktop')) return

@@ -5,7 +5,7 @@ import { expect, type Page } from '@playwright/test'
 
 // The tuplet icon draws a "3" as SVG text, which axe counts as visible text the button's
 // name should contain; it is part of the picture, the button's name is "Tuplet".
-const EXCLUDED = ['#tuplet']
+const EXCLUDED = ['#tuplet', '#touchNotePad [data-action="tuplet"]']
 
 export async function expectNoAxeViolations(page: Page, include?: string): Promise<void> {
   let builder = new AxeBuilder({ page })

@@ -178,6 +178,13 @@ function toggleRecording(): void {
 export const TOOLBAR_ACTIONS: readonly ToolbarAction[] = [
   // Top bar: file
   {
+    id: 'newSong',
+    label: 'New song',
+    group: 'file',
+    icon: 'add',
+    run: () => void import('../newSong').then(({ newSong }) => newSong()),
+  },
+  {
     id: 'openFile',
     label: 'Open file',
     group: 'file',

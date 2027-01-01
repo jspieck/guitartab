@@ -4,6 +4,7 @@
     <PhoneTransport v-if="layoutModeState.reading && !phoneShellState.landscape" mini />
     <SongNeck v-if="!layoutModeState.editing" />
   </div>
+  <SelectionBar v-if="layoutModeState.editing" />
   <section v-if="hasDeck" class="phone-deck phone-ui" aria-label="Tools">
     <PhoneTransport v-if="!layoutModeState.editing && !phoneShellState.landscape && !layoutModeState.reading" />
     <PracticeDeck v-if="layoutModeState.mode === 'practice'" />
@@ -42,10 +43,11 @@ import Settings from '../../stores/settingsState'
 import playback from '../../services/playback'
 
 // Not on the first screen: fetched a moment after it (below), or by the first tap.
-const loadTools = () => Promise.all([import('./TouchNotePad.vue'), import('./PracticeDeck.vue')])
+const loadTools = () => import('./phoneTools')
+const SelectionBar = defineAsyncComponent(() => loadTools().then((tools) => tools.SelectionBar))
 const loadPlaying = () => import('../../services/phonePlaying')
-const TouchNotePad = defineAsyncComponent(() => loadTools().then(([pad]) => pad.default))
-const PracticeDeck = defineAsyncComponent(() => loadTools().then(([, deck]) => deck.default))
+const TouchNotePad = defineAsyncComponent(() => loadTools().then((tools) => tools.TouchNotePad))
+const PracticeDeck = defineAsyncComponent(() => loadTools().then((tools) => tools.PracticeDeck))
 const PhoneSheets = defineAsyncComponent(() => import('./PhoneSheets.vue'))
 
 const MODES: { id: PhoneMode; label: string; icon: IconName }[] = [
@@ -80,6 +82,19 @@ async function startPlaying(): Promise<void> {
   const { startPhonePlaying } = await loadPlaying()
   if (mounted) stopPlaying ??= startPhonePlaying()
 }
+let stopEditing: (() => void) | null = null
+let stopRecent: (() => void) | null = null
+/** Selecting with a finger, tapped notes sound, the recent songs: with the tools. */
+async function startEditing(): Promise<void> {
+  const { startPhoneEditing, startRecentSongs } = await loadTools()
+  if (!mounted) return
+  stopEditing ??= startPhoneEditing()
+  stopRecent ??= startRecentSongs()
+}
+watch(
+  () => layoutModeState.editing,
+  (editing) => editing && void startEditing().catch(() => {}),
+)
 watch(
   () => playbackTransportState.isPlaying,
   (playing) => playing && void startPlaying().catch(() => {}),
@@ -87,11 +102,13 @@ watch(
 let preload: ReturnType<typeof setTimeout> | undefined
 onMounted(() => {
   closePhoneSheet()
-  preload = setTimeout(() => void Promise.all([loadTools(), startPlaying()]).catch(() => {}), 2000)
+  preload = setTimeout(() => void Promise.all([startEditing(), startPlaying()]).catch(() => {}), 2000)
 })
 onBeforeUnmount(() => {
   mounted = false
   stopPlaying?.()
+  stopEditing?.()
+  stopRecent?.()
   clearTimeout(preload)
   stopWatching()
   closePhoneSheet()

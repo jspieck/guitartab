@@ -66,10 +66,16 @@ test.describe('editing leaves room for the tab', () => {
 
       // Recent frets come only where the tab keeps its share, and every row of the pad is on screen.
       for (const fret of [5, 7, 8]) await pad.locator(`[data-fret="${fret}"]`).tap()
-      if (height !== 667) await expect(pad.locator('[data-recent-fret]')).toHaveText(['8', '7', '5'])
+      if (height === 844) await expect(pad.locator('[data-recent-fret]')).toHaveText(['8', '7', '5'])
       expect(await tabShare(page)).toBeGreaterThanOrEqual(least)
       const lengths = (await pad.locator('.note-pad__lengths').boundingBox())!
       expect(lengths.y + lengths.height).toBeLessThanOrEqual(height)
+
+      // The other pages are no higher.
+      for (const tab of ['effects', 'bar', 'text', 'notes']) {
+        await page.locator(`#touchPadTab-${tab}`).tap()
+        expect(await tabShare(page), tab).toBeGreaterThanOrEqual(least)
+      }
 
       // The tab was fitted to its new width: nothing runs under the pad.
       const right = await page.locator('#mainContent').evaluate((main) => main.getBoundingClientRect().right)

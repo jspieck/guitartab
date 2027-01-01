@@ -63,11 +63,40 @@ test.describe('phone layout baselines', { tag: '@visual' }, () => {
           await page.locator('#phoneMode-practice').tap()
           await page.locator('#compactDockToggle').tap()
           await page.locator('#practiceDockZoom').tap()
-          await page.evaluate(async () => {
-            ;(await import('/src/stores/layoutModeState.ts')).layoutModeState.reading = true
-          })
+          // autoHide.ts comes lazily and shows the bars once when it starts. It runs when a key
+          // brings them back.
+          const hideBars = (key?: string) =>
+            page.evaluate(async (key) => {
+              const { layoutModeState } = await import('/src/stores/layoutModeState.ts')
+              layoutModeState.reading = true
+              if (key) document.dispatchEvent(new KeyboardEvent('keydown', { key }))
+              return layoutModeState.reading
+            }, key)
+          await expect.poll(() => hideBars('Shift')).toBe(false)
+          expect(await hideBars()).toBe(true)
           await page.waitForTimeout(500)
           await expect(page).toHaveScreenshot(`reading-${turned}-${colorScheme}.png`, SCREENSHOT)
+        })
+      }
+
+      for (const [turned, viewport] of [
+        ['upright', { width: 390, height: 844 }],
+        // An iPhone's page between the browser's bars.
+        ['upright-low', { width: 390, height: 664 }],
+        ['sideways', { width: 844, height: 390 }],
+      ] as const) {
+        test(`the note pad's pages and the selection ${turned}`, async ({ page }) => {
+          await page.setViewportSize(viewport)
+          await openPhoneLayout(page, 'arrangement')
+          await page.locator('#phoneMode-edit').tap()
+          await page.waitForTimeout(400)
+          for (const tab of turned === 'upright-low' ? ['notes', 'effects'] : ['effects', 'bar', 'text']) {
+            await page.locator(`#touchPadTab-${tab}`).tap()
+            await expect(page).toHaveScreenshot(`pad-${tab}-${turned}-${colorScheme}.png`, SCREENSHOT)
+          }
+          await page.evaluate(async () => (await import('/src/services/sectionLoops.ts')).loopBars(0, 0))
+          await expect(page.locator('#phoneSelectionBar')).toBeVisible()
+          await expect(page).toHaveScreenshot(`selection-${turned}-${colorScheme}.png`, SCREENSHOT)
         })
       }
 

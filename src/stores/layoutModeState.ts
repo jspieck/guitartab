@@ -23,6 +23,8 @@ export interface LayoutModeState {
   readonly editing: boolean
   /** The phone's song plays and its bars are out of the way (services/phonePlaying/autoHide.ts). */
   reading: boolean
+  /** The phone's start screen covers the song: since the app opened, or from the song menu. */
+  home: 'start' | 'menu' | null
   /** Desktop layout on a narrow screen: the sheet follows the window width. */
   tablet: boolean
   /** The phone's song is laid out like the desktop's paper for a moment (print, PDF, video). */
@@ -36,6 +38,7 @@ export const layoutModeState = reactive<LayoutModeState>({
     return this.mode === 'edit'
   },
   reading: false,
+  home: null,
   tablet: false,
   paper: false,
 })
@@ -69,11 +72,27 @@ export function isCompactViewport(matches: boolean, forced = forcedLayout()): bo
 
 export function setCompactLayout(compact: boolean): void {
   layoutModeState.compact = compact
-  if (!compact) layoutModeState.mode = 'play'
+  if (!compact) {
+    layoutModeState.mode = 'play'
+    layoutModeState.home = null
+  }
 }
 
 export function setPhoneMode(mode: PhoneMode): void {
   if (layoutModeState.compact) layoutModeState.mode = mode
+}
+
+/** Opened from the home screen (an installed app), not in a browser tab. */
+function isInstalledApp(): boolean {
+  return (
+    window.matchMedia('(display-mode: standalone)').matches ||
+    (navigator as Navigator & { standalone?: boolean }).standalone === true
+  )
+}
+
+/** On a phone: the start screen on every visit but a browser's first, which plays the demo song. */
+export function openPhoneHomeAtStart(firstVisit: boolean): void {
+  if (layoutModeState.compact && (!firstVisit || isInstalledApp())) layoutModeState.home = 'start'
 }
 
 export function setCompactEditing(editing: boolean): void {

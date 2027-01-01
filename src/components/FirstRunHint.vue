@@ -8,13 +8,13 @@
       <li><strong>Listen.</strong> Tap the pick; 100% beside it slows the song down.</li>
       <li><strong>Enter notes.</strong> Tap Edit, then a string in the tab, then a fret.</li>
       <li><strong>Your own tabs.</strong> Pinch to zoom; open Guitar Pro, MusicXML, MIDI or .gt files from the ⋯ menu.</li>
-      <li><strong>More music.</strong> Classical guitar pieces to hear and play along under Example songs.</li>
+      <li><strong>More music.</strong> Rock, folk, metal, pop, jazz and classical pieces to hear and play along under Example songs.</li>
     </ol>
     <ol v-else class="first-run-hint__steps">
       <li><strong>Enter notes.</strong> Click a line in the tab, then type a fret number.</li>
       <li><strong>Listen.</strong> Press <kbd>Space</kbd> or the play button.</li>
       <li><strong>Bring your own tab.</strong> Open a Guitar Pro, MusicXML, MIDI or .gt file with the folder button.</li>
-      <li><strong>More music.</strong> Classical guitar pieces to hear and play along under Example songs.</li>
+      <li><strong>More music.</strong> Rock, folk, metal, pop, jazz and classical pieces to hear and play along under Example songs.</li>
     </ol>
     <p class="first-run-hint__more">
       More in the <a :href="GETTING_STARTED_URL" target="_blank" rel="noopener" class="first-run-hint__link">getting-started guide</a>.

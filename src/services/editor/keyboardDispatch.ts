@@ -23,6 +23,7 @@ import {
 } from './noteEntry'
 import { drumMapOf, toggleDrumAtCursor } from './drumTracks'
 import { isDrumTrack } from '../drumMixer'
+import { layoutModeState } from '../../stores/layoutModeState'
 import { selectionState } from '../../stores/selectionState'
 import { switchTrack } from './trackLoading'
 import { moveCursorToTrack } from './scoreViewCommands'
@@ -145,9 +146,9 @@ const blockedWhileModalOpen = new Set<ShortcutId>([
   'deleteBeat',
 ])
 
-/** A phone's sheet covers the tab (components/compact/PhoneSheet.vue): its keys stay in it. */
+/** A phone's sheet or its start screen covers the tab (components/compact/): keys stay there. */
 function isInPhoneSheet(target: EventTarget | null): boolean {
-  return (target as Element | null)?.closest?.('.phone-sheet') != null
+  return layoutModeState.home != null || (target as Element | null)?.closest?.('.phone-sheet') != null
 }
 
 export function handleKeyDown(event: KeyboardEvent): void {

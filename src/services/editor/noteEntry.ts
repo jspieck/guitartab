@@ -47,10 +47,22 @@ export function placeNote(
   string: number,
   fret: number,
 ): void {
-  const beat = Song.getBeat({ trackId, blockId, voiceId, beatId })
-  const note = beat.notes[string]
   setFret(trackId, blockId, voiceId, beatId, string, fret)
   notifySongDataChanged()
+  playNote(trackId, blockId, voiceId, beatId, string, fret)
+}
+
+/** Sounds a fret on a string of a beat for a moment, with the effects of the note there. */
+export function playNote(
+  trackId: number,
+  blockId: number,
+  voiceId: number,
+  beatId: number,
+  string: number,
+  fret: number,
+): void {
+  const beat = Song.getBeat({ trackId, blockId, voiceId, beatId })
+  const note = beat.notes[string]
   const instrument = Song.playBackInstrument[trackId].instrument
   samplePlayer.playFret(
     trackId,

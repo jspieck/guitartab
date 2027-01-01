@@ -5,10 +5,17 @@ after an update (File → What's new). Write for players, not developers: one li
 `##` headings, `-` points; `**bold**` and `` `code` `` work inside a line. The heading is what
 "seen" remembers, so give every release a new one.
 
+## January 2027: six new songs to play along with
+
+- **Six band songs, about two minutes each**, under File → Example songs: classic rock (Highway Lanterns), folk (Willow Ferry), metal in drop D (Iron Meridian), psychedelic rock with a sitar (Paper Moons Underwater), pop (Summer on Repeat) and jazz (Blue Hour Corner). Every one has sections to loop and a track for each instrument: mute yours and play it yourself.
+- **Chord diagrams** of shapes like D7 at the 3rd to 5th fret now show all their fingers.
+
 ## December 2026: a new SereneTab for your phone
 
 - **Play, Edit, Practice:** three buttons at the bottom switch between listening, writing and practising. Everything you need for each sits right above them, in reach of your thumb, and the tab gets the rest of the screen.
 - **Your song is a guitar neck:** every bar is a fret, and the coloured edge shows intro, verse and solo. Drag along it to move through the song, tap a section's name to loop it, and drag the two capos to make the loop longer or shorter.
+- **A start screen:** carry on with your last song, or pick one of the songs you had open before. They come back the way you left them, even if you never saved. New song, open file, examples, jam tracks and the tuner are right there too. ⋯ → **Home** brings it back.
+- **New song:** start with an empty tab, from the start screen or the ⋯ menu, and on the computer with the **+** button at the top left.
 - **All tracks in one place:** tap the instrument at the top to switch tracks, mute, solo, set volumes, change their order, or get to tuning and instrument.
 - **Sheets you can pull:** drag a sheet up for more, down to close it. The ⋯ button opens the song sheet: open, save, share, song info, view and help.
 - **More music on the screen:** the chord shapes stand once at the top, and the rows below only name the chords.
@@ -18,6 +25,10 @@ after an update (File → What's new). Write for players, not developers: one li
 - **The screen stays on** while the song plays.
 - **On the lock screen:** pause, play and jump between sections from the lock screen or your headphones, on phones that support it.
 - **A closer look at the neck:** zoom the fretboard under the tab with two fingers or the **1×** button. It follows your hand up and down the neck.
+- **Select with your finger:** hold a note until the ring appears, then drag. Copy, cut, paste, delete, shift the pitch or play it as a loop from the bar that comes up, and drag the A and B flags to change the selection. Near the edge the tab scrolls along.
+- **A note pad with pages:** Notes, Effects, Bar and Text, so everything from palm mute to time signature and lyrics is one tap away. Switch the voice right there, and fold the pad down to one row when you want to see more music.
+- **Hear what you tap:** a note sounds when you tap it in Edit, and the pad buzzes lightly on phones that can.
+- **Write a melody faster:** turn on **→|** at the end of the note lengths and the cursor moves on by itself after each note.
 - **More in the note menu:** key signature, clef, repeat signs like segno and coda, tuplets, ties and the second voice.
 - **Dark theme by itself:** if you never chose a theme, SereneTab follows your device's light or dark setting.
 

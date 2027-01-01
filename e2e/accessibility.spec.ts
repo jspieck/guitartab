@@ -128,19 +128,19 @@ test.describe('accessibility', () => {
 
   test('arrow keys move along the toolbar from a button reached with the keyboard', async ({ page }) => {
     await waitForEditorShell(page)
-    await page.locator('#openFile').focus()
+    await page.locator('#newSong').focus()
     // Focus from the keyboard (focus() after a key counts as :focus-visible).
     await page.keyboard.press('Shift')
     await page.keyboard.press('ArrowRight')
     const next = await page.evaluate(() => document.activeElement?.id)
-    expect(next).not.toBe('openFile')
+    expect(next).not.toBe('newSong')
     expect(await page.evaluate(() => document.activeElement?.closest('#tabBar') != null)).toBe(true)
     await page.keyboard.press('ArrowLeft')
-    await expect(page.locator('#openFile')).toBeFocused()
+    await expect(page.locator('#newSong')).toBeFocused()
     await page.keyboard.press('End')
-    expect(await page.evaluate(() => document.activeElement?.id)).not.toBe('openFile')
+    expect(await page.evaluate(() => document.activeElement?.id)).not.toBe('newSong')
     await page.keyboard.press('Home')
-    await expect(page.locator('#openFile')).toBeFocused()
+    await expect(page.locator('#newSong')).toBeFocused()
 
     // One Tab stop per group: Tab from the file group's first button leaves the group.
     const fileGroup = await page.evaluate(() =>
