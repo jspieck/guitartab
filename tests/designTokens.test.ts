@@ -22,8 +22,8 @@ const ALLOWED: Array<{ file: string; line: RegExp; reason: string }> = [
     reason: 'band colours of the always-dark studio panel (alpha suffixes are appended)',
   },
   {
-    file: 'src/components/Sequencer.vue',
-    line: /const colorPalette =/,
+    file: 'src/utils/trackColors.ts',
+    line: /const PALETTE =/,
     reason: 'track colours are song data',
   },
   { file: 'src/services/pdfExport.ts', line: /'#ffffff'/, reason: 'exported pages are white paper' },

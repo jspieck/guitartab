@@ -6,7 +6,7 @@
     <button v-for="span in spans" :key="span.start" type="button" class="chord-block" :class="{ 'chord-block--silent': span.name === NO_CHORD }"
       :style="{ left: `${xOf(span.start)}px`, width: `${xOf(span.end) - xOf(span.start)}px` }" :data-at="span.start"
       :tabindex="span.start === stop ? 0 : -1" :aria-label="labelOf(span)" aria-haspopup="dialog" :title="span.name" @focus="stop = span.start">
-      <span class="chord-block__name">{{ span.name }}<small v-if="barWidth >= 44 && degreeOf(span)">{{ degreeOf(span) }}</small></span>
+      <span v-if="xOf(span.end) - xOf(span.start) >= 16" class="chord-block__name">{{ span.name }}<small v-if="barWidth >= 44 && degreeOf(span)">{{ degreeOf(span) }}</small></span>
       <span class="chord-block__edge" v-hint="'Drag to make the chord longer or shorter'" @pointerdown.stop="startResize($event, span)" @click.stop></span>
     </button>
     <span v-if="resizing" class="seq-section__drop" :style="{ left: `${xOf(resizing.end)}px`, height: '30px' }">

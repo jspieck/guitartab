@@ -117,6 +117,10 @@ const SECTION_COMMANDS: Key[] = [
     run: async () => editBar((await cursorNow()).blockId, (meta) => (meta.repeatAlternative = 1)),
   },
   { key: '<tempo>', run: async () => editBar((await cursorNow()).blockId, (meta) => (meta.bpm = 130)) },
+  onSection('mute section', async (_, first, end) => {
+    const { muteBars, mutedIn } = await import('../src/services/arranger/sectionMutes')
+    muteBars(Song.currentTrackId, first, end, mutedIn(Song.currentTrackId, first, end) === false, 'it')
+  }),
   onSection('chord', async (_, first) => (await chordLine()).writeChord(first * 64 + 16, 'Am')),
   onSection('chord with its length', async (_, first, end) =>
     (await chordLine()).writeChord(first * 64, 'F#m7', { end: end * 64 - 32 }),

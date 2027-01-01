@@ -8,11 +8,17 @@ import { notificationState } from '../src/stores/notificationState'
 import { sectionPracticeState } from '../src/stores/sectionPracticeState'
 import { recordingLink } from '../src/stores/recordingState'
 import { undoHistory } from '../src/services/editor/editCommands'
-import { createNewTrack } from '../src/services/editor/measureStructureCommands'
+import {
+  addBlock,
+  createNewTrack,
+  insertBars,
+  removeBlock,
+} from '../src/services/editor/measureStructureCommands'
 import { loadSongIntoEditor } from '../src/services/editor/trackLoading'
 import { clearRange } from '../src/services/editor/rangeSelection'
 import { loopBars } from '../src/services/sectionLoops'
 import { songInvariantProblems } from '../src/utils/songInvariants'
+import { muteBars, mutedIn } from '../src/services/arranger/sectionMutes'
 import { SONG_FORMS } from '../src/services/arranger/songForms'
 import {
   addSongForm,
@@ -88,6 +94,55 @@ function load(sections: string): void {
 }
 const frets = (trackId = 0) =>
   Song.measures[trackId].map(([[beat]]) => beat.notes?.[0]?.fret ?? '-').join(' ')
+
+describe('a track muted in a section', () => {
+  const muted = () => Song.tracks.map((track) => track.mutedBars?.join(' ') ?? '')
+
+  it('is one undo step and goes along with the section and its copies', () => {
+    load('A2 B1 C2')
+    muteBars(1, 0, 2, true, 'A')
+    expect(muted()).toEqual(['', '0 1'])
+    expect(mutedIn(1, 0, 2)).toBe(true)
+    expect(mutedIn(1, 1, 3)).toBe('mixed')
+    moveSection(0, 5)
+    expect(names()).toEqual(['B1', 'C2', 'A2'])
+    expect(muted()).toEqual(['', '3 4'])
+    duplicateSection(3)
+    expect(muted()).toEqual(['', '3 4 5 6'])
+    deleteSection(0)
+    expect(muted()).toEqual(['', '2 3 4 5'])
+    for (let i = 0; i < 3; i += 1) undoHistory.undo()
+    expect(muted()).toEqual(['', '0 1'])
+    undoHistory.undo()
+    expect(muted()).toEqual(['', ''])
+    expect('mutedBars' in Song.tracks[1]).toBe(false)
+  })
+
+  it('stays muted when it gets longer; new sections and bars elsewhere are not', () => {
+    load('A2 B1')
+    muteBars(0, 0, 2, true, 'A')
+    resizeSection(0, 4)
+    expect(muted()[0]).toBe('0 1 2 3')
+    insertSection(4, 'New', 2)
+    expect(muted()[0]).toBe('0 1 2 3')
+    insertBars(2, 1)
+    insertBars(0, 1)
+    expect(muted()[0]).toBe('1 2 3 4 5')
+    for (let i = 0; i < 4; i += 1) undoHistory.undo()
+    expect(muted()[0]).toBe('0 1')
+  })
+
+  it('the last bar takes its mute along when it is removed', () => {
+    load('A2 B1')
+    muteBars(1, 2, 3, true, 'B')
+    removeBlock()
+    addBlock()
+    expect(muted()[1]).toBe('')
+    undoHistory.undo()
+    undoHistory.undo()
+    expect(muted()[1]).toBe('2')
+  })
+})
 
 describe('section commands', () => {
   it('work on every track', () => {

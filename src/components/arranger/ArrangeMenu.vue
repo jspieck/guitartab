@@ -7,6 +7,8 @@
       <button id="arrangeChordRow" type="button" role="menuitemcheckbox" class="seq-popover__item" :aria-checked="chordRow" @click="run(() => (sequencerState.chordRow = !chordRow))">
         <span class="seq-popover__check" aria-hidden="true">{{ chordRow ? '✓' : '' }}</span>Chord line above the tracks
       </button>
+      <button id="arrangeWholeSong" type="button" role="menuitem" class="seq-popover__item" @click="run(() => zoomToSong(Song.measureMeta.length))"><AppIcon name="zoom-out" />Show the whole song</button>
+      <button id="arrangeNormalZoom" type="button" role="menuitem" class="seq-popover__item" :disabled="sequencerState.barWidth === NORMAL_BAR" @click="run(zoomNormal)"><AppIcon name="zoom-in" />Bars at their normal width</button>
       <div class="seq-popover__separator" role="separator" />
       <div class="seq-popover__title" role="presentation">{{ empty ? 'Start from a song form' : 'Add a song form at the end' }}</div>
       <button v-for="songForm in SONG_FORMS" :id="`arrangeForm-${songForm.id}`" :key="songForm.id" type="button" role="menuitem" class="seq-popover__item" @click="run(() => addSongForm(songForm, bluesChords))">
@@ -30,6 +32,7 @@ import Song from '../../stores/song'
 import { selectionState } from '../../stores/selectionState'
 import { sequencerState } from '../../stores/sequencerState'
 import { hasChordLine } from '../../utils/chordLine'
+import { NORMAL_BAR, zoomNormal, zoomToSong } from './sequencerZoom'
 import AppIcon from '../AppIcon.vue'
 import SeqPopover from './SeqPopover.vue'
 import SectionForm from './SectionForm.vue'

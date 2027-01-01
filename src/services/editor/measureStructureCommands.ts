@@ -9,6 +9,7 @@ import { tabLayout } from '../../stores/tabLayoutState'
 import { fillMeasure, padBarWithRests } from './barFilling'
 import { redrawTrack } from './layoutInvalidation'
 import { shiftClefs } from '../../utils/clefs'
+import { isBarMuted, setMutedBars, shiftMutedBars } from '../../utils/mutedBars'
 
 /** Gives a new bar its default unit width until the layout engine sets the real one. */
 export function addMeasureSlot(trackId: number, blockId: number, voiceId: number): void {
@@ -53,6 +54,8 @@ interface RemovedBar {
   /** The bar's voices, per track. */
   tracks: Beat[][][]
   meta: MeasureMetaInfo
+  /** per track: the track was muted there */
+  muted: boolean[]
 }
 
 function removeLastBar(): RemovedBar {
@@ -63,7 +66,11 @@ function removeLastBar(): RemovedBar {
   }
   const tracks = Song.measures.map((bars) => bars.splice(-1)[0])
   const meta = Song.measureMeta.splice(-1)[0] as MeasureMetaInfo
-  return { tracks, meta }
+  const muted = Song.tracks.map((track) => isBarMuted(track, Song.numMeasures))
+  Song.tracks.forEach((track, trackId) => {
+    if (muted[trackId]) setMutedBars(track, track.mutedBars!.slice(0, -1))
+  })
+  return { tracks, meta, muted }
 }
 
 function restoreLastBar(bar: RemovedBar): void {
@@ -71,6 +78,9 @@ function restoreLastBar(bar: RemovedBar): void {
   bar.tracks.forEach((voices, trackId) => Song.measures[trackId]?.push(cloneData(voices)))
   Song.measureMeta.push(cloneData(bar.meta))
   Song.numMeasures += 1
+  Song.tracks.forEach((track, trackId) => {
+    if (bar.muted[trackId]) setMutedBars(track, [...(track.mutedBars ?? []), blockId])
+  })
   // Tracks added since the bar was removed have no such bar yet.
   for (let trackId = bar.tracks.length; trackId < Song.measures.length; trackId += 1) {
     for (let voiceId = 0; voiceId < Song.numVoices; voiceId += 1) {
@@ -96,12 +106,13 @@ export function addBlock(): void {
     afterChange: barStructureChanged,
     adaptToTrackRemove(trackId) {
       removed?.tracks.splice(trackId, 1)
+      removed?.muted.splice(trackId, 1)
       return true
     },
   })
 }
 
-/** Notes, tempo automations and clef changes that name a bar by index, for bars from `from` on. */
+/** Notes, tempo automations, clef changes and mutes that name a bar by index, for bars from `from` on. */
 function shiftBarReferences(from: number, delta: number): void {
   const beats = Song.measures.flat(2).flatMap((voice) => voice ?? [])
   for (const note of beats.flatMap((beat) => beat?.notes ?? [])) {
@@ -112,7 +123,10 @@ function shiftBarReferences(from: number, delta: number): void {
       if (automation.blockId >= from) automation.blockId += delta
     }
   }
-  for (const track of Song.tracks) shiftClefs(track, from, delta)
+  for (const track of Song.tracks) {
+    shiftClefs(track, from, delta)
+    shiftMutedBars(track, from, delta)
+  }
 }
 
 /**
@@ -204,6 +218,7 @@ export function removeBlock(): void {
       afterChange: barStructureChanged,
       adaptToTrackRemove(trackId) {
         removed?.tracks.splice(trackId, 1)
+        removed?.muted.splice(trackId, 1)
         return true
       },
     })

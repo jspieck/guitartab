@@ -15,6 +15,12 @@
       <button id="sectionCopy" type="button" role="menuitem" class="seq-popover__item" @click="run(() => copyBars(startBlock, section.endBlock))"><AppIcon name="document" />Copy its bars, all tracks</button>
       <button v-if="copied > 0" id="sectionPaste" type="button" role="menuitem" class="seq-popover__item" @click="run(() => pasteBarsBefore(section.endBlock))"><AppIcon name="save" />Insert the {{ copiedText }} after this</button>
       <div class="seq-popover__separator" role="separator" />
+      <div class="seq-popover__title" role="presentation">Plays here</div>
+      <button v-for="(track, trackId) in songState.tracks" :id="`sectionPlays_${trackId}`" :key="trackId" type="button" role="menuitemcheckbox" class="seq-popover__item"
+        :aria-checked="plays(trackId)" @click="togglePlays(trackId)">
+        <span class="seq-popover__check" aria-hidden="true">{{ { true: '✓', mixed: '–', false: '' }[`${plays(trackId)}`] }}</span>{{ track.name?.trim() || `Track ${trackId + 1}` }}
+      </button>
+      <div class="seq-popover__separator" role="separator" />
       <button id="sectionDelete" type="button" role="menuitem" class="seq-popover__item seq-popover__item--danger" @click="run(() => deleteSection(startBlock))"><AppIcon name="trash" />Delete section and its bars</button>
     </template>
     <SectionForm v-else v-bind="FORMS[form]" :name="form === 'rename' ? section.text : ''" @cancel="form = null" @done="submit" />
@@ -23,6 +29,8 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { songState } from '../../stores/songState'
+import { muteBars, mutedIn } from '../../services/arranger/sectionMutes'
 import AppIcon from '../AppIcon.vue'
 import SeqPopover from './SeqPopover.vue'
 import SectionForm from './SectionForm.vue'
@@ -59,6 +67,16 @@ const name = sectionName(section)
 const length = section.endBlock - section.startBlock
 const copied = copiedBarCount()
 const copiedText = computed(() => (copied === 1 ? 'copied bar' : `${copied} copied bars`))
+
+/** Whether the track sounds in this section: a switch, so the menu stays open. */
+function plays(trackId: number): boolean | 'mixed' {
+  const muted = mutedIn(trackId, section.startBlock, section.endBlock)
+  return muted === 'mixed' ? muted : !muted
+}
+
+function togglePlays(trackId: number): void {
+  muteBars(trackId, section.startBlock, section.endBlock, plays(trackId) === true, name)
+}
 
 function run(action: () => unknown, focus: number | null = props.startBlock): void {
   emit('close')

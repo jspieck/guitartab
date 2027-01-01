@@ -169,6 +169,7 @@ import AppIcon from './AppIcon.vue';
 import { vHint } from '../composables/vHint';
 import { layoutModeState } from '../stores/layoutModeState';
 import { isPresetLoading, soundFontState } from '../stores/soundFontState';
+import { trackColor as colorOf } from '../utils/trackColors';
 import { trackPresetKey } from '../services/audio/samplePlayer';
 
 // Only while FX is on.
@@ -194,7 +195,6 @@ function soundLoading(trackId: number): boolean {
 
 const { reactiveSongData, syncSongData, songDataVersion } = useSongData();
 
-const colorPalette = ['#F8B195', '#F67280', '#C06C84', '#6C5B7B', '#355C7D', '#99B898', '#FECEAB', '#FF847C', '#E84A5F', '#2A363B'];
 /** Every row (bar numbers, master, tracks) is this high. */
 const rowHeight = 30;
 /** A bar's width; the Arrange menu zooms it. */
@@ -399,12 +399,7 @@ const numBlocks = computed(() => {
 const hasIntervalSelection = computed(() => blockIntervalStart.value >= 0 && blockIntervalEnd.value >= 0);
 
 
-/** The colour of a track's row stripe and its filled bars: the palette, or the track's own colour. */
-function trackColor(trackId: number): string {
-    const color = reactiveSongData.tracks?.[trackId]?.color;
-    if (Settings.sequencerTrackColor && color) return `rgb(${color.red}, ${color.green}, ${color.blue})`;
-    return colorPalette[trackId % colorPalette.length];
-}
+const trackColor = (trackId: number) => colorOf(reactiveSongData.tracks?.[trackId], trackId);
 
 const beatStyle = (trackId: number, index: number) => {
     if (!reactiveSongData.measures[trackId] || !reactiveSongData.measures[trackId][index]) {

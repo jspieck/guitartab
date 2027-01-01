@@ -364,6 +364,23 @@ export function arrangeClefs(
   return arranged
 }
 
+// --- Mutes ------------------------------------------------------------------------------
+
+/** The bars a track is silent in, in the new order. A section made longer stays as it ended. */
+export function arrangeMutedBars(
+  muted: readonly number[] | undefined,
+  items: readonly BarItem[],
+): number[] | undefined {
+  if (muted == null) return undefined
+  const was = new Set(muted)
+  let before = false
+  const arranged = items.flatMap((item, position) => {
+    before = isKept(item) ? was.has(item.from) : before && item.joinsRepeat === true
+    return before ? [position] : []
+  })
+  return arranged.length > 0 ? arranged : undefined
+}
+
 // --- Notes -------------------------------------------------------------------------------
 
 /**

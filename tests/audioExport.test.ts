@@ -204,6 +204,15 @@ describe('render scheduling', () => {
     expect(renderAll(plan.buildRenderPlan(Song.measureMeta, options()))).toEqual([])
   })
 
+  it('leaves a track out in the bars it is muted in, and cuts what is tied into or out of them', () => {
+    const tied = () => [beat('w', { 0: note(1, { tied: true }) })]
+    setSong([[beat('w', { 0: note(1) })], tied(), tied(), [beat('w', { 0: note(4) })]])
+    const result = plan.buildRenderPlan(Song.measureMeta, options())
+    expect(renderAll(result)).toEqual(['t0 s0 f1 at=0 dur=6', 't0 s0 f4 at=6 dur=2'])
+    Song.tracks[0].mutedBars = [1]
+    expect(renderAll(result)).toEqual(['t0 s0 f1 at=0 dur=2', 't0 s0 f1 at=4 dur=2', 't0 s0 f4 at=6 dur=2'])
+  })
+
   it('gives trills and vibrato the bar tempo at the chosen speed', () => {
     setSong([[beat('w', { 0: note(5) })]], [{ bpm: 100 }])
     render.scheduleBar(plan.buildRenderPlan(Song.measureMeta, options({ playbackRate: 0.5 })), 0, player)

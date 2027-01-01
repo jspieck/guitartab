@@ -77,6 +77,8 @@ export interface Track {
    * instrument's clef everywhere (`utils/clefs.ts`).
    */
   clefs?: Record<number, Clef>
+  /** Bars the track is silent in, sorted (a section muted in the sequencer); absent = none (`utils/mutedBars.ts`). */
+  mutedBars?: number[]
   /**
    * Drum tracks: the General MIDI drum of each tab line, bottom line first (one string per
    * drum; a note's fret is its drum). Absent on other tracks (`utils/drumMap.ts`).

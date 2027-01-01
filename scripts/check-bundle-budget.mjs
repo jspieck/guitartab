@@ -57,8 +57,9 @@ const BUDGETS_KB = {
   // shares with the jam is its own small chunk.
   'chord-line-': 28,
   'track-effects-': 10,
+  'track-bars-': 2,
   'ChordLineModal-': 8,
-  'arranger-view-': 12,
+  'arranger-view-': 16,
   'arranger-': 32,
   'arrange-': 18,
   'track-insertion-': 3,
@@ -94,7 +95,7 @@ const BUDGETS_KB = {
   // The dialog shell; each dialog is its own chunk now (each costs ~0.4 KB of preload list here;
   // 21 KB with the share dialogs of Big win 49; 22.6 KB with the Song sheet of Big win 41;
   // 23.3 KB with the phone's sheet view of Big win 51)
-  'ModalsContainer-': 26,
+  'ModalsContainer-': 28,
   // The phone app (Big win 51): its shell (15 KB), the note pad, selecting and practice tools (20 KB), what
   // its sheets show (15 KB), and the neck it shares with the guitar dialog and the practice dock
   'phone-shell-': 18,

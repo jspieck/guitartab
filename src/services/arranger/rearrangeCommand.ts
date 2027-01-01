@@ -9,6 +9,7 @@ import { showNotification } from '../../stores/notificationState'
 import { recordingLink } from '../../stores/recordingState'
 import { tabLayout } from '../../stores/tabLayoutState'
 import { defaultClef, type Clef } from '../../utils/clefs'
+import { setMutedBars } from '../../utils/mutedBars'
 import playback from '../playback'
 import { cloneData, executeCommand, undoHistory, type EditCommand } from '../editor/editCommands'
 import { editsBlocked } from '../../stores/readOnlyState'
@@ -23,7 +24,14 @@ import {
   startRange,
 } from '../editor/rangeSelection'
 import Duration from '../../utils/duration'
-import { arrangeClefs, arrangeMetas, arrangeTrack, type BarItem, type KeptBar } from './barOrder'
+import {
+  arrangeClefs,
+  arrangeMetas,
+  arrangeMutedBars,
+  arrangeTrack,
+  type BarItem,
+  type KeptBar,
+} from './barOrder'
 
 /**
  * The one command behind every section edit (Big win 53): replaces the song's list of bars
@@ -37,6 +45,7 @@ interface SongBars {
   /** per track */
   tracks: Beat[][][][]
   clefs: (Track['clefs'] | undefined)[]
+  mutes: Track['mutedBars'][]
   rates: Record<string, number>
 }
 
@@ -48,6 +57,7 @@ function currentBars(): SongBars {
     metas: [...toRaw(toRaw(songState).measureMeta)].map((meta) => toRaw(meta)),
     tracks: toRaw(toRaw(songState).measures).map((bars) => [...toRaw(bars)].map((bar) => toRaw(bar))),
     clefs: Song.tracks.map((track) => cloneData(track.clefs)),
+    mutes: Song.tracks.map((track) => cloneData(track.mutedBars)),
     rates: { ...sectionPracticeState.rates },
   }
 }
@@ -84,6 +94,7 @@ function arrangedBars(before: SongBars, items: readonly BarItem[]): { bars: Song
         const standard = defaultClef(Song.tracks[trackId], false)
         return arrangeClefs(clefs, items, standard as Clef)
       }),
+      mutes: before.mutes.map((muted) => arrangeMutedBars(muted, items)),
       rates,
     },
     tornRepeats,
@@ -181,6 +192,7 @@ function install(target: SongBars, moves: BarMap, source: BarMap): void {
     if (track == null) return
     if (clefs == null) delete track.clefs
     else track.clefs = cloneData(clefs)
+    setMutedBars(track, target.mutes[trackId] ?? [])
   })
   sectionPracticeState.rates = { ...target.rates }
 
@@ -250,6 +262,7 @@ export function rearrangeBars(label: string, items: readonly BarItem[]): boolean
           restore(bars, after.tracks[trackId], now.tracks[trackId]),
         ),
         clefs: before.clefs,
+        mutes: before.mutes,
         rates: before.rates,
       }
       install(restored, back, forward)
@@ -263,6 +276,7 @@ export function rearrangeBars(label: string, items: readonly BarItem[]): boolean
         if (trackId >= state.tracks.length) continue
         state.tracks.splice(trackId, 1)
         state.clefs.splice(trackId, 1)
+        state.mutes.splice(trackId, 1)
       }
       for (const item of items) if (!('from' in item)) item.tracks.splice(trackId, 1)
       return true

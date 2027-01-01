@@ -56,6 +56,11 @@
       class="seq-section__line"
       :style="{ ...colors(section), left: `${section.startBlock * barWidth}px`, height: `${height}px` }"
     ></span>
+    <NotePreview v-if="barWidth >= PREVIEW_FROM && scroller" :bars="bars" :bar-width="barWidth" :top="tracksTop" :scroller="scroller" />
+    <!-- bars a track is silent in (the section menu) -->
+    <span v-for="mute in mutes" :key="`${mute.trackId}:${mute.start}`" class="seq-mute" :data-muted-track="mute.trackId"
+      :style="{ left: `${mute.start * barWidth}px`, width: `${(mute.end - mute.start) * barWidth}px`, top: `${tracksTop + mute.trackId * 30}px` }"></span>
+    <SequencerZoom />
     <span v-if="dropMark" class="seq-section__drop" :style="dropMark.style">
       <span class="seq-section__dropText" :class="{ 'seq-section__dropText--left': dropMark.left }">{{ dropMark.text }}</span>
     </span>
@@ -76,6 +81,8 @@ import { sectionStyle } from '../../services/arranger/sectionColors'
 import { isSectionLooped, loopBars, toggleSectionLoop } from '../../services/sectionLoops'
 import { clearRange } from '../../services/editor/rangeSelection'
 import { typedEventBus } from '../../utils/typedEventBus'
+import { PREVIEW_FROM } from './sequencerZoom'
+import SequencerZoom from './SequencerZoom.vue'
 import { useSectionDrag, type SectionDrag } from './useSectionDrag'
 
 /**
@@ -86,6 +93,7 @@ import { useSectionDrag, type SectionDrag } from './useSectionDrag'
 const props = defineProps<{ bars: number; barWidth: number; /** down to the last track */ height: number }>()
 
 const SectionMenu = defineAsyncComponent(() => import('./SectionMenu.vue'))
+const NotePreview = defineAsyncComponent(() => import('./NotePreview.vue'))
 const ArrangeMenu = defineAsyncComponent(() => import('./ArrangeMenu.vue'))
 const sectionTools = () => import('../../services/arranger/sectionCommands')
 
@@ -149,6 +157,25 @@ function onClickCapture(event: MouseEvent): void {
 
 const barsText = (count: number) => (count === 1 ? '1 bar' : `${count} bars`)
 
+// --- The rows below ---------------------------------------------------------------------------
+
+/** Where the track rows start. */
+const tracksTop = computed(() => props.height - songState.tracks.length * 30)
+const scroller = computed(() => layer.value?.closest<HTMLElement>('#sequencerMainBody') ?? null)
+
+/** Runs of muted bars, per track. */
+const mutes = computed(() =>
+  songState.tracks.flatMap((track, trackId) => {
+    const runs: { trackId: number; start: number; end: number }[] = []
+    for (const bar of track.mutedBars ?? []) {
+      const last = runs.at(-1)
+      if (last?.end === bar) last.end += 1
+      else if (bar < props.bars) runs.push({ trackId, start: bar, end: bar + 1 })
+    }
+    return runs
+  }),
+)
+
 /** The line where the dragged block would land, or the edge being pulled. */
 const dropMark = computed(() => {
   const now = drag.value
@@ -209,6 +236,17 @@ function onKeyDown(event: KeyboardEvent, section: SongSection): void {
   top: 0;
   left: 0;
   z-index: 2;
+}
+
+.seq-mute {
+  position: absolute;
+  height: 30px;
+  background: repeating-linear-gradient(
+    135deg,
+    var(--seq-muted) 0 4px,
+    color-mix(in srgb, var(--seq-muted) 70%, transparent) 4px 8px
+  );
+  pointer-events: none;
 }
 
 .seq-section {

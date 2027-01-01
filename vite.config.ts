@@ -41,6 +41,8 @@ function pagePath(name: string): string {
 const MODULE_CHUNKS: Record<string, string[]> = {
   // The shortcut table: the key handler needs it at startup, the Help sheet lists it.
   shortcuts: ['/src/utils/keyboardShortcuts.ts', '/src/stores/shortcutsHelpState.ts'],
+  // What a track keeps per bar: small helpers without imports, outside the full editor-core.
+  'track-bars': ['/src/utils/clefs.ts', '/src/utils/mutedBars.ts'],
   // The desktop toolbar. Still loaded at startup (in parallel); a named chunk so the entry
   // budget tracks the app shell. Splitting the toolbar itself is Big win 11 of the audit.
   toolbar: [
@@ -207,6 +209,8 @@ const MODULE_CHUNKS: Record<string, string[]> = {
   // the commands and menus with the first drag or menu.
   'arranger-view': [
     '/src/components/arranger/ArrangerLayer.vue',
+    '/src/components/arranger/SequencerZoom.vue',
+    '/src/components/arranger/sequencerZoom.ts',
     '/src/components/arranger/useSectionDrag.ts',
     '/src/services/arranger/songSections.ts',
     '/src/services/arranger/sectionColors.ts',
@@ -400,6 +404,7 @@ function manualChunks(id: string): string | undefined {
   if (
     normalizedId.includes('/src/components/EffectsBar.vue') ||
     normalizedId.includes('/src/components/Sequencer.vue') ||
+    normalizedId.includes('/src/utils/trackColors.ts') ||
     normalizedId.includes('/src/components/Fader.vue') ||
     normalizedId.includes('/src/components/Knob.vue') ||
     normalizedId.includes('/src/components/PracticeControls.vue') ||

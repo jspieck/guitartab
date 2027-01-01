@@ -1,4 +1,4 @@
-import Song, { type Beat, type Note } from '../../stores/song'
+import Song, { type Beat, type Note, type Track } from '../../stores/song'
 import Settings from '../../stores/settingsState'
 import Duration from '../../utils/duration'
 import { soundingProgram } from '../audio/ampModel'
@@ -7,6 +7,7 @@ import { samplePlayer, type SamplePlayer } from '../audio/samplePlayer'
 import { chordSpread, lateness, metricWeight, strumWeight } from './humanFeel'
 import { nextBeatRef, ticksBefore } from './songCursor'
 import { spw } from './tempo'
+import { isBarMuted } from '../../utils/mutedBars'
 import { listeningHooks } from '../../stores/listeningMarksState'
 
 /**
@@ -35,7 +36,8 @@ export interface PlayTarget {
 /** A tie chain longer than this many beats stops growing (a malformed song or a loop of ties). */
 const MAX_TIE_CHAIN = 64
 
-function isAudible(trackId: number): boolean {
+function isAudible(trackId: number, blockId: number): boolean {
+  if (isBarMuted(Song.tracks[trackId], blockId)) return false
   const instruments = Song.playBackInstrument
   const anySolo = instruments.some((instrument) => instrument.solo)
   const own = instruments[trackId]
@@ -56,6 +58,10 @@ function volumeOf(note: Note): number {
   if (note.heavyAccentuated) return HEAVY_ACCENT
   return note.accentuated ? ACCENT : 1.0
 }
+
+/** What is tied over from a bar the track is muted in starts here. */
+const startsAfterMute = (track: Track, { blockId, beatId }: BeatRef) =>
+  beatId === 0 && isBarMuted(track, blockId - 1)
 
 /** The beat before `ref` in bar order, or null at the song start. */
 function beatBefore(trackId: number, voiceId: number, ref: BeatRef): Beat | null {
@@ -204,7 +210,7 @@ function beatAt(trackId: number, voiceId: number, ref: BeatRef | null): Beat | n
 /**
  * How long a note on `string` sounds when the beats after it tie it on: its own `duration`
  * plus every following beat whose note on that string is tied, across bars and in playing
- * order (`after`). Stops at the first beat without a tied note there.
+ * order (`after`). Stops at the first beat without a tied note there, and at a muted bar.
  */
 export function tiedLength(
   trackId: number,
@@ -219,6 +225,7 @@ export function tiedLength(
   let ref = next
   let beat = beatAt(trackId, voiceId, ref)
   for (let step = 0; step < MAX_TIE_CHAIN && ref != null && beat?.notes[string]?.tied; step += 1) {
+    if (isBarMuted(Song.tracks[trackId], ref.blockId)) break
     length += (Duration.getDurationOfNote(beat, false) / 64) * target.secondsPerWhole
     ref = after(ref)
     beat = beatAt(trackId, voiceId, ref)
@@ -286,7 +293,8 @@ export const notePlayback = {
     following?: BeatRef | null,
     target: PlayTarget = { player: samplePlayer, secondsPerWhole: spw(Song.bpm) },
   ): void {
-    if (!isAudible(trackId)) return
+    const track = Song.tracks[trackId]
+    if (!isAudible(trackId, blockId)) return
     const chord = beat.notes
     const next = following === undefined ? nextBeatRef(Song, trackId, blockId, voiceId, beatId) : following
     const nextBeat = beatAt(trackId, voiceId, next)
@@ -301,7 +309,7 @@ export const notePlayback = {
     try {
       for (let string = 0; string < Song.tracks[trackId].numStrings; string += 1) {
         const note = chord[string]
-        if (note == null || note.tied) continue
+        if (note == null || (note.tied && !startsAfterMute(track, ref))) continue
         const length = tiedLength(trackId, voiceId, string, duration, next, target, after)
         const articulation = legatoOf(note, before?.notes[string])
         if (note.letRing || Song.tracks[trackId].letItRing) {

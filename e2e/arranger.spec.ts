@@ -251,3 +251,76 @@ test('the blocks, the chord line and their menus are accessible', async ({ page 
   await expect(page.locator('#chordLineModal')).toHaveClass(/active/)
   await expectNoAxeViolations(page, '#chordLineModal')
 })
+
+test.describe('arranger view', () => {
+  const width = (page: Page) =>
+    page.evaluate(async () => (await import('/src/stores/sequencerState.ts')).sequencerState.barWidth)
+
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await waitForEditorShell(page, { demo: 'arrangement' })
+    await expect(page.locator('#sequencerZoomIn')).toBeVisible()
+  })
+
+  test('zooms to single bars with their notes and out to the whole song', async ({ page }) => {
+    await expect(page.locator('.note-preview')).toHaveCount(0)
+    for (let i = 0; i < 4; i += 1) await page.locator('#sequencerZoomIn').click()
+    expect(await width(page)).toBe(120)
+    await expect(page.locator('.note-preview')).toBeVisible()
+    const drawn = () =>
+      page.locator('.note-preview').evaluate((canvas: HTMLCanvasElement) => {
+        const { data } = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height)
+        return data.some((value) => value > 0)
+      })
+    await expect.poll(drawn).toBe(true)
+    // blocks and bars stay on top of each other
+    const block4 = (await page.locator('.seq-section').nth(1).boundingBox())!
+    const cell4 = (await page.locator('#sequence_0_4').boundingBox())!
+    expect(Math.abs(block4.x - cell4.x)).toBeLessThan(1)
+
+    // also from so far out that the sequencer is narrower than the window
+    for (let i = 0; i < 9; i += 1) await page.locator('#sequencerZoomOut').click()
+    await page.locator('#sequencerArrange').click()
+    await page.locator('#arrangeWholeSong').click()
+    const fits = await page
+      .locator('#sequencerMainBody')
+      .evaluate((body) => body.scrollWidth <= body.clientWidth && body.clientWidth > 900)
+    expect(fits).toBe(true)
+    await page.locator('#sequencerArrange').click()
+    await page.locator('#arrangeNormalZoom').click()
+    expect(await width(page)).toBe(30)
+  })
+
+  test('Ctrl+wheel zooms around the pointer; narrow bars have fewer numbers', async ({ page }) => {
+    const body = (await page.locator('#sequencerMainBody').boundingBox())!
+    await page.mouse.move(body.x + 200, body.y + 45)
+    await page.keyboard.down('Control')
+    for (const next of [20, 15, 11, 8, 6]) {
+      await page.mouse.wheel(0, 120)
+      await expect.poll(() => width(page)).toBe(next)
+    }
+    await expect(page.locator('#sequencerMain')).toHaveAttribute('data-numbers', '5')
+    // the song is narrower than the pointer's place now: the free space zooms too
+    await page.mouse.wheel(0, -120)
+    await expect.poll(() => width(page)).toBe(8)
+    await page.keyboard.up('Control')
+  })
+
+  test('a track is switched off for one section, with the keyboard, and back with undo', async ({ page }) => {
+    const muted = () =>
+      page.evaluate(async () => (await import('/src/stores/song.ts')).default.tracks[2].mutedBars ?? [])
+    await block(page, 'Riff').locator('.seq-section__menu').click()
+    const bass = page.getByRole('menuitemcheckbox', { name: 'Bass' })
+    await expect(bass).toHaveAttribute('aria-checked', 'true')
+    await bass.focus()
+    await page.keyboard.press('Enter')
+    await expect(bass).toHaveAttribute('aria-checked', 'false')
+    await expectNoAxeViolations(page, '.seq-popover')
+    await page.keyboard.press('Escape')
+    expect(await muted()).toEqual([4, 5, 6, 7, 8])
+    await expect(page.locator('.seq-mute[data-muted-track="2"]')).toHaveCount(1)
+    await undo(page)
+    await expect.poll(muted).toEqual([])
+    await expect(page.locator('.seq-mute')).toHaveCount(0)
+  })
+})
