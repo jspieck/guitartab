@@ -86,6 +86,8 @@ const PAIRS: Array<{ fg: string; bg: string; min: number }> = [
     bg: '--tab-bg',
     min: 3,
   })),
+  // Section names on their blocks in the sequencer.
+  ...Array.from({ length: 8 }, (_, i) => ({ fg: '--gray-0', bg: `--section-${i + 1}`, min: 4.5 })),
   { fg: '--editor-text', bg: '--editor-bg', min: 4.5 },
   { fg: '--editor-point', bg: '--editor-bg', min: 3 },
 ]

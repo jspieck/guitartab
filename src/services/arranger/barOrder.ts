@@ -1,4 +1,4 @@
-import type { Beat, ChordLineEntry, MeasureMetaInfo } from '../../types/song'
+import type { Beat, ChordLineEntry, MeasureMetaInfo, Note } from '../../types/song'
 import { isClef, type Clef } from '../../utils/clefs'
 import { cloneData } from '../editor/editCommands'
 
@@ -119,6 +119,77 @@ function inOrder(items: readonly BarItem[], positions: readonly number[]): boole
   )
 }
 
+/** Another repeat ended up between the bars of this one: players can't nest them. */
+function nestedRepeat(items: readonly BarItem[], core: readonly number[], others: ReadonlySet<number>) {
+  const own = new Set(core)
+  return items
+    .slice(core[0], core[core.length - 1] + 1)
+    .some((item, i) =>
+      own.has(core[0] + i)
+        ? false
+        : isKept(item)
+          ? others.has(item.from)
+          : item.meta.repeatClose != null || item.meta.repeatOpen,
+    )
+}
+
+/** The endings stand right behind each other. */
+function endingsWhole(
+  source: readonly MeasureMetaInfo[],
+  items: readonly BarItem[],
+  positions: readonly number[],
+): boolean {
+  const first = positions.findIndex(
+    (position) => source[(items[position] as KeptBar).from].repeatAlternative != null,
+  )
+  return positions[positions.length - 1] - positions[first] === positions.length - 1 - first
+}
+
+function copySigns(source: MeasureMetaInfo, meta: MeasureMetaInfo): void {
+  meta.repeatOpen = source.repeatOpen
+  if (source.repeatClose != null) meta.repeatClose = source.repeatClose
+  if (source.repeatAlternative != null) meta.repeatAlternative = source.repeatAlternative
+}
+
+/** Bars added to the end of the repeat's last section are repeated too: the closing sign moves. */
+function growRepeat(items: readonly BarItem[], metas: MeasureMetaInfo[], end: number): void {
+  let last = end
+  for (let next = items[last + 1]; next != null && !isKept(next) && next.joinsRepeat; next = items[last + 1])
+    last += 1
+  if (last === end || metas[end].repeatClose == null) return
+  metas[last].repeatClose = metas[end].repeatClose
+  delete metas[end].repeatClose
+}
+
+/** Writes one occurrence's signs; false when it lost them or was cut. */
+function placeRepeat(
+  source: readonly MeasureMetaInfo[],
+  items: readonly BarItem[],
+  metas: MeasureMetaInfo[],
+  group: RepeatGroup,
+  { positions, copy }: Occurrence,
+  others: ReadonlySet<number>,
+): boolean {
+  const core = corePositions(items, positions)
+  const whole = core.length === group.end - group.start + 1 && inOrder(items, positions)
+  // a copy of a part of a repeat is plain; the repeat itself is untouched
+  if (copy && !whole) return true
+  if (nestedRepeat(items, core, others)) return false
+  if (group.voltas && !(whole && endingsWhole(source, items, positions))) return false
+
+  const last = core[core.length - 1]
+  if (whole) {
+    for (const position of core) copySigns(source[(items[position] as KeptBar).from], metas[position])
+  } else {
+    const counts = source.slice(group.start, group.end + 1).flatMap((meta) => meta.repeatClose ?? [])
+    metas[last].repeatClose = counts[counts.length - 1]
+  }
+  // A repeat without an opening sign starts at the song's first bar; anywhere else it needs one.
+  if (core[0] > 0 || source[group.start].repeatOpen) metas[core[0]].repeatOpen = true
+  if (!group.voltas) growRepeat(items, metas, last)
+  return core.length === positions.length
+}
+
 /** Writes the repeat signs into `metas` (copies already); returns how many repeats were lost or cut. */
 function placeRepeats(
   source: readonly MeasureMetaInfo[],
@@ -126,72 +197,20 @@ function placeRepeats(
   metas: MeasureMetaInfo[],
 ): number {
   const groups = repeatGroups(source)
-  const grouped = new Set<number>()
-  for (const group of groups) for (let bar = group.start; bar <= group.end; bar += 1) grouped.add(bar)
-  let torn = 0
+  const barsOf = (list: readonly RepeatGroup[]) =>
+    new Set(
+      list.flatMap(({ start, end }) => Array.from({ length: end - start + 1 }, (_, bar) => start + bar)),
+    )
+  const grouped = barsOf(groups)
   items.forEach((item, position) => {
     if (isKept(item) && (grouped.has(item.from) || item.copy)) clearRepeat(metas[position])
   })
-
+  let torn = 0
   for (const group of groups) {
-    const size = group.end - group.start + 1
-    for (const { positions, copy } of occurrences(items, group)) {
-      const core = corePositions(items, positions)
-      const whole = core.length === size && inOrder(items, positions)
-      if (copy && !whole) continue
-      const own = new Set(core)
-      const first = core[0]
-      let last = core[core.length - 1]
-      const between = items.slice(first, last + 1).filter((_, i) => !own.has(first + i))
-      // another repeat ended up inside: players can't nest them
-      const nested = between.some((item) =>
-        isKept(item)
-          ? grouped.has(item.from) && (item.from < group.start || item.from > group.end)
-          : item.meta.repeatClose != null || item.meta.repeatOpen,
-      )
-      if (group.voltas) {
-        const firstEnding = positions.find(
-          (position) => source[(items[position] as KeptBar).from].repeatAlternative != null,
-        )!
-        const endingsWhole = last - firstEnding === positions.length - 1 - positions.indexOf(firstEnding)
-        if (!whole || nested || !endingsWhole) {
-          torn += 1
-          continue
-        }
-      } else if (nested) {
-        torn += 1
-        continue
-      }
-      if (core.length < positions.length) torn += 1
-
-      if (whole) {
-        for (const position of core) {
-          const { repeatOpen, repeatClose, repeatAlternative } = source[(items[position] as KeptBar).from]
-          const meta = metas[position]
-          meta.repeatOpen = repeatOpen
-          if (repeatClose != null) meta.repeatClose = repeatClose
-          if (repeatAlternative != null) meta.repeatAlternative = repeatAlternative
-        }
-      } else {
-        const counts = source.slice(group.start, group.end + 1).flatMap((meta) => meta.repeatClose ?? [])
-        metas[last].repeatClose = counts[counts.length - 1]
-      }
-      // A repeat without an opening sign starts at the song's first bar; anywhere else it needs one.
-      if (first > 0 || source[group.start].repeatOpen) metas[first].repeatOpen = true
-
-      const closing = metas[last].repeatClose
-      if (!group.voltas && closing != null) {
-        const end = last
-        for (let next = items[last + 1]; next != null && !isKept(next) && next.joinsRepeat;) {
-          last += 1
-          next = items[last + 1]
-        }
-        if (last !== end) {
-          delete metas[end].repeatClose
-          metas[last].repeatClose = closing
-        }
-      }
-    }
+    const others = barsOf(groups)
+    for (const bar of barsOf([group])) others.delete(bar)
+    for (const occurrence of occurrences(items, group))
+      if (!placeRepeat(source, items, metas, group, occurrence, others)) torn += 1
   }
   return torn
 }
@@ -365,41 +384,67 @@ export function arrangeTrack(
     if (seam) runStart = position
     const original = isKept(item) ? bars[item.from] : (item.tracks[trackId] ?? rest(item.meta))
     let bar = isKept(item) && !item.copy ? original : cloneData(original)
-    const owned = () => (bar === original ? (bar = cloneData(original)) : bar)
     // new bars name their ties relative to the first of them
     const shift = isKept(item) ? position - item.from : newRunStart(items, position)
-    original.forEach((beats, voiceId) =>
-      beats?.forEach((beat, beatId) =>
-        beat?.notes?.forEach((note, string) => {
-          if (!note?.tied) return
-          const { blockId } = note.tiedTo ?? { blockId: -1 }
-          const overSeam = beatId === 0 && (seam || position === 0)
-          if (!overSeam) {
-            if (blockId < 0) return
-            const target =
-              blockId + shift >= tieRunStart(items, position, runStart)
-                ? { blockId: blockId + shift, beatId: note.tiedTo.beatId }
-                : directOrigin(arranged, position, voiceId, beatId)
-            if (target.blockId !== blockId || target.beatId !== note.tiedTo.beatId)
-              owned()[voiceId][beatId].notes[string]!.tiedTo = target
-            return
-          }
-          const previous = arranged[position - 1]?.[voiceId]
-          const before = previous?.[previous.length - 1]?.notes?.[string]
-          const changed = owned()[voiceId][beatId].notes[string]!
-          if (before != null && before.fret === note.fret && !before.dead) {
-            changed.tiedTo = { blockId: position - 1, beatId: previous.length - 1 }
-          } else {
-            // as on import: a tie that continues nothing is a note of its own
-            changed.tied = false
-            changed.tiedTo = { blockId: -1, beatId: -1 }
-          }
-        }),
-      ),
-    )
+    const reach = tieRunStart(items, position, runStart)
+    for (const { voiceId, beatId, string, note } of tiedNotes(original)) {
+      const origin =
+        beatId === 0 && (seam || position === 0)
+          ? originOverSeam(arranged[position - 1]?.[voiceId], position, string, note)
+          : shiftedOrigin(arranged, { position, voiceId, beatId }, note.tiedTo, shift, reach)
+      if (origin === KEEP) continue
+      if (bar === original) bar = cloneData(original)
+      const changed = bar[voiceId][beatId].notes[string]!
+      // as on import: a tie that continues nothing is a note of its own
+      changed.tied = origin != null
+      changed.tiedTo = origin ?? { blockId: -1, beatId: -1 }
+    }
     arranged.push(bar)
   })
   return arranged
+}
+
+type TieOrigin = Note['tiedTo']
+const KEEP = Symbol('unchanged')
+
+function tiedNotes(bar: readonly Beat[][]) {
+  const found: { voiceId: number; beatId: number; string: number; note: Note }[] = []
+  bar.forEach((beats, voiceId) =>
+    beats?.forEach((beat, beatId) =>
+      beat?.notes?.forEach((note, string) => {
+        if (note?.tied) found.push({ voiceId, beatId, string, note })
+      }),
+    ),
+  )
+  return found
+}
+
+/** What a tie at the start of a bar continues behind its new neighbour; null = nothing. */
+function originOverSeam(
+  previous: Beat[] | undefined,
+  position: number,
+  string: number,
+  note: Note,
+): TieOrigin | null {
+  const before = previous?.[previous.length - 1]?.notes?.[string]
+  if (previous == null || before == null || before.fret !== note.fret || before.dead) return null
+  return { blockId: position - 1, beatId: previous.length - 1 }
+}
+
+/** The origin of a tie inside a run of bars that moved together by `shift`. */
+function shiftedOrigin(
+  arranged: readonly Beat[][][],
+  at: { position: number; voiceId: number; beatId: number },
+  origin: TieOrigin | undefined,
+  shift: number,
+  reach: number,
+): TieOrigin | typeof KEEP {
+  if (origin == null || origin.blockId < 0) return KEEP
+  const target =
+    origin.blockId + shift >= reach
+      ? { blockId: origin.blockId + shift, beatId: origin.beatId }
+      : directOrigin(arranged, at.position, at.voiceId, at.beatId)
+  return target.blockId === origin.blockId && target.beatId === origin.beatId ? KEEP : target
 }
 
 /** The first of the new bars `position` stands among. */

@@ -45,6 +45,8 @@ const MODULE_CHUNKS: Record<string, string[]> = {
   // budget tracks the app shell. Splitting the toolbar itself is Big win 11 of the audit.
   toolbar: [
     '/src/components/Menu.vue',
+    // the sequencer's menus use it too
+    '/src/components/toolbar/menuKeyboard.ts',
     // The phone's note pad uses it too: unassigned, Rollup moved it there and every visit loaded the pad.
     '/src/composables/useToolbarState.ts',
   ],
@@ -189,6 +191,15 @@ const MODULE_CHUNKS: Record<string, string[]> = {
     '/src/utils/easyVersion.ts',
     '/src/utils/songTranspose.ts',
   ],
+  // Arranging the song (Big win 53). The section blocks come with the sequencer, after startup;
+  // the commands and menus with the first drag or menu.
+  'arranger-view': [
+    '/src/components/arranger/ArrangerLayer.vue',
+    '/src/components/arranger/useSectionDrag.ts',
+    '/src/services/arranger/songSections.ts',
+    '/src/services/arranger/sectionColors.ts',
+  ],
+  arranger: ['/src/services/arranger/', '/src/components/arranger/'],
   // Music theory (Big win 44): chord names and tones, keys, scales, harmony, next chords, the
   // key and chord at a position, the fretboard overlay's setting. Shared by the jam, the
   // writing helpers, the fretboard dock, the guitar and chord dialogs; never at startup.
@@ -378,6 +389,8 @@ function manualChunks(id: string): string | undefined {
     normalizedId.includes('/src/components/Knob.vue') ||
     normalizedId.includes('/src/components/audio/RotaryKnob.vue') ||
     normalizedId.includes('/src/components/PracticeControls.vue') ||
+    // used by the sequencer and the lazy section blocks
+    normalizedId.includes('/src/composables/vHint.ts') ||
     normalizedId.includes('/src/components/SaveFormatMenu.vue')
   ) {
     return 'studio-ui'

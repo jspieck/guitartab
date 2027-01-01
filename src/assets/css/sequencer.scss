@@ -2,14 +2,14 @@
 #indicator {
     background-color: var(--seq-indicator);
     position: absolute;
-    width: 30px;
+    width: var(--sequencer-bar-width);
     top: 0;
     pointer-events: none;
 }
 #indicatorCell,  #indicatorCellHeader{
     background-color: var(--seq-indicator-cell);
     position: absolute;
-    width: 30px;
+    width: var(--sequencer-bar-width);
     height: var(--sequencer-row-height);
     top: 30px;
     pointer-events: none;
@@ -94,6 +94,7 @@
     /* The rows area's height is set inline from Settings.sequencerHeight (drag the top edge). */
     --sequencer-body-max-height: 210px;
     --sequencer-row-height: 30px;
+    --sequencer-bar-width: 30px;
     display: flex;
     width: fit-content;
     max-width: 100%;
@@ -112,41 +113,20 @@
     min-height: 30px;
     vertical-align: top;
 }
+/* A section's name on its block (the block: components/arranger/ArrangerLayer.vue) */
 .beatText{
-    font-size: 10px;
     overflow: hidden;
-    max-width: 120px;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-    /* Starts at its bar's left edge (it sat at the cell's centre, the static position of
-       centred text). Near the end, fitMarkerLabels (Sequencer.vue) moves it left to fit. */
-    position: absolute;
-    left: 0;
-    top: 0;
-    z-index: 2;
-    background: var(--viz-indigo);
-    padding: 0 6px;
-    color: var(--gray-0);
     border: none;
     font-family: inherit;
-    line-height: inherit;
+    white-space: nowrap;
+    text-overflow: ellipsis;
     cursor: pointer;
-    /* the cells around it pass clicks to the row; the marker takes its own */
-    pointer-events: auto;
-
-    &:hover{
-        z-index: 3;
-        border-right: 1px solid var(--gray-0);
-    }
-    &:focus-visible{
-        outline: 2px solid var(--color-focus);
-        outline-offset: 1px;
-    }
 }
-/* The section being looped */
 .beatText--looped{
-    box-shadow: inset 0 -3px 0 var(--gray-0);
     font-weight: 700;
+}
+#masterRowMain{
+    position: relative;
 }
 
 #intervalMarkerBody, #intervalMarkerHeader{
@@ -175,7 +155,7 @@
         .beat{
             background-color: var(--seq-cell);
             display: inline-block;
-            width: 30px;
+            width: var(--sequencer-bar-width);
             text-align: center;
             height: 30px;
         	line-height: 30px;

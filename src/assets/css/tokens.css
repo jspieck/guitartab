@@ -117,6 +117,16 @@
   --viz-purple: #b388ff;
   --viz-pink: #f78ca0;
   --viz-indigo: #5862b9;
+
+  /* Song sections in the sequencer (services/arranger/sectionColors.ts), white text on each. */
+  --section-1: #5d6478;
+  --section-2: #3a6cae;
+  --section-3: #7b58ae;
+  --section-4: #b04a3a;
+  --section-5: #a3426f;
+  --section-6: #2c7a60;
+  --section-7: #76692a;
+  --section-8: #2a7488;
 }
 
 /* ===== Semantic tokens, light ===== */

@@ -55,6 +55,8 @@ const BUDGETS_KB = {
   // Arranging for the player's hands (audit Big win 40): fingering planner, easy version,
   // transposing; loaded by the Arrange and track settings dialogs. The add-tracks command it
   // shares with the jam is its own small chunk.
+  'arranger-view-': 12,
+  'arranger-': 32,
   'arrange-': 18,
   'track-insertion-': 3,
   // Writing helpers (audit Big win 44): music theory (chord names, keys, scales, harmony, next
@@ -230,6 +232,8 @@ const LAZY_CHUNKS = [
   'song-builder-',
   'song-notation-',
   'arrange-',
+  'arranger-',
+  'arranger-view-',
   'track-insertion-',
   'ArrangeModal-',
   'TrackRowMenu-',

@@ -13,3 +13,8 @@ export function songSections(measureMeta: readonly MeasureMetaInfo[]): SongSecti
     sections.unshift({ text: '', startBlock: 0, endBlock: sections[0].startBlock, leadIn: true })
   return sections
 }
+
+/** What a section is called in messages and menus. */
+export function sectionName(section: Pick<SongSection, 'text' | 'leadIn'>): string {
+  return section.text.trim() || (section.leadIn ? 'Start' : 'Untitled')
+}

@@ -13,7 +13,9 @@ import { requestBlocksRender } from '../editor/renderCommands'
 import { arrangeMetas, arrangeTrack, type BarItem, type NewBar } from './barOrder'
 import { keptBars, rearrangeBars, restBar } from './rearrangeCommand'
 import type { SongForm } from './songForms'
-import { songSections, type SongSection } from './songSections'
+import { sectionName, songSections, type SongSection } from './songSections'
+
+export { sectionName }
 
 /**
  * Section edits (Big win 53): every command works on all tracks and voices and is one undo
@@ -24,11 +26,6 @@ import { songSections, type SongSection } from './songSections'
 const MARKER_COLOR = { red: 255, green: 0, blue: 0 }
 
 const barsText = (count: number) => (count === 1 ? '1 bar' : `${count} bars`)
-
-/** What a section is called in messages and menus. */
-export function sectionName(section: Pick<SongSection, 'text' | 'leadIn'>): string {
-  return section.text.trim() || (section.leadIn ? 'Start' : 'Untitled')
-}
 
 export function currentSections(): SongSection[] {
   return songSections(Song.measureMeta)
@@ -200,7 +197,7 @@ export function resizeSection(startBlock: number, length: number): boolean {
 
 // --- Song forms ----------------------------------------------------------------------------
 
-function songIsEmpty(): boolean {
+export function songIsEmpty(): boolean {
   return toRaw(toRaw(songState).measures).every((bars) =>
     bars.every((voices) =>
       voices.every((beats) => beats.every((beat) => !beat.notes?.some((note) => note != null))),

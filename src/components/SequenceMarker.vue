@@ -11,14 +11,15 @@ import { computed } from 'vue';
 const props = defineProps<{
     blockStart: number;
     blockEnd: number;
+    barWidth: number;
     height: number;
 }>();
 
-const span = computed(() => 30 * (props.blockEnd - props.blockStart + 1));
+const span = computed(() => props.barWidth * (props.blockEnd - props.blockStart + 1));
 const markerWidth = computed(() => span.value);
 const markerStyle = computed(() => ({
     position: 'absolute',
-    left: `${props.blockStart * 30}px`,
+    left: `${props.blockStart * props.barWidth}px`,
     width: `${span.value}px`,
     top: '0px',
     height: `${props.height}px`,

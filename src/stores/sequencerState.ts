@@ -7,6 +7,10 @@ export const sequencerState = reactive({
   /** A bar range dragged in the sequencer; -1 when there is none. */
   rangeStart: -1,
   rangeEnd: -1,
+  /** A bar's width in px (zoom; components/arranger/). */
+  barWidth: 30,
+  /** The button the open Arrange menu hangs on. */
+  arrangeMenu: null as HTMLElement | null,
 })
 
 export function setSequencerIndicator(trackId: number, blockId: number): void {
