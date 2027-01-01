@@ -1,0 +1,28 @@
+import{G as m,B as w}from"./song-builder-4b07e09d.js";import{s as d,t as n,c as H,a as T,l as $,e as F,d as x,p,f as y}from"./song-notation-268fcae5.js";import"./editor-core-0cc7a4cb.js";import"./framework-fc3b2ba3.js";import"./shortcuts-76018574.js";import"./vendor-735ae8fb.js";import"./track-bars-4ba28880.js";import"./serialization-20433395.js";const s=["E7","E7","E7","E7","A7","A7","E7","E7","B7","A7","E7","B7"],O={E7:"020100",A7:"x02020",B7:"x21202"},E=e=>$(m,e,{shapes:O,position:1,swing:!0}),h=(e,r=9)=>$(m,e,{position:r,swing:!0}),o=e=>$(m,e,{position:10,swing:!0}),B=e=>$(w,e,{position:1,swing:!0}),g={E7:["E2+B2","E2+C#3"],A7:["A2+E3","A2+F#3"],B7:["B2+F#3","B2+G#3"]},t=e=>F(e,r=>{const[a,l]=g[r];return`e:${a}! e:${a} e:${l}! e:${a} e:${a}! e:${a} e:${l}! e:${a}`}),X=e=>`[${e}] q:C!. q:- h:-`,L={E7:["q:E1 q:G#1 q:B1 q:C#2","q:D2 q:C#2 q:B1 q:G#1"],A7:["q:A1 q:C#2 q:E2 q:F#2","q:G2 q:F#2 q:E2 q:C#2"],B7:["q:B1 q:D#2 q:F#2 q:B1","q:B1 q:D#2 q:F#2 q:B1"]},G=e=>F(e,(r,a)=>L[r][a%2]),k=`
+  q:F#5 e:D#5 e:F#5 q:A5! e:F#5 e:D#5 | q:E5 e:C#5 e:E5 q:G5! e:E5 e:C#5 |
+  e:B4 e:D5 e:E5 e:G5 q:E5 e:D5 e:B4 | q:E4! q:- e:B4 e:A4 q:F#4`,S=`
+  q:E4! e:- e:G4 e:A4 e:C#5 q:E5 | q.:C#5 e:A4 h:G4~ | q:E4! e:- e:G4h e:G#4 e:B4 q:D5 | q.:B4 e:G4 h:E4~`,c=`
+  q:E4! e:- e:G4h e:G#4 e:B4 q:D5 | q.:B4 e:G4 h:E4~ |
+  q:E4! e:- e:G4h e:G#4 e:B4 q:D5 | e:B4 e:D5 e:E5 e:D5 h:B4~ | ${S} | @12 ${k}`,C="q.:G4+B4 e:G4+B4 h:G#4+B4~",P=`
+  w:- | h:- e:- e:G4+B4 q:G#4+B4~ | w:- | h:- e:- e:B4+D5 q:B4+D5~ |
+  w:- | h:- e:- e:C#5+E5 q:C#5+E5~ | w:- | h:- e:- e:G4+B4 q:G#4+B4~ |
+  h:- h:D#5~ | h:- h:C#5~ | h:- h:B4~ | h:- h:A4~`,I=`
+  @12 {solo} e:- e:D5 e:E5 e:G5^ q:G5 e:E5 e:D5 | e3:E5 e3:D5 e3:B4 q:D5 q:B4~ q:- |
+  e:- e:D5 e:E5 e:G5^ q:G5 e:A5 e:G5 | e:E5 e:D5 e:B4 e:D5 h:E5~ |
+  e3:A5 e3:G5 e3:E5 e3:A5 e3:G5 e3:E5 q:A5! e:G5 e:E5 | q:C#5 e:E5 e:G5 h:E5~ |
+  e:- e:G4h e:G#4 e:B4 e:D5 e:B4 e:E5 e:D5 | q:G5^~ q:E5 h:B4~ |
+  e3:F#5 e3:D#5 e3:B4 e3:F#5 e3:D#5 e3:B4 e3:F#5 e3:D#5 e3:B4 q:A5! |
+  e3:E5 e3:C#5 e3:A4 e3:E5 e3:C#5 e3:A4 e3:E5 e3:C#5 e3:A4 q:G5! |
+  e:E5 e:G5 e:E5 e:D5 e:B4 e:D5 e:B4 e:G4 | q:G#4 e:B4 e:E5 h:D#5~`,f="e:E4+G#4! e:D4+F#4. e:E4+G#4! e:D4+F#4. e:E4+G#4! e:D4+F#4. e:E4+G#4! e:D4+F#4.",R=`
+  {harmonica} q:B4/~ q:B4 e:D5 e:B4 q:G4 | h:B4~ e:- e:G4 e:B4 e:D5 | ${f} | ${C} |
+  q:E5/~ q:E5 e:G5 e:E5 q:C#5 | h:E5~ e:- e:C#5 e:E5 e:C#5 | ${f} | h:B4~ q:D5 q:B4 |
+  q:F#5~ e:D#5 e:B4 q:A4 q:F#4 | q:E5~ e:C#5 e:A4 q:G4 q:E4 | e:G4 e:G#4 e:B4 e:D5 q:E5 q:D5 | q:B4 e:G4 e:E4 h:F#4~`,_=`
+  q:- e:G4h e:G#4 e:B4 e:D5 q:E5~ | w:- | q:- e:E5 e:D5 e:B4 e:G4 q:E4~ | q:- e:G4h e:G#4 e:B4 e:D5 e:E5 e:F#5/1 |
+  ${S} | @12 ${k}`,W=`
+  w:- | q:- e:B4 e:D5 e:B4 e:G4 q:E4~ | w:- | h:- h:B4+D5~ |
+  w:- | h:- e:- e:C#5+E5 q:C#5+E5~ | w:- | h:- e:- e:G4+B4 q:G#4+B4~ |
+  h:- h:D#5~ | h:- h:C#5~ | h:- h:B4~ | h:- h:A4~`,j=`
+  q:B3! e:- e:D4 e:E4 e:G#4 q:B4 | q.:G#4 e:E4 h:B3~ | q:B3! e:- e:D4 e:E4 e:G#4 q:B4 | e:G#4 e:B4 e:B4 e:B4 h:G#4~ |
+  q:C#4! e:- e:E4 e:E4 e:A4 q:C#5 | q.:A4 e:E4 h:E4~ | q:B3! e:- e:D4 e:E4 e:G#4 q:B4 | q.:G#4 e:E4 h:B3~ |
+  q:D#5 e:B4 e:D#5 q:F#5! e:D#5 e:B4 | q:C#5 e:A4 e:C#5 q:E5! e:C#5 e:A4 |
+  e:G#4 e:B4 e:B4 e:D5 q:B4 e:B4 e:G#4 | q:B3! q:- e:F#4 e:F#4 q:D#4`,q=(e={},r="mf")=>x({snare:"o.o X.o o.o X.o",kick:"x.. ... x.. ...",pedal:"... x.. ... x..",...e},{steps:3,dynamic:r}),i=(e="f")=>q({snare:"o.o X.o XxX XXX"},e),b=()=>q({ride:"x.x x.x x.x x.x",snare:"..o X.. ..o X..",kick:"x.. ..x x.. ..."},"f"),A=()=>x({crash:"X.. ... ... ...",kick:"x.. ... ... ..."},{steps:3,dynamic:"f"}),D=e=>[...n(3,[e()]),i(),...n(7,[e()]),i()],K={rhythm:p("Rhythm Guitar",m,27,"green",[84,32,12]),lead:p("Lead Guitar",m,29,"red",[108,74,24]),harp:p("Harmonica",m,22,"purple",[114,52,34]),bass:p("Bass",w,33,"blue",[92,62,4]),drums:y(72,14)},u=(e,r)=>({marker:"Pulling out",bars:2,bpm:e,parts:{rhythm:E(`<mf> ${t(["E7","E7"])}`),harp:o(r?`<mf> w:- | ${C}`:`<mp> ${f} | ${f}`),bass:B("<mf> q:E1 q:- q:E1 q:- | q:E1 q:- q:E1 q:G#1"),drums:[q({},"mp"),q({},"mp")]}}),N=[{marker:"The whistle",bars:2,bpm:84,parts:{harp:o(`<mf> ${C} | q.:G4+B4 e:G4+B4 h:G#4+B4~`),drums:d(2)}},u(84,!1),u(108,!0),u(128,!1),{marker:"The tune",bars:12,bpm:144,parts:{rhythm:E(`<mf> ${t(s)}`),lead:h(`<f> ${c}`),bass:B(`<mf> ${G(s)}`),drums:D(()=>q())}},{marker:"The tune",bars:12,parts:{rhythm:E(`<mf> ${t(s)}`),lead:h(`<f> ${c}`),harp:o(`<mf> ${P}`),bass:B(`<f> ${G(s)}`),drums:D(()=>q())}},{marker:"Harmonica solo",bars:12,parts:{rhythm:E(`<mp> ${t(s)}`),harp:o(`<f> ${R}`),bass:B(`<mf> ${G(s)}`),drums:D(()=>q())}},{marker:"Stop time",bars:12,parts:{rhythm:E(`<f> ${n(4,[X("E7")]).join("|")} | ${t(s.slice(4))}`),lead:h(`<f> ${_}`),harp:o(`<f> ${W}`),bass:B(`<f> ${n(4,["q:E1!. q:- h:-"]).join("|")} | ${G(s.slice(4))}`),drums:[A(),A(),A(),i(),...n(7,[q()]),i()]}},{marker:"Guitar solo",bars:12,parts:{rhythm:E(`<mf> ${t(s)}`),lead:h(`<f> ${I}`),bass:B(`<f> ${G(s)}`),drums:D(b)}},{marker:"The tune in two parts",bars:12,parts:{rhythm:E(`<mf> ${t(s)}`),lead:h(`<f> ${c}`),harp:o(`<f> ${j}`),bass:B(`<f> ${G(s)}`),drums:D(b)}},{marker:"Brakes",bars:2,bpm:116,parts:{rhythm:E(`<mf> ${t(["E7","E7"])}`),lead:h("<f> q:E4! e:- e:G4h e:G#4 e:B4 q:D5 | q.:B4 e:G4 h:E4~"),bass:B(`<mf> ${G(["E7","E7"])}`),drums:[q(),q()]}},{marker:"Brakes",bars:3,bpm:84,parts:{rhythm:E("<mf> [E7] q:C!. q:- [B7] q:C!. q:- | [E7] w:Dr | w:-"),lead:h("<f> e:B4 e:D5 e:E5 e:D5 e:B4 e:A4 q:F#4 | w:E4~ | w:-"),harp:o("<mf> w:- | q.:G#4+B4 e:G#4+B4 h:G#4+B4~ | <p> w:G#4+B4~"),bass:B("<f> q:E1 q:G#1 q:B1 q:B1 | w:E1 | w:-"),drums:[i("mf"),H("mf"),...d(1)]}}];function Z(){return T({title:"Last Train Blues",subtitle:"Shuffle in E"},{fifths:4},K,N)}export{Z as buildTrainBlues};
