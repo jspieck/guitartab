@@ -19,8 +19,8 @@
     <ChipRow v-if="completions.length > 0" label="Starts like that" :chords="completions" @choose="choose" />
 
     <template v-else>
-      <fieldset v-if="!fixed && current == null && beats > 1" class="chord-picker__group">
-        <legend>On beat</legend>
+      <fieldset v-if="!fixed && beats > 1" class="chord-picker__group">
+        <legend>Beat of the bar</legend>
         <button v-for="beat in beats" :key="beat" type="button" class="chord-chip" :aria-pressed="beat === startBeat" @click="emit('at', barStart + (beat - 1) * beatTicks)">{{ beat }}</button>
       </fieldset>
       <fieldset v-if="current" class="chord-picker__group">

@@ -90,7 +90,10 @@ function positionAt(clientX: number): number {
   return starts.value[bar] + (beatsWide(bar) ? Math.floor(((inBars - bar) * length) / beat) * beat : 0)
 }
 
-/** A click on a chord's name or where it starts edits it, further into it writes a new one there. */
+/**
+ * A click on a chord in the bar it starts in edits it (the picker's beat buttons go on from
+ * there); in a later bar, which it only carries on through, it writes a new chord.
+ */
 function onClick(event: MouseEvent): void {
   event.stopPropagation()
   if (suppressClick) return
@@ -99,10 +102,9 @@ function onClick(event: MouseEvent): void {
   const at = positionAt(event.clientX)
   if (block != null) {
     const own = Number(block.dataset.at)
-    const { bar } = barPosition(starts.value, at)
+    const startsInThisBar = own >= starts.value[barPosition(starts.value, at).bar]
     const fromKeyboard = event.detail === 0
-    const atStart = own >= starts.value[bar] && (at <= own || !beatsWide(bar))
-    if (fromKeyboard || atStart || target.closest('.chord-block__name')) {
+    if (fromKeyboard || startsInThisBar || target.closest('.chord-block__name')) {
       chordRowState.pick = { at: own, x: fromKeyboard ? undefined : event.clientX }
       return
     }

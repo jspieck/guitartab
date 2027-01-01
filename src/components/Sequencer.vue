@@ -150,7 +150,7 @@
 
 <script setup lang="ts">
 import { instrumentIconSrc } from '../data/instrumentData';
-import { computed, defineAsyncComponent, ref, onMounted, onUpdated, onBeforeUnmount, watch, nextTick } from 'vue';
+import { computed, defineAsyncComponent, h, ref, onMounted, onUpdated, onBeforeUnmount, watch, nextTick } from 'vue';
 import fastdom from '../utils/frameTasks';
 import Settings, { DEFAULT_SEQUENCER_HEIGHT } from '../stores/settingsState';
 import { applyRangeAsLoop, clearRange, startRange, extendRange } from '../services/editor/rangeSelection';
@@ -182,7 +182,12 @@ const RecordingRowWave = defineAsyncComponent(() => import('./practice/Recording
 // Section blocks, their menus and the Arrange menu.
 const ArrangerLayer = defineAsyncComponent(() => import('./arranger/ArrangerLayer.vue'));
 const ChordRow = defineAsyncComponent(() => import('./arranger/ChordRow.vue'));
-const ChordRowLabel = defineAsyncComponent(() => import('./arranger/ChordRowLabel.vue'));
+const ChordRowLabel = defineAsyncComponent({
+    loader: () => import('./arranger/ChordRowLabel.vue'),
+    // keeps the row's place, so the names stay beside their bars while it loads
+    loadingComponent: { render: () => h('div', { class: 'seqRow' }) },
+    delay: 0,
+});
 // Opened by a click, so not part of the startup set.
 const TrackRowMenu = defineAsyncComponent(() => import('./TrackRowMenu.vue'));
 

@@ -199,7 +199,19 @@ test.describe('chord line', () => {
     await page.keyboard.press('ArrowRight')
     await expect(blocks(page).nth(1)).toBeFocused()
     await page.keyboard.press('Enter')
-    await expect(page.getByRole('dialog', { name: 'Chord' })).toContainText('Fmaj7')
+    const picker = page.getByRole('dialog', { name: 'Chord' })
+    await expect(picker).toContainText('Fmaj7')
+    await page.keyboard.press('Escape')
+
+    // a click anywhere on a chord in its bar edits it; its beat buttons add one behind it
+    for (let i = 0; i < 4; i += 1) await page.locator('#sequencerZoomIn').click()
+    const wide = (await blocks(page).nth(2).boundingBox())!
+    await page.mouse.click(wide.x + wide.width * 0.7, wide.y + 12)
+    await expect(picker.locator('strong')).toHaveText('C')
+    await picker.getByRole('button', { name: '3', exact: true }).click()
+    await picker.getByLabel('Chord name').fill('G')
+    await page.keyboard.press('Enter')
+    await expect.poll(async () => (await line(page)).slice(2, 4)).toEqual(['C:8-10', 'G:10-12'])
   })
 
   test('moves with its section and is there again after a reload', async ({ page }) => {

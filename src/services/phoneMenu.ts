@@ -63,7 +63,7 @@ export const PHONE_MENU_ENTRIES: Readonly<Record<PhoneMenuSection, readonly Phon
     {
       id: 'compactChordLine',
       label: 'Chord line',
-      icon: 'chord',
+      icon: 'slash-beat',
       run: () => void openDialog(DIALOGS.CHORD_LINE),
     },
     fromAction('compactChordLibrary', 'chordManagerButton', 'Chord library', 'chords'),

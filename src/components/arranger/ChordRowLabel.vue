@@ -2,13 +2,13 @@
   <!-- The chord line's name among the sequencer's rows (columns: Sequencer.vue, sequencer.scss). -->
   <div id="chordRowLabel" class="seqRow disable-select chord-row-label">
     <span class="seqRow__stripe chord-row-label__stripe"></span>
-    <span class="seqRow__iconBtn seqRow__masterIcon"><AppIcon name="chord" :size="18" /></span>
+    <span class="seqRow__iconBtn seqRow__masterIcon"><AppIcon name="slash-beat" :size="18" /></span>
     <button id="chordRowName" type="button" class="seqRow__name" aria-haspopup="menu" :aria-expanded="menu" v-hint="'The song’s chords: fill them from the tracks, write them above the tab'" @click="menu = !menu">Chords</button>
     <span></span><span></span>
     <template v-if="showEffects"><span></span><span></span></template>
     <button id="chordRowMenu" ref="opener" type="button" class="seqRow__menu seq-icon-button" aria-label="Chord line menu" aria-haspopup="menu" :aria-expanded="menu" v-hint="'Chord line: fill, write above the tab, clear'" @click="menu = !menu"><AppIcon name="more" /></button>
     <SeqPopover v-if="menu && opener" label="Chord line" :anchor="opener" @close="menu = false">
-      <button id="chordAtCursor" type="button" role="menuitem" class="seq-popover__item" @click="run(pickAtCursor)"><AppIcon name="chord" />Chord at the cursor…</button>
+      <button id="chordAtCursor" type="button" role="menuitem" class="seq-popover__item" @click="run(pickAtCursor)"><AppIcon name="edit" />Chord at the cursor…</button>
       <button id="chordFill" type="button" role="menuitem" class="seq-popover__item" :disabled="source == null" @click="run(fillChordLine)"><AppIcon name="bar-add" />{{ source == null ? 'Fill from a track’s chord names' : `Fill from the chord names on ${trackName(source)}` }}</button>
       <button id="chordWrite" type="button" role="menuitem" class="seq-popover__item" :disabled="empty || drums" @click="run(() => writeChordsToTrack(Song.currentTrackId))"><AppIcon name="text" />Write above the tab of {{ trackName(Song.currentTrackId) }}</button>
       <button id="chordLineDialog" type="button" role="menuitem" class="seq-popover__item" @click="run(() => openDialog(DIALOGS.CHORD_LINE))"><AppIcon name="chords" />Show as a list…</button>

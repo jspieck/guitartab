@@ -5,6 +5,16 @@ after an update (File → What's new). Write for players, not developers: one li
 `##` headings, `-` points; `**bold**` and `` `code` `` work inside a line. The heading is what
 "seen" remembers, so give every release a new one.
 
+## January 2027: arrange your song
+
+- **Sections are blocks** in the sequencer: drag one to move it, drag with Alt to copy it, pull its right edge to make it longer or shorter. The ⋯ on a block renames, duplicates, moves and deletes it, always on all tracks.
+- **Song forms:** the new Arrange button in the sequencer starts a song with verse and chorus, AABA, a 12-bar blues or a full song form.
+- **Copy bars on all tracks** or on one, and insert them anywhere, also from the Arrange menu.
+- **The chord line** holds your song’s own chords above the tracks (Arrange menu; on phones in the song menu): type or pick a chord, hear it, try a darker, jazzier or tenser one, or fill the line from the chord names you already have. The scale on the neck, the bass line and the backing tracks follow it.
+- **Zoom the sequencer** from the whole song to single bars with their notes: the two magnifiers, or Ctrl and the mouse wheel.
+- **Switch a track off for one section** in the block’s ⋯ menu. Audio and video exports leave it out too.
+- **Fixed:** in narrower windows a click in the sequencer could land on the wrong bar.
+
 ## January 2027: a clearer toolbar and fifteen new songs
 
 - **A calmer toolbar:** fewer icons, and menus with names: File, Practice, Tools and View.
