@@ -66,7 +66,7 @@ import AppIcon from './AppIcon.vue'
 import Song from '../stores/song'
 import { selectionState } from '../stores/selectionState'
 import { DIALOGS, openDialog } from '../services/dialogs/dialogs'
-import { drumGridOf, setDrumGridCell } from '../services/editor/drumGridEditing'
+import { drumGridOf, setDrumGridCells } from '../services/editor/drumGridEditing'
 import { drumMapOf, playDrum } from '../services/editor/drumTracks'
 import { drumLabel, drumName } from '../utils/drumMap'
 import { GRID_STEPS, type GridStep } from '../utils/drumGrid'
@@ -93,7 +93,7 @@ const stepsPerBeat = computed(() => {
 })
 
 function toggle(column: number, midi: number, on: boolean) {
-  setDrumGridCell({ trackId: trackId.value, blockId: blockId.value, voiceId: voiceId.value }, stepTicks.value, column, midi, on)
+  setDrumGridCells({ trackId: trackId.value, voiceId: voiceId.value }, stepTicks.value, [{ blockId: blockId.value, step: column, midi }], on ? 'normal' : null)
 }
 
 function goToBar(target: number) {

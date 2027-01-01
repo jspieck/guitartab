@@ -14,10 +14,10 @@ import {
   plainBars,
   track,
 } from '../../data/songBuilder'
+import { addCrash, addFill, type DrumBar, drumBar, endingBar } from '../../data/grooves/bars'
+import type { HitStrength } from '../../utils/drumGrid'
 import { keyOfChord, type ParsedChord, type ProgressionBar } from './chordProgression'
 import {
-  DRUMS,
-  type DrumName,
   jamStyle,
   type JamStyle,
   type JamStyleId,
@@ -371,70 +371,28 @@ function bassNotes(): NotesFor {
 // ---------------------------------------------------------------------------
 // Drums
 
-interface Hit {
-  drum: DrumName
-  more?: Partial<Note>
+const STRENGTH_MARKS: Record<HitStrength, Partial<Note> | null> = {
+  normal: null,
+  accent: { accentuated: true },
+  ghost: { ghost: true },
 }
 
-const HIT_MARKS: Record<string, Partial<Note> | undefined> = {
-  x: undefined,
-  X: { accentuated: true },
-  g: { ghost: true },
+function jamDrumBar({ drums, drumsTurn }: StylePatterns, plan: BarPlan, info: MeterInfo): Beat[] {
+  const bar = drumBar({ ...drums, ...(plan.turn ? drumsTurn : {}) })
+  if (plan.crash) addCrash(bar)
+  if (plan.fill !== 'none') addFill(bar, plan.fill, info.beatSteps, info.step === 's')
+  return drumBeats(bar, info)
 }
 
-function drumGrid(pattern: Record<string, string>, info: MeterInfo): Hit[][] {
-  const grid: Hit[][] = Array.from({ length: info.steps }, () => [])
-  for (const [drum, row] of Object.entries(pattern)) {
-    patternSteps(row)
-      .slice(0, info.steps)
-      .split('')
-      .forEach((cell, step) => {
-        if (cell in HIT_MARKS) grid[step].push({ drum: drum as DrumName, more: HIT_MARKS[cell] })
-      })
-  }
-  return grid
-}
-
-/** A crash with the kick instead of the hi-hat or ride on the first step. */
-function addCrash(grid: Hit[][]): void {
-  grid[0] = grid[0].filter((hit) => hit.drum !== 'hat' && hit.drum !== 'ride' && hit.drum !== 'openHat')
-  grid[0].push({ drum: 'crash', more: { accentuated: true } })
-  if (!grid[0].some((hit) => hit.drum === 'kick')) grid[0].push({ drum: 'kick' })
-}
-
-/** Snare down the toms at the end of the bar, the kick on the last hit. */
-function addFill(grid: Hit[][], size: 'small' | 'big', info: MeterInfo): void {
-  // Big: two beats, at most half the bar; small: one beat, at most four 16ths.
-  const length = size === 'big' ? Math.min(2 * info.beatSteps, info.steps / 2) : Math.min(info.beatSteps, 4)
-  const toms: DrumName[] =
-    size === 'big' ? ['snare', 'tomHigh', 'tomMid', 'tomLow'] : ['snare', 'tomHigh', 'tomLow']
-  // Eighths for long fills in 16th meters, so a big fill doesn't become a drum roll.
-  const spacing = info.step === 's' && length >= 8 ? 2 : 1
-  for (let j = 0; j < length; j += 1) {
-    const step = info.steps - length + j
-    const drum = toms[Math.floor((j * toms.length) / length)]
-    const kick: Hit[] = j === length - spacing ? [{ drum: 'kick' }] : []
-    // the first hit on each drum is the strong one
-    const first = j === 0 || toms[Math.floor(((j - 1) * toms.length) / length)] !== drum
-    grid[step] = j % spacing === 0 ? [first ? { drum, more: { accentuated: true } } : { drum }, ...kick] : []
-  }
-}
-
-function drumBar({ drums, drumsTurn }: StylePatterns, plan: BarPlan, info: MeterInfo): Beat[] {
-  const grid = drumGrid({ ...drums, ...(plan.turn ? drumsTurn : {}) }, info)
-  if (plan.crash) addCrash(grid)
-  if (plan.fill !== 'none') addFill(grid, plan.fill, info)
-  return drumGridBeats(grid, info)
-}
-
-function drumGridBeats(grid: Hit[][], info: MeterInfo): Beat[] {
+function drumBeats(bar: DrumBar, info: MeterInfo): Beat[] {
   const stepTicks = TICKS[info.step]
-  const starts = grid
-    .map((hits, step) => (hits.length > 0 || step === 0 ? step : -1))
-    .filter((step) => step >= 0)
+  const starts = bar.flatMap((hits, step) => (hits.size > 0 || step === 0 ? [step] : []))
   return starts.flatMap((start, index) => {
     const end = starts[index + 1] ?? info.steps
-    const hits: DrumHit[] = grid[start].map(({ drum, more }) => (more ? [DRUMS[drum], more] : DRUMS[drum]))
+    const hits: DrumHit[] = [...bar[start]].map(([drum, strength]) => {
+      const marks = STRENGTH_MARKS[strength]
+      return marks ? [drum, marks] : drum
+    })
     return splitTicks((end - start) * stepTicks).map(({ code, dotted }, piece) =>
       d(code, piece === 0 ? hits : [], dotted ? { dotted } : {}),
     )
@@ -508,8 +466,8 @@ function buildPart(part: JamPart, ctx: JamContext): { track: Track; bars: Beat[]
   const { style, patterns, info, plans, ending } = ctx
   const held = (symbol: string) => symbol + '-'.repeat(info.steps - 1)
   if (part === 'drums') {
-    const bars = plans.map((plan) => drumBar(patterns, plan, info))
-    if (ending) bars.push(drumGridBeats(endingDrums(info), info))
+    const bars = plans.map((plan) => jamDrumBar(patterns, plan, info))
+    if (ending) bars.push(drumBeats(endingBar(info.steps), info))
     return { track: track('Drums', new Array(DRUM_SLOTS).fill(0), 0, 9, COLORS.drums), bars }
   }
   if (part === 'bass') {
@@ -605,12 +563,6 @@ function jamBarSettings(
     if (ending && index === progressionBars)
       bar.marker = { text: 'Ending', color: { red: 90, green: 90, blue: 90 } }
   })
-}
-
-function endingDrums(info: MeterInfo): Hit[][] {
-  const grid: Hit[][] = Array.from({ length: info.steps }, () => [])
-  grid[0] = [{ drum: 'crash', more: { accentuated: true } }, { drum: 'kick' }]
-  return grid
 }
 
 /** "Am F C G" (at most 8 chords, then "…"). */

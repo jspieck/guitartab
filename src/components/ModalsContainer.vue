@@ -54,6 +54,7 @@ const DIALOG_COMPONENTS: Record<string, Component> = {
   [DIALOGS.INSTRUMENT_SETTINGS.id]: lazy(() => import('./InstrumentSettingModal.vue')),
   [DIALOGS.LIBRARY.id]: lazy(() => import('./library/LibraryModal.vue')),
   [DIALOGS.EXAMPLE_SONGS.id]: lazy(() => import('./ExampleSongsModal.vue')),
+  [DIALOGS.GROOVES.id]: lazy(() => import('./grooves/GroovesModal.vue')),
   [DIALOGS.JAM.id]: lazy(() => import('./JamModal.vue')),
   [DIALOGS.SONG_SHEET.id]: lazy(() => import('./SongSheetModal.vue')),
   [DIALOGS.ARRANGE.id]: lazy(() => import('./ArrangeModal.vue')),

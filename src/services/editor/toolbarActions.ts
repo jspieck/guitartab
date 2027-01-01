@@ -211,6 +211,15 @@ export const TOOLBAR_ACTIONS: readonly ToolbarAction[] = [
     opensDialog: true,
     run: () => openDialog(DIALOGS.JAM),
   },
+  // Drum patterns to browse, hear and fill bars with (Big win 52, lazy `grooves` chunk).
+  {
+    id: 'grooves',
+    label: 'Drum grooves',
+    group: 'file',
+    icon: 'metronome',
+    opensDialog: true,
+    run: () => openDialog(DIALOGS.GROOVES),
+  },
   // Chords and lyrics as a song sheet; its Paste tab opens chord sheets (Big win 41, lazy).
   {
     id: 'songSheet',

@@ -1,11 +1,15 @@
+import { libraryGroove } from '../../data/grooves'
+import { type DrumRows, steps } from '../../data/grooves/format'
 import type { NoteLengthCode } from '../../types/tab'
+
+export { steps }
 
 /**
  * The jam styles as data (audit Big win 39). Every part is a step pattern over one bar: one
  * character per step, spaces only for reading. The step is a 16th in 4/4, 3/4 and 6/8 and an
  * eighth in 12/8 (so shuffles are straight eighths in 12/8, no triplets needed).
  *
- * Drums, one row per drum: `x` hit, `X` accented, `g` ghost note, anything else nothing.
+ * Drums are grooves of the groove library (`data/grooves/format.ts` describes their rows).
  *
  * Bass: `R` the chord's bass note (the note after a slash), `5` fifth, `8` octave, `3` the
  * chord's third, `6` sixth, `7` the chord's seventh (minor seventh if it has none),
@@ -41,26 +45,10 @@ export const METERS: Record<Meter, MeterInfo> = {
   '12/8': { numerator: 12, denominator: 8, steps: 12, step: 'e', beatSteps: 3 },
 }
 
-export const DRUMS = {
-  kick: 36,
-  stick: 37,
-  snare: 38,
-  hat: 42,
-  openHat: 46,
-  crash: 49,
-  ride: 51,
-  tomHigh: 48,
-  tomMid: 47,
-  tomLow: 45,
-} as const
-
-export type DrumName = keyof typeof DRUMS
-export type DrumPattern = Partial<Record<DrumName, string>>
-
 export interface StylePatterns {
-  drums: DrumPattern
+  drums: DrumRows
   /** Rows that replace the drums' in every second bar: a drummer varies the kick, not the beat. */
-  drumsTurn?: DrumPattern
+  drumsTurn?: DrumRows
   bass: string[]
   guitar: string[]
   keys: string[]
@@ -84,6 +72,17 @@ export interface JamStyle {
   example: string
 }
 
+/** A library groove's bar and, with `turn`, its variation. */
+function grooveDrums(
+  id: string,
+  meter: Meter,
+  { turn = true }: { turn?: boolean } = {},
+): Pick<StylePatterns, 'drums' | 'drumsTurn'> {
+  const pattern = libraryGroove(id).patterns[meter]
+  if (pattern == null) throw new Error(`The groove ${id} has no ${meter} bar`)
+  return turn ? { drums: pattern.main, drumsTurn: pattern.variation } : { drums: pattern.main }
+}
+
 /** Pattern helper: one bar or several taking turns. */
 const bars = (...patterns: string[]) => patterns
 
@@ -99,27 +98,13 @@ export const JAM_STYLES: readonly JamStyle[] = [
     keys: { name: 'Organ', program: 16, on: false },
     patterns: {
       '4/4': {
-        drums: {
-          kick: 'x... .... x.x. ....',
-          snare: '.... X..g .g.. X...',
-          hat: 'x.x. x.x. x.x. x.x.',
-        },
-        drumsTurn: {
-          kick: 'x... ..x. x... ..x.',
-          openHat: '.... .... .... ..x.',
-          hat: 'x.x. x.x. x.x. x...',
-        },
+        ...grooveDrums('rock-eighths', '4/4'),
         bass: bars('R-R- R-R- R-R- R-A-', 'R-R- R-8- R-R- 5-A-'),
         guitar: bars('D--- P-P- D-P- P-P-', 'D--- P-P- P-D- P-P-'),
         keys: bars('C--- ---- ---- ----'),
       },
       '3/4': {
-        drums: {
-          kick: 'x... .... x...',
-          snare: '.... X... ..g.',
-          hat: 'x.x. x.x. x.x.',
-        },
-        drumsTurn: { kick: 'x... ..x. x...' },
+        ...grooveDrums('rock-eighths', '3/4'),
         bass: bars('R-R- R-R- R-A-'),
         guitar: bars('D--- P-P- P-P-'),
         keys: bars('C--- ---- ----'),
@@ -137,34 +122,19 @@ export const JAM_STYLES: readonly JamStyle[] = [
     keys: { name: 'Pad', program: 89, on: true },
     patterns: {
       '4/4': {
-        drums: {
-          kick: 'x... ..x. x... ....',
-          stick: '.... x... .... x...',
-          hat: 'x.x. x.x. x.x. x.x.',
-        },
-        drumsTurn: { kick: 'x... .... x.x. ....' },
+        ...grooveDrums('pop-ballad', '4/4'),
         bass: bars('R--- ---- R--- 5-A-', 'R--- --5- 8--- 5-A-'),
         guitar: bars('Q-A- A-A- B-A- A-A-'),
         keys: bars('C--- ---- ---- ----'),
       },
       '3/4': {
-        drums: {
-          kick: 'x... .... ....',
-          stick: '.... x... x...',
-          hat: 'x.x. x.x. x.x.',
-        },
-        drumsTurn: { kick: 'x... .... ..x.' },
+        ...grooveDrums('pop-ballad', '3/4'),
         bass: bars('R--- ---- 5---'),
         guitar: bars('Q-A- A-A- A-A-'),
         keys: bars('C--- ---- ----'),
       },
       '6/8': {
-        drums: {
-          kick: 'x..... ......',
-          stick: '...... x.....',
-          hat: 'x.x.x. x.x.x.',
-        },
-        drumsTurn: { kick: 'x..... ....x.' },
+        ...grooveDrums('pop-ballad', '6/8'),
         bass: bars('R----- 5-----', 'R----- 5---A-'),
         guitar: bars('Q-A-A- B-A-A-'),
         keys: bars('C----- ------'),
@@ -182,12 +152,7 @@ export const JAM_STYLES: readonly JamStyle[] = [
     keys: { name: 'Organ', program: 16, on: false },
     patterns: {
       '12/8': {
-        drums: {
-          kick: 'x.. ... x.. ...',
-          snare: '..g X.. ..g X..',
-          hat: 'x.x x.x x.x x.x',
-        },
-        drumsTurn: { kick: 'x.. ... x.. ..x' },
+        ...grooveDrums('shuffle', '12/8'),
         bass: bars('R-R R-R 5-5 6-A', 'R-R R-R 5-5 6-5'),
         guitar: bars('F-F S-S F-F S-S'),
         keys: bars('C-- --- --- ---', '..C ... ..C ...'),
@@ -205,13 +170,7 @@ export const JAM_STYLES: readonly JamStyle[] = [
     keys: { name: 'Electric Piano', program: 4, on: true },
     patterns: {
       '4/4': {
-        drums: {
-          kick: 'x..x .... ..x. .x..',
-          snare: '.... X..g .g.. X..g',
-          hat: 'x.x. x.x. x.x. x...',
-          openHat: '.... .... .... ..x.',
-        },
-        drumsTurn: { kick: 'x..x ..x. ..x. ....', snare: '.g.. X..g .g.g X...' },
+        ...grooveDrums('funk-scratch', '4/4'),
         bass: bars('R..R ..8. R.x. 5.7.', 'R.xR ..8. .xR. 7.A.'),
         guitar: bars('T.XX T.XT X.XX T.XT', 'T.XX T.XX XTXX T.XT'),
         keys: bars('.... ..C. .... ..C.', '.... ..C. ...C ....'),
@@ -229,11 +188,7 @@ export const JAM_STYLES: readonly JamStyle[] = [
     keys: { name: 'Electric Piano', program: 4, on: false },
     patterns: {
       '4/4': {
-        drums: {
-          kick: 'x..x x..x x..x x..x',
-          stick: 'x..x ..x. ..x. .x..',
-          hat: 'x.x. x.x. x.x. x.x.',
-        },
+        ...grooveDrums('bossa', '4/4', { turn: false }),
         bass: bars('R--- --5- 5--- --R-', 'R--- --5- 5--- --A-'),
         guitar: bars('Q--T B-T- Q-T- BT--', 'Q-T- B--T QT-- B-T-'),
         keys: bars('..C- ---- C--- ---.', '.... C--- ..C- ----'),
@@ -251,13 +206,7 @@ export const JAM_STYLES: readonly JamStyle[] = [
     keys: { name: 'Strings', program: 48, on: false },
     patterns: {
       '4/4': {
-        drums: {
-          kick: 'xxxx xxxx xxxx xxxx',
-          snare: '.... x... .... x...',
-          ride: 'x... x... x... x...',
-        },
-        // the double kick gallops with the guitar in between
-        drumsTurn: { kick: 'x.xx x.xx x.xx x...', crash: '.... .... .... x...', ride: 'x... x... x... ....' },
+        ...grooveDrums('metal-double-kick', '4/4'),
         bass: bars('R-RR R-RR R-RR R-RR', 'R-RR R-RR R-RR R-A-'),
         guitar: bars('P-PP P-PP P-PP D---', 'P-PP P-PP D--- D---'),
         keys: bars('C--- ---- ---- ----'),
@@ -276,12 +225,7 @@ export const JAM_STYLES: readonly JamStyle[] = [
     keys: { name: 'Organ', program: 16, on: true },
     patterns: {
       '12/8': {
-        drums: {
-          kick: 'x.. ... x.. ...',
-          snare: '..g X.. .gg X..',
-          ride: 'xxx xxx xxx xxx',
-        },
-        drumsTurn: { kick: 'x.. ..x x.. ...', snare: '..g X.. ..g X..' },
+        ...grooveDrums('slow-blues', '12/8'),
         bass: bars('R-- 3-- 5-- 6-A', '8-- 6-x 5-- 3-A'),
         guitar: bars('D-U d-U D-U d-U', 'D-- d-U D-U d-.'),
         keys: bars('C-- --- --- ---', 'C-- --- ..C ..C'),
@@ -299,9 +243,4 @@ export function jamStyle(id: JamStyleId): JamStyle {
 /** The time signatures a style plays, its default first. */
 export function styleMeters(style: JamStyle): Meter[] {
   return Object.keys(style.patterns) as Meter[]
-}
-
-/** A pattern without the spaces. */
-export function steps(pattern: string): string {
-  return pattern.replace(/\s/g, '')
 }

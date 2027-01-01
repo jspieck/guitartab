@@ -1,8 +1,9 @@
+import { toRaw } from 'vue'
 import Song, { type Beat } from '../../stores/song'
 import { typedEventBus } from '../../utils/typedEventBus'
 import Duration from '../../utils/duration'
 import { drumName } from '../../utils/drumMap'
-import { readDrumGrid, writeDrumGrid } from '../../utils/drumGrid'
+import { type HitStrength, readDrumGrid, type StepHits, writeDrumGrid } from '../../utils/drumGrid'
 import { notifySongDataChanged } from '../appEvents'
 import { isDrumTrack } from '../drumMixer'
 import { fillMeasure } from './barFilling'
@@ -10,54 +11,88 @@ import { drumLineOf, playDrum } from './drumTracks'
 import { recordBarEdit } from './editCommands'
 import { requestDurationRender } from './renderCommands'
 
-/** Editing a bar of a drum track in the step grid. Only its dialog needs it: the lazy `drum-grid` chunk. */
+/** Editing bars of a drum track as steps: the step grid dialog and the groove library (lazy `drum-grid` chunk). */
+
+interface BarPosition {
+  trackId: number
+  blockId: number
+  voiceId: number
+}
 
 /** A bar of a drum track in the step grid (`utils/drumGrid.ts`). */
-export function drumGridOf(
-  position: { trackId: number; blockId: number; voiceId: number },
-  stepTicks: number,
-) {
-  const { trackId, blockId, voiceId } = position
+export function drumGridOf({ trackId, blockId, voiceId }: BarPosition, stepTicks: number) {
   const beats = Song.measures[trackId]?.[blockId]?.[voiceId] ?? []
   return readDrumGrid(beats, Duration.getDurationOfBar(Song.measureMeta[blockId]), stepTicks)
 }
 
 /**
- * Sets one cell of the step grid: the bar is written again from its grid with that hit on
- * or off (one undo step); the cursor goes to the cell. False on other tracks.
+ * Writes a bar from its steps. Call it inside `recordBarEdit`, with every drum already on a line
+ * (`drumLineOf`): a new line changes the whole track.
  */
-export function setDrumGridCell(
-  position: { trackId: number; blockId: number; voiceId: number },
+export function writeDrumBar(
+  { trackId, blockId, voiceId }: BarPosition,
+  hits: readonly StepHits[],
   stepTicks: number,
-  step: number,
-  midi: number,
-  on: boolean,
+) {
+  const map = toRaw(Song.tracks[trackId].drumMap) ?? []
+  const bar = Song.measures[trackId][blockId][voiceId]
+  const barTicks = Duration.getDurationOfBar(Song.measureMeta[blockId])
+  const beats = writeDrumGrid(bar, hits, { barTicks, stepTicks }, (drum) => map.indexOf(drum), {
+    beat: () => Song.defaultMeasure(),
+    note: () => Song.defaultNote(),
+  })
+  bar.splice(0, bar.length, ...beats)
+  fillMeasure(trackId, blockId, voiceId)
+  requestDurationRender(trackId, blockId, voiceId)
+}
+
+export interface GridCell {
+  blockId: number
+  step: number
+  midi: number
+}
+
+/**
+ * Sets cells of the step grid (a click, or everything a drag painted): their bars are written
+ * again from their grids with those hits on, as hard as `strength`, or off (null). One undo step;
+ * the cursor goes to the last cell. False when nothing changed or on other tracks.
+ */
+export function setDrumGridCells(
+  { trackId, voiceId }: { trackId: number; voiceId: number },
+  stepTicks: number,
+  cells: readonly GridCell[],
+  strength: HitStrength | null,
 ): boolean {
-  const { trackId, blockId, voiceId } = position
-  if (!isDrumTrack(trackId) || Song.measures[trackId]?.[blockId]?.[voiceId] == null) return false
-  let beatId = 0
-  let line = 0
-  const command = recordBarEdit(`Step grid: ${drumName(midi)}`, { trackId, blockIds: [blockId] }, () => {
-    line = drumLineOf(trackId, midi)
-    const grid = drumGridOf(position, stepTicks)
-    if (grid.hits[step] == null) return false
-    if (on) grid.hits[step].add(midi)
-    else grid.hits[step].delete(midi)
-    const map = Song.tracks[trackId].drumMap ?? []
-    const bar = Song.measures[trackId][blockId][voiceId]
-    const barTicks = Duration.getDurationOfBar(Song.measureMeta[blockId])
-    const beats = writeDrumGrid(bar, grid.hits, { barTicks, stepTicks }, (drum) => map.indexOf(drum), {
-      beat: () => Song.defaultMeasure(),
-      note: () => Song.defaultNote(),
-    })
-    bar.splice(0, bar.length, ...beats)
-    fillMeasure(trackId, blockId, voiceId)
-    requestDurationRender(trackId, blockId, voiceId)
-    beatId = beatStartingAt(bar, step * stepTicks)
+  const last = cells[cells.length - 1]
+  const blockIds = [...new Set(cells.map((cell) => cell.blockId))]
+  if (last == null || !isDrumTrack(trackId)) return false
+  if (blockIds.some((blockId) => Song.measures[trackId]?.[blockId]?.[voiceId] == null)) return false
+  const drums = [...new Set(cells.map((cell) => cell.midi))]
+  const label = `Step grid: ${drums.length === 1 ? drumName(drums[0]) : 'several drums'}`
+  const command = recordBarEdit(label, { trackId, blockIds }, () => {
+    for (const midi of drums) drumLineOf(trackId, midi)
+    let changed = false
+    for (const blockId of blockIds) {
+      const position = { trackId, blockId, voiceId }
+      const { hits } = drumGridOf(position, stepTicks)
+      let barChanged = false
+      for (const { step, midi } of cells.filter((cell) => cell.blockId === blockId)) {
+        if (hits[step] == null || (hits[step].get(midi) ?? null) === strength) continue
+        if (strength != null) hits[step].set(midi, strength)
+        else hits[step].delete(midi)
+        barChanged = true
+      }
+      if (barChanged) writeDrumBar(position, hits, stepTicks)
+      changed ||= barChanged
+    }
+    return changed
   })
   if (command == null) return false
-  typedEventBus.emit('navigation.setClickedPos', { trackId, blockId, voiceId, beatId, string: line })
-  if (on) playDrum(trackId, voiceId, midi)
+  const { blockId, step, midi } = last
+  const beatId = beatStartingAt(Song.measures[trackId][blockId][voiceId], step * stepTicks)
+  const string = drumLineOf(trackId, midi)
+  typedEventBus.emit('navigation.setClickedPos', { trackId, blockId, voiceId, beatId, string })
+  if (strength != null) playDrum(trackId, voiceId, midi)
   notifySongDataChanged()
   return true
 }

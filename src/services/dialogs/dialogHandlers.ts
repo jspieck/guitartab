@@ -69,6 +69,7 @@ const HANDLER_CLASSES: Record<string, new () => BaseModalHandler> = {
   [DIALOGS.ADD_CHORD.id]: AddChordModalHandler,
   [DIALOGS.CHORD_MANAGER.id]: definePlainModal<{ trackId: number }>(DIALOGS.CHORD_MANAGER),
   [DIALOGS.COPYRIGHT.id]: definePlainModal(DIALOGS.COPYRIGHT),
+  [DIALOGS.GROOVES.id]: definePlainModal(DIALOGS.GROOVES),
   [DIALOGS.JAM.id]: JamModalHandler,
   [DIALOGS.ARRANGE.id]: definePlainModal<{ trackId?: number }>(DIALOGS.ARRANGE),
   [DIALOGS.SONG_SHEET.id]: definePlainModal<{ mode?: 'sheet' | 'paste' }>(DIALOGS.SONG_SHEET),

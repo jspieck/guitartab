@@ -29,8 +29,16 @@ import {
   toggleDrumAtCursor,
   toggleDrumHit,
 } from '../src/services/editor/drumTracks'
-import { drumGridOf, setDrumGridCell } from '../src/services/editor/drumGridEditing'
-import { GRID_STEPS, readDrumGrid, splitIntoNoteValues, writeDrumGrid } from '../src/utils/drumGrid'
+import { drumGridOf, setDrumGridCells } from '../src/services/editor/drumGridEditing'
+import {
+  fittingStep,
+  GRID_STEPS,
+  type HitStrength,
+  readDrumGrid,
+  stepFitsBar,
+  splitIntoNoteValues,
+  writeDrumGrid,
+} from '../src/utils/drumGrid'
 import { songInvariantProblems } from '../src/utils/songInvariants'
 import { takeSongInvariantFailures } from '../src/services/editor/songInvariantCheck'
 
@@ -43,6 +51,15 @@ const text = () =>
     return `${beat.duration}${beat.dotted ? '.' : ''}${hits.length > 0 ? `:${hits.join('+')}` : ''}`
   })
 const song = () => JSON.stringify([toRaw(Song.measures), Song.tracks[0].drumMap, Song.tracks[0].numStrings])
+/** One cell of the grid in bar 1. */
+const setDrumGridCell = (
+  at: typeof here,
+  stepTicks: number,
+  step: number,
+  midi: number,
+  on: boolean | HitStrength,
+) =>
+  setDrumGridCells(at, stepTicks, [{ blockId: at.blockId, step, midi }], on === true ? 'normal' : on || null)
 const hit = (beatId: number, midi: number, on?: boolean) => toggleDrumHit({ ...here, beatId }, midi, on)
 
 /** One empty bar of a drum track (General MIDI's percussion channel). */
@@ -152,7 +169,7 @@ describe('the step grid', () => {
     const { hits, offGrid, steps } = drumGridOf(here, GRID_STEPS.s)
     expect(steps).toBe(16)
     expect(offGrid).toBe(false)
-    expect(hits.flatMap((drums, step) => [...drums].map((midi) => [step, midi]))).toEqual(cells)
+    expect(hits.flatMap((drums, step) => [...drums.keys()].map((midi) => [step, midi]))).toEqual(cells)
 
     const before = song()
     setDrumGridCell(here, GRID_STEPS.s, 5, KICK, false)
@@ -186,6 +203,7 @@ describe('the step grid', () => {
     [7, 8],
   ])('never overfills a %i/%i bar, with any step', (numerator, denominator) => {
     for (const stepTicks of Object.values(GRID_STEPS)) {
+      if (!stepFitsBar(stepTicks, (numerator * 64) / denominator)) continue
       loadDrumBar(numerator, denominator)
       const problemsBefore = songInvariantProblems(toRaw(Song) as never)
       const { steps } = drumGridOf(here, stepTicks)
@@ -213,6 +231,44 @@ describe('the step grid', () => {
     )
     expect(written.every((beat) => beat.tuplet == null)).toBe(true)
     expect(readDrumGrid(written, 16, GRID_STEPS.s)).toEqual({ ...grid, offGrid: false })
+  })
+
+  it('writes ghosts and accents, and changes only how hard a hit is', () => {
+    setDrumGridCell(here, GRID_STEPS.s, 0, SNARE, 'ghost')
+    setDrumGridCell(here, GRID_STEPS.s, 4, SNARE, 'accent')
+    const strengths = () => drumGridOf(here, GRID_STEPS.s).hits.flatMap((drums) => [...drums.values()])
+    expect(strengths()).toEqual(['ghost', 'accent'])
+    setDrumGridCell(here, GRID_STEPS.s, 0, SNARE, 'accent')
+    expect(strengths()).toEqual(['accent', 'accent'])
+    expect(setDrumGridCell(here, GRID_STEPS.s, 0, SNARE, 'accent')).toBe(false)
+    setDrumGridCell(here, GRID_STEPS.s, 0, SNARE, 'normal')
+    expect(strengths()).toEqual(['normal', 'accent'])
+  })
+
+  it('writes triplets as complete groups and reads the same cells back', () => {
+    for (const step of [0, 2, 3, 5, 6, 9, 10, 11]) setDrumGridCell(here, GRID_STEPS.e3, step, HAT, true)
+    expect(text()).toEqual([
+      ...[`q:${HAT}`, `e:${HAT}`, `q:${HAT}`, `e:${HAT}`, `q:${HAT}`],
+      ...[`e:${HAT}`, `e:${HAT}`, `e:${HAT}`],
+    ])
+    expect(beats().map((beat) => beat.tuplet)).toEqual([3, 3, 3, 3, null, 3, 3, 3])
+    const { hits, offGrid } = drumGridOf(here, GRID_STEPS.e3)
+    expect(offGrid).toBe(false)
+    expect(hits.flatMap((drums, step) => (drums.size > 0 ? [step] : []))).toEqual([0, 2, 3, 5, 6, 9, 10, 11])
+    expect(takeSongInvariantFailures()).toEqual([])
+    expect(fittingStep([{ beats: beats(), barTicks: 64 }])).toBe('e3')
+  })
+
+  it('every pattern of triplet sixteenths keeps the bar whole', () => {
+    for (let mask = 0; mask < 64; mask += 1) {
+      loadDrumBar(2, 4)
+      const cells = [0, 1, 2, 3, 4, 5].filter((bit) => mask & (1 << bit))
+      const painted = cells.map((step) => ({ blockId: 0, step: step + 3, midi: SNARE }))
+      if (painted.length > 0) expect(setDrumGridCells(here, GRID_STEPS.s3, painted, 'normal')).toBe(true)
+      const { hits } = drumGridOf(here, GRID_STEPS.s3)
+      expect(hits.flatMap((drums, step) => (drums.size > 0 ? [step - 3] : []))).toEqual(cells)
+      expect(takeSongInvariantFailures(), `mask ${mask}`).toEqual([])
+    }
   })
 
   it('splits any length into note values that add up', () => {

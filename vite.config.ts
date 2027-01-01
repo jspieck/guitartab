@@ -174,6 +174,10 @@ const MODULE_CHUNKS: Record<string, string[]> = {
   // Backing tracks from a chord progression (Big win 39): parser, styles, generator, commands.
   // Loaded by the Jam dialog.
   jam: ['/src/services/jam/'],
+  // The groove library (Big win 52): patterns and the pure functions around them, shared by the
+  // jam's drums, the Grooves dialog and its commands and preview.
+  'groove-library': ['/src/data/grooves/'],
+  grooves: ['/src/services/grooves/', '/src/stores/groovePreviewState.ts'],
   // Chord sheets and ChordPro (Big win 41): reading, writing, the song sheet, its PDF. Loaded by
   // the Song sheet dialog, Save as ChordPro and opening .cho/.txt files.
   'chord-sheet': ['/src/services/chordSheet/'],

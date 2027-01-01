@@ -21,6 +21,10 @@
         <AppIcon name="edit" />
         <span>Harmony and bass line…</span>
       </button>
+      <button v-if="isDrumTrack(trackId)" id="trackMenuGrooves" type="button" role="menuitem" class="track-menu__item" @click="choose(openGrooves)">
+        <AppIcon name="metronome" />
+        <span>Drum grooves…</span>
+      </button>
       <button id="trackMenuInstrument" type="button" role="menuitem" class="track-menu__item" @click="choose(openChangeInstrument)">
         <AppIcon name="guitar" />
         <span>Change instrument…</span>
@@ -45,6 +49,8 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { openArrange, openChangeInstrument, openTrackSettings, requestDeleteTrack } from '../services/editor/trackActions'
 import AppIcon from './AppIcon.vue'
 import { DIALOGS, openDialog } from '../services/dialogs/dialogs'
+import { isDrumTrack } from '../services/drumMixer'
+import { switchTrack } from '../services/editor/trackLoading'
 import { focusMenuItem } from './toolbar/menuKeyboard'
 
 /** A track's menu in the sequencer, opened from the edit button at the end of its row. */
@@ -55,6 +61,10 @@ const menuRef = ref<HTMLElement | null>(null)
 
 /** Harmonize the part or add a bass line from the chords (Big win 44). */
 const openWriting = (trackId: number) => void openDialog(DIALOGS.WRITING, { trackId })
+
+/** Grooves for this track (Big win 52): the dialog fills the shown drum track, so it is shown first. */
+const openGrooves = (trackId: number) =>
+  switchTrack(trackId, 0, false, () => void openDialog(DIALOGS.GROOVES))
 
 // The sequencer sits at the bottom of the window, so the menu opens upwards from the button.
 const style = computed(() => {

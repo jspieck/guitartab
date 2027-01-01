@@ -35,7 +35,7 @@ const BUDGETS_KB = {
   'toolbar-': 32,
   // Rhythm keys, keyboard selection, transpose (vite.config.ts MODULE_CHUNKS)
   'editing-tools-': 8,
-  'drum-grid-': 4,
+  'drum-grid-': 6,
   'demoArrangement-': 10,
   // Amp and cabinet simulation (audit Big win 21), loaded when a track's amp is on
   'amp-sim-': 4,
@@ -45,6 +45,11 @@ const BUDGETS_KB = {
   // Backing tracks from a chord progression (audit Big win 39): parser, styles, generator and
   // commands, loaded by the Jam dialog (23 KB); the song builder it shares with the demo (2 KB)
   'jam-': 28,
+  // The groove library (Big win 52): 50 drum grooves and the functions that lay them over bars,
+  // shared by the jam; filling the song and the preview, loaded by the Grooves dialog
+  'groove-library-': 38,
+  'grooves-': 16,
+  'GroovesModal-': 16,
   'song-builder-': 4,
   // The text notation the longer example songs are written in; each song is its own chunk
   'song-notation-': 11, // the text notation and the forms songs share: 9 KB
@@ -88,8 +93,8 @@ const BUDGETS_KB = {
   'RecordingModal-': 16,
   // The dialog shell; each dialog is its own chunk now (each costs ~0.4 KB of preload list here;
   // 21 KB with the share dialogs of Big win 49; 22.6 KB with the Song sheet of Big win 41;
-  // 23.3 KB with the phone's sheet view of Big win 51)
-  'ModalsContainer-': 24,
+  // 23.3 KB with the phone's sheet view of Big win 51; 24.1 KB with the grooves of Big win 52)
+  'ModalsContainer-': 26,
   // The phone app (Big win 51): its shell (15 KB), the note pad, selecting and practice tools (20 KB), what
   // its sheets show (15 KB), and the neck it shares with the guitar dialog and the practice dock
   'phone-shell-': 18,
@@ -221,6 +226,9 @@ const LAZY_CHUNKS = [
   'midi-import-',
   'example-songs-',
   'jam-',
+  'groove-library-',
+  'grooves-',
+  'GroovesModal-',
   'chord-sheet-',
   'SongSheetModal-',
   'library-',
