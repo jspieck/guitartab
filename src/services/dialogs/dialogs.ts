@@ -53,6 +53,7 @@ export const DIALOGS = {
   VIDEO_EXPORT: { id: 'videoExportModal', name: 'Export video' },
   EXAMPLE_SONGS: { id: 'exampleSongsModal', name: 'Example songs' },
   LIBRARY: { id: 'libraryModal', name: 'Library' },
+  GROOVES: { id: 'groovesModal', name: 'Grooves' },
   JAM: { id: 'jamModal', name: 'Jam' },
   // A trial: only the dev server has its component (ModalsContainer).
   TRANSCRIBE: { id: 'transcribeModal', name: 'Song from audio' },

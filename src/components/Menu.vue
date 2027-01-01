@@ -248,6 +248,7 @@ const TOOL_HINTS: [id: string, hint: string][] = [
     ['chordManagerButton', 'Find, draw and change chord shapes'],
     ['songSheet', 'The song as a sheet to sing from'],
     ['jam', 'A band that plays your chord progression'],
+    ['grooves', 'Drum patterns to hear and fill bars with'],
 ]
 const toolsMenuEntries = computed<ToolbarMenuEntry[]>(() =>
     TOOL_HINTS.map(([id, description]) => ({ kind: 'action', action: act(id), description })))

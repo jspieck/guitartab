@@ -61,6 +61,7 @@ export const PHONE_MENU_ENTRIES: Readonly<Record<PhoneMenuSection, readonly Phon
     fromAction('compactSongInfo', 'info', 'Title, artist, info', 'info'),
     fromAction('compactSongSheet', 'songSheet', 'Chords and lyrics', 'lyrics'),
     fromAction('compactChordLibrary', 'chordManagerButton', 'Chord library', 'chords'),
+    fromAction('compactGrooves', 'grooves', 'Drum grooves', 'metronome'),
   ],
   view: [
     { ...fromAction('compactTheme', 'themeToggle', 'Dark theme', 'moon'), on: () => Settings.darkMode },

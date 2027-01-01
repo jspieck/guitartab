@@ -32,6 +32,7 @@ const TOOLS_MENU = new Set([
   'chordManagerButton',
   'songSheet',
   'jam',
+  'grooves',
 ])
 
 /** Runs an action of the File or the Tools menu, as a click on its entry. */

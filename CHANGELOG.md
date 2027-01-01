@@ -5,6 +5,13 @@ after an update (File → What's new). Write for players, not developers: one li
 `##` headings, `-` points; `**bold**` and `` `code` `` work inside a line. The heading is what
 "seen" remembers, so give every release a new one.
 
+## January 2027: drum grooves
+
+- **Drum grooves:** 50 ready grooves in 16 styles, from rock and metal to reggae, bossa nova and jazz. Listen to one on its own or with your song, then fill a few bars, a section or the whole song, with fills and crashes in the right places. Under Tools → Drum grooves, in a drum track's menu, and on the phone in the ⋯ menu.
+- **Drums for your riff:** pick a guitar part and get three drum parts that follow it: locked to the riff, a steady backbeat, or half-time.
+- **A bigger step grid:** write up to four bars of drums at once, with quiet, normal and accented hits and triplets. Drag to paint a row.
+- **Your own grooves:** save bars from the step grid and use them in any song. They stay in this browser.
+
 ## January 2027: a clearer toolbar and fifteen new songs
 
 - **A calmer toolbar:** fewer icons, and menus with names: File, Practice, Tools and View.
