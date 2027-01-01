@@ -491,6 +491,8 @@ export function maxFretFor(instrument: string | undefined): number {
   return instrument === 'drums' ? 127 : 29
 }
 
+const KEY_ROLES = new Set(['slider', 'spinbutton', 'textbox', 'listbox', 'tab', 'gridcell'])
+
 /** Focus is somewhere the key belongs to: a text field or a control that uses keys itself. */
 export function isKeyboardControlTarget(target: EventTarget | null): boolean {
   if (!target || typeof target !== 'object') return false
@@ -505,15 +507,7 @@ export function isKeyboardControlTarget(target: EventTarget | null): boolean {
   }
   const role = element.getAttribute?.('role')
   // Menus, tab lists and the step grid move their focus with the arrow keys.
-  return (
-    role === 'slider' ||
-    role === 'spinbutton' ||
-    role === 'textbox' ||
-    role === 'listbox' ||
-    role === 'tab' ||
-    role === 'gridcell' ||
-    role?.startsWith('menuitem') === true
-  )
+  return role != null && (KEY_ROLES.has(role) || role.startsWith('menuitem'))
 }
 
 /**
