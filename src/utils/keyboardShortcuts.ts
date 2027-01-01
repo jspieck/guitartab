@@ -504,13 +504,14 @@ export function isKeyboardControlTarget(target: EventTarget | null): boolean {
     return true
   }
   const role = element.getAttribute?.('role')
-  // Menus and tab lists move their focus with the arrow keys.
+  // Menus, tab lists and the step grid move their focus with the arrow keys.
   return (
     role === 'slider' ||
     role === 'spinbutton' ||
     role === 'textbox' ||
     role === 'listbox' ||
     role === 'tab' ||
+    role === 'gridcell' ||
     role?.startsWith('menuitem') === true
   )
 }

@@ -33,8 +33,12 @@
             <option v-for="one in followable" :key="one.trackId" :value="one.trackId">{{ one.name }}</option>
           </select>
         </div>
-        <GrooveList v-if="offers.length > 0" v-model="selectedId" class="grooves__list" :class="{ 'grooves__list--short': mode !== 'library' }" :offers="offers" :meter="meter"
-          name="groove" label="Grooves" />
+        <GrooveList v-if="offers.length > 0" :model-value="offer?.id ?? ''" class="grooves__list" :class="{ 'grooves__list--short': mode !== 'library' }" :offers="offers" :meter="meter"
+          name="groove" label="Grooves" @update:model-value="selectedId = $event" />
+        <div v-else-if="mode === 'mine'" class="grooves__empty">
+          <p>No grooves of your own yet. Write one in the step grid, then save its bars there.</p>
+          <button type="button" class="modal-secondary-button" @click="openDialog(DIALOGS.DRUM_GRID)">Open the step grid</button>
+        </div>
         <p v-else-if="mode === 'riff'" class="grooves__empty">No guitar or bass part plays in {{ barsText(range.first, range.last) }}. Choose other bars below.</p>
         <p v-else class="grooves__empty">No groove matches all of this.
           <button type="button" class="modal-secondary-button" @click="clearFilter">Show all</button>
@@ -46,6 +50,9 @@
         <div>
           <h3 class="grooves__name">{{ offer.name }}</h3>
           <p class="grooves__hint">{{ offer.about }}</p>
+          <button v-if="mode === 'mine'" id="groovesDelete" type="button" class="modal-secondary-button grooves__delete" @click="removeMine">
+            <AppIcon name="trash" /> Delete this groove
+          </button>
         </div>
 
         <ol class="grooves__phrase" aria-label="One phrase">
@@ -116,6 +123,7 @@
         </fieldset>
         <div class="grooves__submit">
           <p id="groovesStatus" class="grooves__hint" aria-live="polite">{{ statusLine }}</p>
+          <button v-if="message" id="groovesUndo" type="button" class="modal-secondary-button" @click="undoFill">Undo</button>
           <button id="groovesFill" type="button" class="modal-primary-button" :disabled="!canFill" @click="fill">Fill the bars</button>
         </div>
       </div>
@@ -132,7 +140,8 @@ import GrooveList from './GrooveList.vue'
 import { filterGrooves, type GrooveFilter, GROOVES } from '../../data/grooves'
 import { GENRES, grooveMeters, type GrooveFeel, type MeterName } from '../../data/grooves/format'
 import { type BarRole, DEFAULT_FILL_OPTIONS, type FillOptions, planDrums } from '../../data/grooves/plan'
-import { DIALOGS } from '../../services/dialogs/dialogs'
+import { undoHistory } from '../../services/editor/editCommands'
+import { DIALOGS, openDialog } from '../../services/dialogs/dialogs'
 import {
   type FillTarget,
   fillDrums,
@@ -141,11 +150,14 @@ import {
   songBars,
   targetBars,
 } from '../../services/grooves/fillCommands'
+import { loadMyGrooves, removeMyGroove } from '../../services/grooves/myGrooves'
 import { canPlay, type DrumOffer, grooveOffer, previewBars } from '../../services/grooves/offers'
 import { previewAlone, previewWithSong, stopGroovePreview } from '../../services/grooves/preview'
 import { riffOf, riffOffers, riffTracks } from '../../services/grooves/riffGrooves'
 import { isDialogOpen } from '../../stores/dialogState'
 import { groovePreviewState as preview } from '../../stores/groovePreviewState'
+import { myGroovesState } from '../../stores/myGroovesState'
+import { showNotification } from '../../stores/notificationState'
 import { renderVersionState } from '../../stores/renderVersionState'
 import Song from '../../stores/song'
 
@@ -165,7 +177,7 @@ const ROLES: Record<BarRole, string> = {
 const METERS = [...new Set(GROOVES.flatMap(grooveMeters))]
 const LIBRARY = GROOVES.map(grooveOffer)
 
-const MODES = { library: 'Library', riff: 'For this riff' } as const
+const MODES = { library: 'Library', riff: 'For this riff', mine: 'My grooves' } as const
 type Mode = keyof typeof MODES
 
 const mode = ref<Mode>('library')
@@ -206,15 +218,24 @@ const riff = computed(() => (renderVersionState.song, follow.value && riffOf(fol
 
 const offers = computed<DrumOffer[]>(() => {
   if (mode.value === 'library') return library.value
+  if (mode.value === 'mine') return myGroovesState.grooves.map(grooveOffer)
   return riff.value ? riffOffers(riff.value, bars.value[0].bpm) : []
 })
 const listLine = computed(() => {
   if (mode.value === 'library') return `${library.value.length} of ${GROOVES.length} grooves`
-  if (riff.value == null) return ''
+  if (mode.value === 'mine' || riff.value == null) return ''
   const notes = riff.value.bars.flatMap((bar) => bar.weights.filter((weight) => weight > 0)).length
   const accents = riff.value.accents.flat().filter(Boolean).length
   return `${accents} of the riff's ${notes} ${notes === 1 ? 'note' : 'notes'} stand out. The drums follow them.`
 })
+
+function removeMine() {
+  const gone = offer.value
+  if (gone == null) return
+  const restore = removeMyGroove(gone.id)
+  showNotification(`“${gone.name}” was deleted.`, 'info', { label: 'Undo', run: restore })
+}
+
 const offer = computed(() => offers.value.find((one) => one.id === selectedId.value) ?? offers.value[0] ?? null)
 
 function clearFilter() {
@@ -263,7 +284,12 @@ function fill() {
   const result = fillDrums(offer.value.source, range.value, options, `Groove: ${offer.value.name}`)
   if (result == null) return
   const where = result.addedTrack ? 'a new drum track' : Song.tracks[result.trackId].name
-  message.value = `${offer.value.name} is in ${result.filled} ${result.filled === 1 ? 'bar' : 'bars'} of ${where}. Undo takes it back.`
+  message.value = `${offer.value.name} is in ${result.filled} ${result.filled === 1 ? 'bar' : 'bars'} of ${where}.`
+}
+
+function undoFill() {
+  undoHistory.undo()
+  message.value = ''
 }
 // What was done stays said until something else is chosen.
 watch([mode, followed, selectedId, target, options, filter], () => (message.value = ''))
@@ -286,6 +312,7 @@ watch(
   () => isDialogOpen(DIALOGS.GROOVES.id),
   (open) => {
     if (open) {
+      loadMyGrooves()
       message.value = ''
       // the song's own time signature first, when there are grooves for it
       const own = bars.value[0].meter
@@ -374,6 +401,15 @@ onBeforeUnmount(stopGroovePreview)
   color: var(--color-text-muted);
   font-size: 12px;
   line-height: 1.4;
+}
+.grooves__empty p {
+  margin: 0 0 8px;
+}
+.grooves__delete {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
 }
 .grooves__name {
   margin: 0;
@@ -465,7 +501,10 @@ onBeforeUnmount(stopGroovePreview)
   justify-content: space-between;
   gap: 12px;
 }
-.grooves__submit .modal-primary-button {
+.grooves__submit #groovesStatus {
+  flex: 1;
+}
+.grooves__submit button {
   flex: none;
 }
 @media (max-width: 899px) {

@@ -1,6 +1,8 @@
-import type { StepHits } from '../../utils/drumGrid'
+import type { HitStrength, StepHits } from '../../utils/drumGrid'
 import {
+  type DrumName,
   drumNote,
+  KIT,
   type DrumRows,
   type GroovePattern,
   type MeterName,
@@ -41,6 +43,20 @@ export function drumBar(rows: DrumRows): DrumBar {
     }
   }
   return bar
+}
+
+const SIGNS: Record<HitStrength, string> = { normal: 'x', accent: 'X', ghost: 'g' }
+const KIT_NAMES = new Map<number, DrumName>(
+  Object.entries(KIT).map(([name, note]) => [note, name as DrumName]),
+)
+
+/** A bar as rows (`drumBar` the other way round), to keep a groove as text. */
+export function drumRows(bar: DrumBar): DrumRows {
+  const drums = [...new Set(bar.flatMap((hits) => [...hits.keys()]))].sort((a, b) => a - b)
+  const row = (drum: number) => bar.map((hits) => (hits.has(drum) ? SIGNS[hits.get(drum)!] : '.')).join('')
+  // an empty bar still has its length
+  if (drums.length === 0) return { kick: '.'.repeat(bar.length) }
+  return Object.fromEntries(drums.map((drum) => [KIT_NAMES.get(drum) ?? String(drum), row(drum)]))
 }
 
 /** Steps in one beat of the meter (a dotted quarter in 6/8, 9/8 and 12/8). */
