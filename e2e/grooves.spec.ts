@@ -115,6 +115,26 @@ test.describe('grooves', () => {
     expect(await songState(page)).toEqual(before)
   })
 
+  test('writes drums for the riff of a track', async ({ page }) => {
+    await waitForEditorShell(page, { demo: 'arrangement' })
+    await runFromMenu(page, 'grooves')
+    const dialog = page.locator('#groovesModal')
+    await dialog.getByRole('tab', { name: 'Library' }).focus()
+    await page.keyboard.press('ArrowRight')
+    await expect(dialog.getByRole('tab', { name: 'For this riff' })).toBeFocused()
+    await expect(dialog.locator('.groove-list__row')).toHaveCount(3)
+    await expectNoAxeViolations(page, '#groovesModal')
+    await expect(dialog.getByLabel('Follow').locator('option')).toHaveCount(3)
+    const heard = await dialog.locator('#groovesBrowse').innerText()
+    expect(heard).toMatch(/\d+ of the riff's \d+ notes stand out/)
+    await dialog.getByLabel('Follow').selectOption({ index: 2 })
+    await expect(dialog.locator('#groovesBrowse')).not.toHaveText(heard)
+    await dialog.getByLabel(/Whole song/).check()
+    await dialog.getByText('Half-time').first().click()
+    await dialog.locator('#groovesFill').click()
+    expect((await songState(page)).undo).toBe('Groove: Half-time')
+  })
+
   test("a drum track's menu opens it on that track", async ({ page }) => {
     await waitForEditorShell(page, { demo: 'arrangement' })
     const drums = await page.evaluate(async () => {

@@ -2,8 +2,12 @@
   <BaseModal :modal-id="DIALOGS.GROOVES.id">
     <template #title>Grooves</template>
     <div class="grooves">
-      <section class="grooves__browse" aria-label="Grooves to choose from">
-        <div class="grooves__filters">
+      <div class="grooves__modes" role="tablist" aria-label="Where the grooves come from" @keydown="onTabKey">
+        <button v-for="(label, one) in MODES" :id="`groovesTab-${one}`" :key="one" type="button" role="tab"
+          aria-controls="groovesBrowse" :aria-selected="mode === one" :tabindex="mode === one ? 0 : -1" @click="mode = one">{{ label }}</button>
+      </div>
+      <section id="groovesBrowse" class="grooves__browse" role="tabpanel" :aria-labelledby="`groovesTab-${mode}`">
+        <div v-if="mode === 'library'" class="grooves__filters">
           <select v-model="filter.genre" aria-label="Genre">
             <option value="">All genres</option>
             <option v-for="genre in GENRES" :key="genre" :value="genre">{{ genre }}</option>
@@ -23,12 +27,19 @@
             <option :value="3">Loud</option>
           </select>
         </div>
-        <GrooveList v-if="offers.length > 0" v-model="selectedId" class="grooves__list" :offers="offers" :meter="meter"
+        <div v-if="mode === 'riff' && follow" class="modal-field modal-field-compact">
+          <label for="groovesFollow">Follow</label>
+          <select id="groovesFollow" v-model.number="followed">
+            <option v-for="one in followable" :key="one.trackId" :value="one.trackId">{{ one.name }}</option>
+          </select>
+        </div>
+        <GrooveList v-if="offers.length > 0" v-model="selectedId" class="grooves__list" :class="{ 'grooves__list--short': mode !== 'library' }" :offers="offers" :meter="meter"
           name="groove" label="Grooves" />
+        <p v-else-if="mode === 'riff'" class="grooves__empty">No guitar or bass part plays in {{ barsText(range.first, range.last) }}. Choose other bars below.</p>
         <p v-else class="grooves__empty">No groove matches all of this.
           <button type="button" class="modal-secondary-button" @click="clearFilter">Show all</button>
         </p>
-        <p class="grooves__hint" aria-live="polite">{{ offers.length }} of {{ GROOVES.length }} grooves</p>
+        <p class="grooves__hint" aria-live="polite">{{ listLine }}</p>
       </section>
 
       <section v-if="offer" class="grooves__detail" :aria-label="offer.name">
@@ -130,10 +141,12 @@ import {
   songBars,
   targetBars,
 } from '../../services/grooves/fillCommands'
-import { canPlay, grooveOffer, previewBars } from '../../services/grooves/offers'
+import { canPlay, type DrumOffer, grooveOffer, previewBars } from '../../services/grooves/offers'
 import { previewAlone, previewWithSong, stopGroovePreview } from '../../services/grooves/preview'
+import { riffOf, riffOffers, riffTracks } from '../../services/grooves/riffGrooves'
 import { isDialogOpen } from '../../stores/dialogState'
 import { groovePreviewState as preview } from '../../stores/groovePreviewState'
+import { renderVersionState } from '../../stores/renderVersionState'
 import Song from '../../stores/song'
 
 const FEELS: Record<GrooveFeel, string> = {
@@ -152,15 +165,55 @@ const ROLES: Record<BarRole, string> = {
 const METERS = [...new Set(GROOVES.flatMap(grooveMeters))]
 const LIBRARY = GROOVES.map(grooveOffer)
 
+const MODES = { library: 'Library', riff: 'For this riff' } as const
+type Mode = keyof typeof MODES
+
+const mode = ref<Mode>('library')
 const filter = reactive<GrooveFilter>({ genre: '', feel: '', meter: '', energy: 0 })
 const options = reactive<FillOptions>({ ...DEFAULT_FILL_OPTIONS })
 const selectedId = ref(LIBRARY[0].id)
 const target = ref<FillTarget>('selection')
 const message = ref('')
 
-const offers = computed(() => {
+const library = computed(() => {
   const ids = new Set(filterGrooves(GROOVES, filter).map((groove) => groove.id))
   return LIBRARY.filter((one) => ids.has(one.id))
+})
+/** The arrow keys go from tab to tab. */
+function onTabKey(event: KeyboardEvent) {
+  const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key]
+  if (step == null) return
+  const all = Object.keys(MODES) as Mode[]
+  mode.value = all[(all.indexOf(mode.value) + step + all.length) % all.length]
+  document.getElementById(`groovesTab-${mode.value}`)?.focus()
+}
+
+// --- Drums for a riff --------------------------------------------------------
+
+const followed = ref(-1)
+// (read again after every edit: the song's notes are read past its reactivity)
+const followable = computed(() => (renderVersionState.song, mode.value === 'riff' ? riffTracks(range.value) : []))
+/** The part the drums follow: the one chosen, else the shown track, else the first. */
+const follow = computed(
+  () =>
+    followable.value.find((one) => one.trackId === followed.value) ??
+    followable.value.find((one) => one.trackId === Song.currentTrackId) ??
+    followable.value[0] ??
+    null,
+)
+watch(follow, (part) => part && (followed.value = part.trackId))
+const riff = computed(() => (renderVersionState.song, follow.value && riffOf(follow.value.trackId, range.value)))
+
+const offers = computed<DrumOffer[]>(() => {
+  if (mode.value === 'library') return library.value
+  return riff.value ? riffOffers(riff.value, bars.value[0].bpm) : []
+})
+const listLine = computed(() => {
+  if (mode.value === 'library') return `${library.value.length} of ${GROOVES.length} grooves`
+  if (riff.value == null) return ''
+  const notes = riff.value.bars.flatMap((bar) => bar.weights.filter((weight) => weight > 0)).length
+  const accents = riff.value.accents.flat().filter(Boolean).length
+  return `${accents} of the riff's ${notes} ${notes === 1 ? 'note' : 'notes'} stand out. The drums follow them.`
 })
 const offer = computed(() => offers.value.find((one) => one.id === selectedId.value) ?? offers.value[0] ?? null)
 
@@ -187,7 +240,7 @@ const targets = computed(() => {
 })
 const range = computed(() => (targets.value.find((one) => one.id === target.value && one.range) ?? targets.value[0]).range!)
 const bars = computed(() => songBars(range.value))
-const meter = computed<MeterName>(() => filter.meter || bars.value[0].meter)
+const meter = computed<MeterName>(() => (mode.value === 'library' && filter.meter) || bars.value[0].meter)
 
 /** Bars of the target the groove has nothing for, by time signature. */
 const unplayable = computed(() => bars.value.filter((bar) => offer.value != null && !canPlay(offer.value, bar.meter)))
@@ -213,7 +266,7 @@ function fill() {
   message.value = `${offer.value.name} is in ${result.filled} ${result.filled === 1 ? 'bar' : 'bars'} of ${where}. Undo takes it back.`
 }
 // What was done stays said until something else is chosen.
-watch([selectedId, target, options, filter], () => (message.value = ''))
+watch([mode, followed, selectedId, target, options, filter], () => (message.value = ''))
 
 // --- Listening -------------------------------------------------------------
 
@@ -279,8 +332,41 @@ onBeforeUnmount(stopGroovePreview)
   color: inherit;
   font-size: 13px;
 }
+/* Tabs over the whole width, as in the song sheet. */
+.grooves__modes {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: 4px;
+  border-bottom: 1px solid var(--color-divider);
+}
+.grooves__modes button {
+  margin-bottom: -1px;
+  padding: 6px 12px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--color-text-muted);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.grooves__modes button:hover {
+  color: var(--color-text);
+}
+.grooves__modes button[aria-selected='true'] {
+  border-bottom-color: var(--color-accent);
+  color: var(--color-text);
+}
+.grooves__modes button:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
 .grooves__list {
   height: 320px;
+}
+.grooves__list--short {
+  height: auto;
+  max-height: 320px;
 }
 .grooves__empty,
 .grooves__hint {
@@ -389,6 +475,10 @@ onBeforeUnmount(stopGroovePreview)
   }
   .grooves__list {
     height: 190px;
+  }
+  .grooves__list--short {
+    height: auto;
+    max-height: 190px;
   }
 }
 </style>
