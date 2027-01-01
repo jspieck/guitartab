@@ -2,6 +2,7 @@
 import fc from 'fast-check'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { toRaw } from 'vue'
+import type { MeasureMetaInfo } from '../src/types/song'
 
 /**
  * Random edit sequences through the real key dispatcher (audit Big win 35), with a few commands
@@ -31,6 +32,7 @@ vi.mock('../src/services/playback', () => {
     followTrackChange: vi.fn(),
     stop: vi.fn(),
     resetPosition: vi.fn(),
+    playPosition: { block: 0, positionInBlock: 0 },
   }
   return { default: stub, playback: stub }
 })
@@ -51,6 +53,82 @@ interface Key {
 
 const structure = () => import('../src/services/editor/measureStructureCommands')
 const cursorNow = async () => (await import('../src/stores/selectionState')).selectionState.cursor
+
+const sections = () => import('../src/services/arranger/sectionCommands')
+const editBar = async (blockId: number, change: (meta: MeasureMetaInfo) => void) => {
+  const { recordBarEdit } = await import('../src/services/editor/editCommands')
+  recordBarEdit('Bar setting', { trackId: 0, blockIds: [blockId] }, () => change(Song.measureMeta[blockId]))
+}
+/** Runs a section command on the cursor's section. */
+const onSection = (
+  key: string,
+  run: (commands: Awaited<ReturnType<typeof sections>>, first: number, end: number) => unknown,
+): Key => ({
+  key: `<${key}>`,
+  run: async () => {
+    const commands = await sections()
+    const section = commands.sectionOfBar((await cursorNow()).blockId)
+    if (section != null && Song.numMeasures < 40) run(commands, section.startBlock, section.endBlock)
+  },
+})
+
+/** Sections (Big win 53) and the bar settings that have to come along with moved bars. */
+const SECTION_COMMANDS: Key[] = [
+  {
+    key: '<section here>',
+    run: async () => (await sections()).splitSection((await cursorNow()).blockId, 'X'),
+  },
+  onSection('duplicate section', (c, first) => c.duplicateSection(first)),
+  onSection('copy section to the start', (c, first) => c.duplicateSection(first, 0)),
+  onSection('section earlier', (c, first) => c.moveSectionBy(first, -1)),
+  onSection('section later', (c, first) => c.moveSectionBy(first, 1)),
+  onSection('section to the end', (c, first) => c.moveSection(first, Song.numMeasures)),
+  onSection('longer section', (c, first, end) => c.resizeSection(first, end - first + 1)),
+  onSection('shorter section', (c, first, end) => c.resizeSection(first, end - first - 1)),
+  onSection('delete section', (c, first) => c.deleteSection(first)),
+  onSection('insert section', (c, first) => c.insertSection(first, 'New', 2)),
+  onSection('copy bars', (c, first, end) => c.copyBars(first, end)),
+  {
+    key: '<move one bar>',
+    run: async () => {
+      const { blockId } = await cursorNow()
+      ;(await sections()).moveBars(blockId, blockId + 1, Math.max(0, blockId - 1))
+    },
+  },
+  {
+    key: '<paste bars>',
+    run: async () => {
+      if (Song.numMeasures < 40) (await sections()).pasteBarsBefore((await cursorNow()).blockId)
+    },
+  },
+  {
+    key: '<paste over bars>',
+    run: async () => (await sections()).pasteBarsOver((await cursorNow()).blockId),
+  },
+  onSection('repeat section', (_, first, end) => {
+    void editBar(first, (meta) => (meta.repeatOpen = true))
+    void editBar(end - 1, (meta) => (meta.repeatClose = 1))
+  }),
+  {
+    key: '<ending>',
+    run: async () => editBar((await cursorNow()).blockId, (meta) => (meta.repeatAlternative = 1)),
+  },
+  { key: '<tempo>', run: async () => editBar((await cursorNow()).blockId, (meta) => (meta.bpm = 130)) },
+  {
+    key: '<chord>',
+    run: async () =>
+      editBar((await cursorNow()).blockId, (meta) => (meta.chords = [{ tick: 16, name: 'Am' }])),
+  },
+  {
+    key: '<clef>',
+    run: async () => {
+      const { recordTrackEdit } = await import('../src/services/editor/songSettingsCommands')
+      const { setClefFrom } = await import('../src/utils/clefs')
+      const { blockId } = await cursorNow()
+      recordTrackEdit('Clef', 0, () => setClefFrom(Song.tracks[0], blockId, 'bass'))
+    },
+  },
+]
 
 const COMMANDS: Key[] = [
   { key: '<add bar>', run: async () => (await structure()).addBlock() },
@@ -132,6 +210,18 @@ const KEYS: Key[] = [
   ctrl('z'),
   ctrl('y'),
   ...COMMANDS,
+  ...SECTION_COMMANDS,
+]
+
+/** Sections and what makes moving them hard: ties over bar lines, repeats, time signatures. */
+const SECTION_KEYS: Key[] = [
+  ...SECTION_COMMANDS,
+  ...['5', 'l', 'r', 'w', 'ArrowLeft', 'ArrowRight', 'ArrowRight', 'ArrowRight'].map((key) => ({ key })),
+  { key: 'ArrowRight', init: { shiftKey: true } },
+  ctrl('z'),
+  ctrl('y'),
+  ctrl('v', true),
+  ...COMMANDS,
 ]
 
 /** Only what changes lengths: short notes, dots and tuplets on top of each other. */
@@ -165,7 +255,8 @@ function fingerprint(): string {
   return JSON.stringify(
     {
       meta: toRaw(Song.measureMeta),
-      tracks: toRaw(Song.tracks).map(({ drumMap, numStrings, strings }) => ({
+      tracks: toRaw(Song.tracks).map(({ drumMap, numStrings, strings, clefs }) => ({
+        clefs,
         drumMap,
         numStrings,
         strings,
@@ -269,6 +360,7 @@ async function setUpSong(loaded: boolean) {
   // The clipboard is module state: start every run with the same content (bar 2's rest).
   Object.assign(selection.cursor, { trackId: 0, voiceId: 0, blockId: 2, beatId: 0, string: 0 })
   ;(await import('../src/services/editor/clipboard')).copyRange()
+  ;(await sections()).copyBars(2, 3)
   Object.assign(selection.cursor, { trackId: 0, voiceId: 0, blockId: 0, beatId: 0, string: 0 })
   selection.hasExplicitSelection = true
   return undoHistory
@@ -285,6 +377,7 @@ describe('random edit sequences (property)', () => {
   it.each([
     ['any edits', KEYS],
     ['note lengths, dots and tuplets', LENGTH_KEYS],
+    ['sections', SECTION_KEYS],
   ])(
     '%s keep the song consistent, and undo/redo everything restores both ends exactly',
     async (_name, keySet) => {

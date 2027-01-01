@@ -275,6 +275,13 @@ export interface Automation {
   visible: boolean
 }
 
+/** A chord of the song's chord line (Big win 53). */
+export interface ChordLineEntry {
+  /** from the bar start, whole note = 64 */
+  tick: number
+  name: string
+}
+
 export interface MeasureMetaInfo {
   denominator: number
   numerator: number
@@ -305,6 +312,11 @@ export interface MeasureMetaInfo {
   keySignature: number
   /** The key is minor (A minor rather than C for 0); absent for major. */
   keyMinor?: boolean
+  /**
+   * The chord line: the chords that start in this bar, by `tick`. Absent = none, the chord
+   * before carries on. They belong to the song, not to a track (`utils/chordLine.ts`).
+   */
+  chords?: ChordLineEntry[]
   automations: Automation[]
 }
 
