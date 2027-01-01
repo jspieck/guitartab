@@ -65,7 +65,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, defineAsyncComponent, nextTick, ref } from 'vue'
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, ref } from 'vue'
 import AppIcon from '../AppIcon.vue'
 import { vHint } from '../../composables/vHint'
 import { songState } from '../../stores/songState'
@@ -75,6 +75,7 @@ import { sectionName, songSections, type SongSection } from '../../services/arra
 import { sectionStyle } from '../../services/arranger/sectionColors'
 import { isSectionLooped, loopBars, toggleSectionLoop } from '../../services/sectionLoops'
 import { clearRange } from '../../services/editor/rangeSelection'
+import { typedEventBus } from '../../utils/typedEventBus'
 import { useSectionDrag, type SectionDrag } from './useSectionDrag'
 
 /**
@@ -90,6 +91,11 @@ const sectionTools = () => import('../../services/arranger/sectionCommands')
 
 const layer = ref<HTMLElement | null>(null)
 const menu = ref<{ start: number; anchor: HTMLElement; x?: number } | null>(null)
+
+// another song decides anew whether it shows its chord line
+const onSongLoaded = () => (sequencerState.chordRow = null)
+typedEventBus.on('song-loaded', onSongLoaded)
+onBeforeUnmount(() => typedEventBus.off('song-loaded', onSongLoaded))
 
 const sections = computed(() => songSections(songState.measureMeta))
 

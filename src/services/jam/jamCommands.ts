@@ -1,5 +1,7 @@
 import { toRaw } from 'vue'
 import Song, { type Chord } from '../../stores/song'
+import { songState } from '../../stores/songState'
+import { chordNamesPerBar, hasChordLine } from '../../utils/chordLine'
 import { editTransaction, executeCommand } from '../editor/editCommands'
 import { insertBars } from '../editor/measureStructureCommands'
 import { addTracksCommand, freeChannels } from '../trackInsertion'
@@ -46,8 +48,10 @@ export function songChordLibrary(): Map<string, Chord> {
   return library
 }
 
-/** The song's chords (`beat.chord`) as progression text, from the track with the most of them. */
+/** The song's chords as progression text: its chord line, else the track with the most names (`beat.chord`). */
 export function songChordProgression(): string {
+  const metas = toRaw(songState).measureMeta
+  if (hasChordLine(metas)) return progressionFromChordNames(chordNamesPerBar(metas))
   const perTrack = toRaw(Song.measures).map((bars) =>
     bars.map((voices) =>
       (voices ?? []).flatMap((beats) =>

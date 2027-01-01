@@ -68,11 +68,14 @@ const onSection = (
   run: async () => {
     const commands = await sections()
     const section = commands.sectionOfBar((await cursorNow()).blockId)
-    if (section != null && Song.numMeasures < 40) run(commands, section.startBlock, section.endBlock)
+    if (section != null && Song.numMeasures < 40) await run(commands, section.startBlock, section.endBlock)
   },
 })
 
 /** Sections (Big win 53) and the bar settings that have to come along with moved bars. */
+type ChordLineModule = typeof import('../src/services/arranger/chordLineCommands')
+const chordLine = (): Promise<ChordLineModule> => import('../src/services/arranger/chordLineCommands')
+
 const SECTION_COMMANDS: Key[] = [
   {
     key: '<section here>',
@@ -114,11 +117,26 @@ const SECTION_COMMANDS: Key[] = [
     run: async () => editBar((await cursorNow()).blockId, (meta) => (meta.repeatAlternative = 1)),
   },
   { key: '<tempo>', run: async () => editBar((await cursorNow()).blockId, (meta) => (meta.bpm = 130)) },
-  {
-    key: '<chord>',
-    run: async () =>
-      editBar((await cursorNow()).blockId, (meta) => (meta.chords = [{ tick: 16, name: 'Am' }])),
-  },
+  onSection('chord', async (_, first) => (await chordLine()).writeChord(first * 64 + 16, 'Am')),
+  onSection('chord with its length', async (_, first, end) =>
+    (await chordLine()).writeChord(first * 64, 'F#m7', { end: end * 64 - 32 }),
+  ),
+  ...(
+    [
+      ['longer chord', (c, { start, end }) => c.setChordEnd(start, end + 16)],
+      ['shorter chord', (c, { start, end }) => c.setChordEnd(start, end - 16)],
+      ['delete chord', (c, { start }) => c.deleteChord(start)],
+    ] as [string, (c: ChordLineModule, span: { start: number; end: number }) => void][]
+  ).map(([name, run]) => ({
+    key: `<${name}>`,
+    run: async () => {
+      const { chordSpans } = await import('../src/utils/chordLine')
+      const spans = chordSpans(toRaw(Song.measureMeta))
+      const span = spans[(await cursorNow()).blockId % Math.max(1, spans.length)]
+      if (span) run(await chordLine(), span)
+    },
+  })),
+  { key: '<fill chord line>', run: async () => void (await chordLine()).fillChordLine() },
   {
     key: '<clef>',
     run: async () => {

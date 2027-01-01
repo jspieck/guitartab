@@ -1,6 +1,7 @@
 import { toRaw } from 'vue'
 import Song, { type Beat, type Chord, type Note, type Track } from '../../stores/song'
 import { showNotification } from '../../stores/notificationState'
+import { chordNamesPerBar, hasChordLine } from '../../utils/chordLine'
 import Duration from '../../utils/duration'
 import { maxFretFor } from '../../utils/keyboardShortcuts'
 import {
@@ -546,8 +547,9 @@ export interface SongTransposeOptions {
   capos?: Record<number, number>
 }
 
-/** Every chord name of the song, once per occurrence, in order (the shown track's first). */
+/** Every chord name of the song, once per occurrence, in order: the chord line, else a track's (the shown one first). */
 export function songChordNames(): string[] {
+  if (hasChordLine(Song.measureMeta)) return chordNamesPerBar(Song.measureMeta).flat()
   const order = [Song.currentTrackId, ...Song.tracks.map((_, trackId) => trackId)]
   for (const trackId of order) {
     const names = toRaw(Song.measures[trackId] ?? []).flatMap((voices) =>
@@ -640,7 +642,10 @@ export function transposeSong(options: SongTransposeOptions): ArrangeResult {
           if (!isDrumTrack(trackId)) moved += transposeTrack(trackId, options, flats, plans)
         }
         for (const meta of Song.measureMeta) {
-          if (meta != null) meta.keySignature = transposeKeyFifths(meta.keySignature ?? 0, semitones)
+          if (meta == null) continue
+          meta.keySignature = transposeKeyFifths(meta.keySignature ?? 0, semitones)
+          // the song's chord line (Big win 53)
+          for (const entry of meta.chords ?? []) entry.name = transposeChordName(entry.name, semitones, flats)
         }
       },
     )

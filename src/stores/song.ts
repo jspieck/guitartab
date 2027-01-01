@@ -321,6 +321,7 @@ export type {
   Bend,
   TremoloBar,
   Chord,
+  ChordLineEntry,
   Marker,
   DirectionTarget,
   DirectionJump,

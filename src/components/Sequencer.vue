@@ -49,24 +49,10 @@
                         <span id="instrumentLabelMaster" class="seqRow__name">Master</span>
                         <span></span>
                         <Fader :fader-id="0" ref="masterFaderRef" label="Master volume" v-hint="'Master volume'" />
-                        <template v-if="showEffects">
-                            <!-- the master has no sends: their column titles sit here, over the knobs -->
-                            <div class="seqRow__sends seqRow__sendTitles" aria-hidden="true">
-                                <span class="seqSend">Pan</span><span class="seqSend">Rev</span><span class="seqSend">Cho</span>
-                            </div>
-                            <div class="seqRow__inserts">
-                                <button id="masterEq" type="button" class="seqFx" :class="{ fxActive: eqActive }" :aria-pressed="eqActive"
-                                    aria-label="EQ: master equalizer"
-                                    v-hint="`Master equalizer: shape the tone of the whole song${eqActive ? '' : ' (flat)'}`"
-                                    @click="toggleInsertPanel(DIALOGS.EQUALIZER, null)">EQ</button>
-                                <button id="masterComp" type="button" class="seqFx" :class="{ fxActive: compressorActive }" :aria-pressed="compressorActive"
-                                    aria-label="Comp: master compressor"
-                                    v-hint="`Master compressor: even out loud and quiet parts${compressorActive ? '' : ' (bypassed)'}`"
-                                    @click="toggleInsertPanel(DIALOGS.COMPRESSOR, null)">Comp</button>
-                            </div>
-                        </template>
+                        <TrackEffects v-if="showEffects" :track-id="null" name="Master" />
                         <span class="seqRow__menu"></span>
                     </div>
+                    <ChordRowLabel v-if="chordRow" :show-effects="showEffects" />
                     <RecordingRow v-if="recordingLink.current" :link="recordingLink.current" :show-effects="showEffects" />
                     <div v-for="(track, trackId) in reactiveSongData.tracks" :key="trackId" class="seqRow disable-select"
                         :class="{ 'seqRow--active': activeInstrumentIndex === trackId }" @click="handleRowClick($event, trackId)">
@@ -100,48 +86,8 @@
                         <!-- Fader ids: 0 is the master, tracks count from 1. -->
                         <Fader :fader-id="trackId + 1" :label="`${instrumentLabelName[trackId]} volume`" :ref="(el: any) => { if (el) setFaderRef(el); }"
                             v-hint="`${instrumentLabelName[trackId]} volume: ${formatAmount(reactiveSongData.playBackInstrument[trackId]?.volume ?? 0)}`"/>
-                        <!-- Effect columns: sends (pan, reverb, chorus; titled in the master row) and the
-                             inserts (lit while the effect changes the sound; a click opens its panel). -->
-                        <template v-if="showEffects">
-                        <div class="seqRow__sends">
-                            <span class="seqSend">
-                                <RotaryKnob class="seqKnob" :size="20" :show-value="false"
-                                    :model-value="reactiveSongData.playBackInstrument[trackId]?.balance ?? 64" :min="0" :max="127"
-                                    bipolar :default-value="64" :format="formatPan" :aria-label="`${instrumentLabelName[trackId]} pan`"
-                                    v-hint="`${instrumentLabelName[trackId]} pan: ${formatPan(reactiveSongData.playBackInstrument[trackId]?.balance ?? 64)}${KNOB_HELP}`"
-                                    @update:model-value="panKnobRotate($event, trackId)" />
-                            </span>
-                            <span class="seqSend">
-                                <RotaryKnob class="seqKnob" :size="20" :show-value="false"
-                                    :model-value="reactiveSongData.playBackInstrument[trackId]?.reverb ?? 0" :min="0" :max="127"
-                                    :default-value="0" :format="formatAmount" :aria-label="`${instrumentLabelName[trackId]} reverb`"
-                                    v-hint="`${instrumentLabelName[trackId]} reverb (room): ${formatAmount(reactiveSongData.playBackInstrument[trackId]?.reverb ?? 0)}${KNOB_HELP}`"
-                                    @update:model-value="reverbKnobRotate($event, trackId)" />
-                            </span>
-                            <span class="seqSend">
-                                <RotaryKnob class="seqKnob" :size="20" :show-value="false"
-                                    :model-value="reactiveSongData.playBackInstrument[trackId]?.chorus ?? 0" :min="0" :max="127"
-                                    :default-value="0" :format="formatAmount" :aria-label="`${instrumentLabelName[trackId]} chorus`"
-                                    v-hint="`${instrumentLabelName[trackId]} chorus (shimmer): ${formatAmount(reactiveSongData.playBackInstrument[trackId]?.chorus ?? 0)}${KNOB_HELP}`"
-                                    @update:model-value="chorusKnobRotate($event, trackId)" />
-                            </span>
-                        </div>
-                            <div class="seqRow__inserts">
-                                <button :id="`trackAmp_${trackId}`" type="button" class="seqFx" data-amp-opener
-                                    :class="{ fxActive: ampOn(trackId) }" :aria-pressed="ampOn(trackId)"
-                                    :aria-label="`Amp of ${instrumentLabelName[trackId]}`"
-                                    v-hint="`${instrumentLabelName[trackId]} amp: ${ampOn(trackId) ? 'on' : 'off'} · click for drive, tone and cabinet`"
-                                    @click="openAmpPanel($event, trackId)">Amp</button>
-                                <button :id="`trackEq_${trackId}`" type="button" class="seqFx" :class="{ fxActive: eqOn(trackId) }"
-                                    :aria-pressed="eqOn(trackId)" :aria-label="`EQ: equalizer of ${instrumentLabelName[trackId]}`"
-                                    v-hint="`${instrumentLabelName[trackId]} equalizer${eqOn(trackId) ? '' : ' (flat)'}`"
-                                    @click="toggleInsertPanel(DIALOGS.EQUALIZER, trackId)">EQ</button>
-                                <button :id="`trackComp_${trackId}`" type="button" class="seqFx" :class="{ fxActive: compOn(trackId) }"
-                                    :aria-pressed="compOn(trackId)" :aria-label="`Comp: compressor of ${instrumentLabelName[trackId]}`"
-                                    v-hint="`${instrumentLabelName[trackId]} compressor${compOn(trackId) ? '' : ' (off)'}`"
-                                    @click="toggleInsertPanel(DIALOGS.COMPRESSOR, trackId)">Comp</button>
-                            </div>
-                        </template>
+                        <!-- Effect columns: pan, reverb, chorus and the inserts. -->
+                        <TrackEffects v-if="showEffects" :track-id="trackId" :name="instrumentLabelName[trackId]" @amp="openAmpPanel($event, trackId)" />
                         <!-- settings, instrument and delete, in a menu (TrackRowMenu) -->
                         <button :id="`instrumentChange_${trackId}`" type="button" class="seqRow__menu instrumentChange seq-icon-button"
                             :aria-label="`${instrumentLabelName[trackId]} track menu`" aria-haspopup="menu"
@@ -178,6 +124,7 @@
                             <!-- The song's sections as blocks (Big win 53); phones have no sequencer. -->
                             <ArrangerLayer v-if="!layoutModeState.compact" :bars="numBlocks" :bar-width="barWidth" :height="indicatorLineHeight" />
                         </div>
+                        <div v-if="chordRow" class="sequencerOneBlock"><ChordRow :bars="numBlocks" :bar-width="barWidth" /></div>
                         <div v-if="recordingLink.current" id="recordingRowMain" class="sequencerOneBlock seqGridRow"
                             @click="sequencerClick($event, reactiveSongData.currentTrackId, reactiveSongData.currentVoiceId)"
                             @mousedown="sequencerMouseDown" @mouseup="sequencerMouseUp" @mousemove="sequencerMouseMove">
@@ -206,20 +153,11 @@ import { instrumentIconSrc } from '../data/instrumentData';
 import { computed, defineAsyncComponent, ref, onMounted, onUpdated, onBeforeUnmount, watch, nextTick } from 'vue';
 import fastdom from '../utils/frameTasks';
 import Settings, { DEFAULT_SEQUENCER_HEIGHT } from '../stores/settingsState';
-import { audioGraph } from '../services/audio/audioGraph';
 import { applyRangeAsLoop, clearRange, startRange, extendRange } from '../services/editor/rangeSelection';
 import playback from '../services/playback';
 import { typedEventBus } from '../utils/typedEventBus';
-import {
-    DIALOGS, closeDialog, isDialogOpen, loadDialogHandlers, openDialog, toggleDialog, type DialogDefinition,
-} from '../services/dialogs/dialogs';
-import type { PlainModalHandler } from '../services/dialogs/baseModalHandler';
-import { masterEqualizer } from '../services/audio/masterEqualizer';
-import { masterCompressor } from '../services/audio/masterCompressor';
+import { DIALOGS, isDialogOpen, toggleDialog } from '../services/dialogs/dialogs';
 import editorCore from '../services/editor/editorCore';
-import RotaryKnob from './audio/RotaryKnob.vue';
-import { trackAmp } from '../services/audio/ampModel';
-import { trackCompressorActive, trackEqActive } from '../services/audio/trackInserts';
 import SequenceMarker from './SequenceMarker.vue';
 import Fader from './Fader.vue';
 import { openAddTrack, openChangeInstrument } from '../services/editor/trackActions';
@@ -233,6 +171,8 @@ import { layoutModeState } from '../stores/layoutModeState';
 import { isPresetLoading, soundFontState } from '../stores/soundFontState';
 import { trackPresetKey } from '../services/audio/samplePlayer';
 
+// Only while FX is on.
+const TrackEffects = defineAsyncComponent(() => import('./audio/TrackEffects.vue'));
 // On demand: opened from the Amp column; it kept 6 KB in the startup set.
 const TrackAmpPanel = defineAsyncComponent(() => import('./audio/TrackAmpPanel.vue'));
 // The song's linked recording (Big win 27), only for songs that have one.
@@ -240,6 +180,8 @@ const RecordingRow = defineAsyncComponent(() => import('./practice/RecordingRow.
 const RecordingRowWave = defineAsyncComponent(() => import('./practice/RecordingRowWave.vue'));
 // Section blocks, their menus and the Arrange menu.
 const ArrangerLayer = defineAsyncComponent(() => import('./arranger/ArrangerLayer.vue'));
+const ChordRow = defineAsyncComponent(() => import('./arranger/ChordRow.vue'));
+const ChordRowLabel = defineAsyncComponent(() => import('./arranger/ChordRowLabel.vue'));
 // Opened by a click, so not part of the startup set.
 const TrackRowMenu = defineAsyncComponent(() => import('./TrackRowMenu.vue'));
 
@@ -257,9 +199,11 @@ const colorPalette = ['#F8B195', '#F67280', '#C06C84', '#6C5B7B', '#355C7D', '#9
 const rowHeight = 30;
 /** A bar's width; the Arrange menu zooms it. */
 const barWidth = computed(() => sequencerState.barWidth);
-/** Where the track rows start: under the master and, if there is one, the recording. */
-const tracksTop = computed(() => rowHeight + (recordingLink.current ? rowHeight : 0));
-const KNOB_HELP = ' · drag up/down or scroll to change, double-click to reset';
+/** Where the track rows start: under the master, the chord line and the recording. */
+const tracksTop = computed(() => rowHeight * (1 + Number(chordRow.value) + Number(recordingLink.current != null)));
+/** The song's chord line has a row when it has chords, or when the Arrange menu shows it. */
+const chordRow = computed(() => !layoutModeState.compact
+    && (sequencerState.chordRow ?? reactiveSongData.measureMeta.some((meta) => meta.chords?.length)));
 
 let sequencerMouseDownClientX = 0;
 let sequencerClickDown = false;
@@ -326,21 +270,6 @@ function resetSequencerHeight() {
     Settings.sequencerHeight = DEFAULT_SEQUENCER_HEIGHT;
 }
 
-/**
- * The EQ/Comp buttons of the master (trackId null) and the track rows. The panels are shared
- * with the mixer's channel strips: one open on another channel switches instead of closing.
- */
-async function toggleInsertPanel(dialog: DialogDefinition, trackId: number | null) {
-    const { getDialogHandler } = await loadDialogHandlers();
-    const params = getDialogHandler<PlainModalHandler<{ trackId?: number | null }>>(dialog.id).params.value;
-    if (isDialogOpen(dialog.id) && (params?.trackId ?? null) === trackId) closeDialog(dialog);
-    else await openDialog(dialog, { trackId });
-}
-const eqActive = computed(() => !masterEqualizer.isFlat());
-const compressorActive = computed(() => !masterCompressor.bypass.value);
-// Song.tracks is reactive, so these follow undo, imports and the panels.
-const eqOn = (trackId: number) => reactiveSongData.tracks[trackId] != null && trackEqActive(trackId);
-const compOn = (trackId: number) => reactiveSongData.tracks[trackId] != null && trackCompressorActive(trackId);
 const sequencerMinimized = ref(false);
 const blockIntervalStart = computed(() => sequencerState.rangeStart);
 const blockIntervalEnd = computed(() => sequencerState.rangeEnd);
@@ -503,38 +432,6 @@ function toggleTrackFlag(trackId: number, flag: 'mute' | 'solo') {
     syncSongData();
 }
 
-function panKnobRotate(scaled: number, trackId: number) {
-    if (!reactiveSongData.playBackInstrument || !reactiveSongData.playBackInstrument[trackId]) {
-        return;
-    }
-    editorCore.setPlayBackInstrumentEffect(trackId, 'balance', scaled);
-    audioGraph.setEffectGain(trackId, scaled, 'pan');
-    syncSongData();
-}
-
-function reverbKnobRotate(scaled: number, trackId: number) {
-    if (!reactiveSongData.playBackInstrument || !reactiveSongData.playBackInstrument[trackId]) {
-        return;
-    }
-    editorCore.setPlayBackInstrumentEffect(trackId, 'reverb', scaled);
-    audioGraph.setEffectGain(trackId, scaled, 'reverb');
-    syncSongData();
-}
-
-function chorusKnobRotate(scaled: number, trackId: number) {
-    if (!reactiveSongData.playBackInstrument || !reactiveSongData.playBackInstrument[trackId]) {
-        return;
-    }
-    editorCore.setPlayBackInstrumentEffect(trackId, 'chorus', scaled);
-    audioGraph.setEffectGain(trackId, scaled, 'chorus');
-    syncSongData();
-}
-
-// Song.tracks and the channels are reactive, so the buttons light up after an import or undo too.
-function ampOn(trackId: number): boolean {
-    return reactiveSongData.tracks[trackId] != null && trackAmp(trackId).enabled;
-}
-
 const ampPanel = ref<{ trackId: number; anchor: DOMRect } | null>(null);
 
 function openAmpPanel(event: MouseEvent, trackId: number) {
@@ -557,12 +454,6 @@ function closeAmpPanel() {
     ampPanel.value = null;
     // back to the button that opened it, for keyboard users
     if (trackId != null) nextTick(() => document.getElementById(`trackAmp_${trackId}`)?.focus());
-}
-
-function formatPan(value: number): string {
-    const pan = Math.round(((value - 64) / 63) * 100);
-    if (Math.abs(pan) < 2) return 'Center';
-    return `${pan < 0 ? 'L' : 'R'} ${Math.abs(pan)}`;
 }
 
 function formatAmount(value: number): string {

@@ -173,6 +173,18 @@ const MODULE_CHUNKS: Record<string, string[]> = {
     '/src/services/audio/soundFont/sf3.ts',
     '/src/services/audio/soundFont/banks.ts',
   ],
+  // Music theory (Big win 44): chord names and tones, keys, scales, harmony, next chords, the
+  // key and chord at a position, the fretboard overlay's setting. Shared by the jam, the
+  // writing helpers, the fretboard dock, the guitar and chord dialogs; never at startup.
+  'music-theory': [
+    '/src/utils/musicTheory.ts',
+    '/src/utils/chordLine.ts',
+    '/src/services/harmonyContext.ts',
+    // picking chords (the jam and the chord line)
+    '/src/services/jam/chordPalette.ts',
+    '/src/services/jam/chordProgression.ts',
+    '/src/stores/scaleOverlayState.ts',
+  ],
   // Backing tracks from a chord progression (Big win 39): parser, styles, generator, commands.
   // Loaded by the Jam dialog.
   jam: ['/src/services/jam/'],
@@ -199,15 +211,18 @@ const MODULE_CHUNKS: Record<string, string[]> = {
     '/src/services/arranger/songSections.ts',
     '/src/services/arranger/sectionColors.ts',
   ],
-  arranger: ['/src/services/arranger/', '/src/components/arranger/'],
-  // Music theory (Big win 44): chord names and tones, keys, scales, harmony, next chords, the
-  // key and chord at a position, the fretboard overlay's setting. Shared by the jam, the
-  // writing helpers, the fretboard dock, the guitar and chord dialogs; never at startup.
-  'music-theory': [
-    '/src/utils/musicTheory.ts',
-    '/src/services/harmonyContext.ts',
-    '/src/stores/scaleOverlayState.ts',
+  // The sequencer's effect columns (FX), and the knob they share with the mixer.
+  'track-effects': ['/src/components/audio/TrackEffects.vue', '/src/components/audio/RotaryKnob.vue'],
+  // The chord line: its row in the sequencer (songs that have one), the picker, its dialog.
+  'chord-line': [
+    '/src/services/arranger/chordLineCommands.ts',
+    '/src/utils/chordSubstitutions.ts',
+    '/src/components/arranger/Chord',
+    '/src/components/arranger/chordRowState.ts',
+    '/src/components/arranger/ChipRow.vue',
+    '/src/components/arranger/SeqPopover.vue',
   ],
+  arranger: ['/src/services/arranger/', '/src/components/arranger/'],
   // Writing helpers (Big win 44): harmonize a selection, a bass line from the chords.
   // Loaded by the Write a part dialog.
   writing: ['/src/services/writing/'],
@@ -387,7 +402,6 @@ function manualChunks(id: string): string | undefined {
     normalizedId.includes('/src/components/Sequencer.vue') ||
     normalizedId.includes('/src/components/Fader.vue') ||
     normalizedId.includes('/src/components/Knob.vue') ||
-    normalizedId.includes('/src/components/audio/RotaryKnob.vue') ||
     normalizedId.includes('/src/components/PracticeControls.vue') ||
     // used by the sequencer and the lazy section blocks
     normalizedId.includes('/src/composables/vHint.ts') ||

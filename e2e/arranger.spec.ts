@@ -1,5 +1,6 @@
 import { expect, test, type Page } from './test'
 import { waitForEditorShell } from './helpers'
+import { expectNoAxeViolations } from './axe'
 
 /** The song's sections as `name:bars`. */
 const sections = (page: Page) =>
@@ -137,4 +138,116 @@ test('a song form lays out an empty song; without sections there are no blocks',
   await expect(page.locator('.seq-section')).toHaveCount(5)
   await undo(page)
   await expect(page.locator('.seq-section')).toHaveCount(0)
+})
+
+test.describe('chord line', () => {
+  const line = (page: Page) =>
+    page.evaluate(async () => {
+      const { default: Song } = await import('/src/stores/song.ts')
+      const { chordSpans } = await import('/src/utils/chordLine.ts')
+      return chordSpans(Song.measureMeta).map(({ name, start, end }) => `${name}:${start / 16}-${end / 16}`)
+    })
+  const blocks = (page: Page) => page.locator('.chord-block')
+
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await waitForEditorShell(page, { demo: 'arrangement' })
+    // a song without one has no row until it is asked for
+    await expect(page.locator('#sequencerArrange')).toBeVisible()
+    await expect(page.locator('#chordRowLabel')).toHaveCount(0)
+    await page.locator('#sequencerArrange').click()
+    await page.locator('#arrangeChordRow').click()
+    await expect(page.locator('.chord-row')).toBeVisible()
+  })
+
+  test('writes chords by typing and picking; the tries are one undo step', async ({ page }) => {
+    const row = (await page.locator('.chord-row').boundingBox())!
+    await page.mouse.click(row.x + (row.width * 2.5) / 14, row.y + 12)
+    const picker = page.getByRole('dialog', { name: 'Chord' })
+    await picker.getByLabel('Chord name').fill('nonsense')
+    await page.keyboard.press('Enter')
+    await expect(picker.getByRole('alert')).toBeVisible()
+    await picker.getByLabel('Chord name').fill('am')
+    await expect(picker.getByRole('button', { name: 'Am7', exact: true })).toBeVisible()
+    await page.keyboard.press('Enter')
+    await expect.poll(() => line(page)).toEqual(['Am:8-56'])
+    await picker.getByRole('button', { name: 'F IV' }).first().click()
+    await expect.poll(() => line(page)).toEqual(['F:8-56'])
+    await page.keyboard.press('Escape')
+    await expect(picker).toHaveCount(0)
+    await undo(page)
+    await expect.poll(() => line(page)).toEqual([])
+  })
+
+  test('fills from the tracks; a chord gets shorter by dragging and with the keyboard', async ({ page }) => {
+    await page.locator('#chordRowMenu').click()
+    await page.locator('#chordFill').click()
+    await expect(blocks(page)).toHaveCount(12)
+    expect((await line(page)).slice(0, 3)).toEqual(['Am:0-4', 'Fmaj7:4-8', 'C:8-12'])
+
+    const edge = (await blocks(page).first().locator('.chord-block__edge').boundingBox())!
+    await page.mouse.move(edge.x + 3, edge.y + 10)
+    await page.mouse.down()
+    await page.mouse.move(edge.x + 3 - 13, edge.y + 10, { steps: 3 })
+    await page.mouse.up()
+    await expect.poll(async () => (await line(page)).slice(0, 2)).toEqual(['Am:0-2', 'Fmaj7:2-8'])
+    await expect(page.getByRole('dialog', { name: 'Chord' })).toHaveCount(0)
+
+    await blocks(page).first().focus()
+    await page.keyboard.press('Alt+Shift+ArrowRight')
+    await expect.poll(async () => (await line(page)).slice(0, 2)).toEqual(['Am:0-3', 'Fmaj7:3-8'])
+    await page.keyboard.press('ArrowRight')
+    await expect(blocks(page).nth(1)).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('dialog', { name: 'Chord' })).toContainText('Fmaj7')
+  })
+
+  test('moves with its section and is there again after a reload', async ({ page }) => {
+    await page.locator('#chordRowMenu').click()
+    await page.locator('#chordFill').click()
+    await expect(blocks(page)).toHaveCount(12)
+    await block(page, 'Solo').locator('.beatText').focus()
+    await page.keyboard.press('Alt+ArrowLeft')
+    await expect.poll(async () => (await line(page))[4]).toBe('Dm:16-20')
+    const before = await line(page)
+    // the app's own reload (after an update) keeps the song, through the autosave's format
+    const loaded = page.waitForEvent('load')
+    await page.evaluate(async () => {
+      const { reloadKeepingSong } = await import('/src/services/songAutosave.ts')
+      setTimeout(() => void reloadKeepingSong())
+    })
+    await loaded
+    await page.waitForSelector('html[data-editor-ready]', { state: 'attached' })
+    await expect.poll(() => line(page)).toEqual(before)
+    await expect(page.locator('#chordRowLabel')).toBeVisible()
+  })
+})
+
+test('the blocks, the chord line and their menus are accessible', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await waitForEditorShell(page, { demo: 'arrangement' })
+  const checkPopover = async () => {
+    await expect(page.locator('.seq-popover')).toBeVisible()
+    await expectNoAxeViolations(page, '.seq-popover')
+  }
+  await page.locator('#sequencerArrange').click()
+  await checkPopover()
+  await page.locator('#arrangeChordRow').click()
+  await page.locator('#chordRowMenu').click()
+  await checkPopover()
+  await page.locator('#chordFill').click()
+  await page.locator('.chord-block').nth(3).click()
+  await expect(page.getByRole('dialog', { name: 'Chord' })).toBeVisible()
+  await checkPopover()
+  await expectNoAxeViolations(page, '#sequencerBar')
+  await page.keyboard.press('Escape')
+  await block(page, 'Riff').locator('.seq-section__menu').click()
+  await checkPopover()
+  await page.keyboard.press('Escape')
+  await page.evaluate(async () => {
+    const { DIALOGS, openDialog } = await import('/src/services/dialogs/dialogs.ts')
+    await openDialog(DIALOGS.CHORD_LINE)
+  })
+  await expect(page.locator('#chordLineModal')).toHaveClass(/active/)
+  await expectNoAxeViolations(page, '#chordLineModal')
 })

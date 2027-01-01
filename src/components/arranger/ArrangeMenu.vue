@@ -4,6 +4,9 @@
       <div class="seq-popover__title" role="presentation">Sections</div>
       <button id="arrangeSplit" type="button" role="menuitem" class="seq-popover__item" :disabled="startsHere" @click="form = 'split'"><AppIcon name="marker" />Start a section at this bar…</button>
       <button id="arrangeInsert" type="button" role="menuitem" class="seq-popover__item" @click="form = 'insert'"><AppIcon name="sections" />Insert an empty section here…</button>
+      <button id="arrangeChordRow" type="button" role="menuitemcheckbox" class="seq-popover__item" :aria-checked="chordRow" @click="run(() => (sequencerState.chordRow = !chordRow))">
+        <span class="seq-popover__check" aria-hidden="true">{{ chordRow ? '✓' : '' }}</span>Chord line above the tracks
+      </button>
       <div class="seq-popover__separator" role="separator" />
       <div class="seq-popover__title" role="presentation">{{ empty ? 'Start from a song form' : 'Add a song form at the end' }}</div>
       <button v-for="songForm in SONG_FORMS" :id="`arrangeForm-${songForm.id}`" :key="songForm.id" type="button" role="menuitem" class="seq-popover__item" @click="run(() => addSongForm(songForm, bluesChords))">
@@ -26,6 +29,7 @@ import { ref } from 'vue'
 import Song from '../../stores/song'
 import { selectionState } from '../../stores/selectionState'
 import { sequencerState } from '../../stores/sequencerState'
+import { hasChordLine } from '../../utils/chordLine'
 import AppIcon from '../AppIcon.vue'
 import SeqPopover from './SeqPopover.vue'
 import SectionForm from './SectionForm.vue'
@@ -55,6 +59,7 @@ const form = ref<keyof typeof FORMS | null>(null)
 
 const bar = selectionState.cursor.blockId
 const startsHere = Song.measureMeta[bar]?.marker != null
+const chordRow = sequencerState.chordRow ?? hasChordLine(Song.measureMeta)
 const empty = songIsEmpty()
 const copied = copiedBarCount()
 /** The bars marked in the sequencer or the tab, else the cursor's bar. */

@@ -9,6 +9,8 @@ export const sequencerState = reactive({
   rangeEnd: -1,
   /** A bar's width in px (zoom; components/arranger/). */
   barWidth: 30,
+  /** The chord line's row: shown, hidden, or (null) shown when the song has one. */
+  chordRow: null as boolean | null,
   /** The button the open Arrange menu hangs on. */
   arrangeMenu: null as HTMLElement | null,
 })

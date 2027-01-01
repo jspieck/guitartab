@@ -55,6 +55,9 @@ const BUDGETS_KB = {
   // Arranging for the player's hands (audit Big win 40): fingering planner, easy version,
   // transposing; loaded by the Arrange and track settings dialogs. The add-tracks command it
   // shares with the jam is its own small chunk.
+  'chord-line-': 28,
+  'track-effects-': 10,
+  'ChordLineModal-': 8,
   'arranger-view-': 12,
   'arranger-': 32,
   'arrange-': 18,
@@ -62,7 +65,7 @@ const BUDGETS_KB = {
   // Writing helpers (audit Big win 44): music theory (chord names, keys, scales, harmony, next
   // chords; 7 KB, shared with the jam, the fretboard overlay and the chord dialog) and the
   // harmonize and bass line commands (8 KB), loaded by the Write a part dialog
-  'music-theory-': 9,
+  'music-theory-': 18,
   'writing-': 10,
   // Dialog handlers, the Guitar Pro readers and fflate (audit Big win 30), all loaded on use;
   // the handlers 25 KB with the track settings' "keep the sound" of Big win 40
@@ -91,7 +94,7 @@ const BUDGETS_KB = {
   // The dialog shell; each dialog is its own chunk now (each costs ~0.4 KB of preload list here;
   // 21 KB with the share dialogs of Big win 49; 22.6 KB with the Song sheet of Big win 41;
   // 23.3 KB with the phone's sheet view of Big win 51)
-  'ModalsContainer-': 24,
+  'ModalsContainer-': 26,
   // The phone app (Big win 51): its shell (15 KB), the note pad, selecting and practice tools (20 KB), what
   // its sheets show (15 KB), and the neck it shares with the guitar dialog and the practice dock
   'phone-shell-': 18,
@@ -234,6 +237,9 @@ const LAZY_CHUNKS = [
   'arrange-',
   'arranger-',
   'arranger-view-',
+  'chord-line-',
+  'track-effects-',
+  'ChordLineModal-',
   'track-insertion-',
   'ArrangeModal-',
   'TrackRowMenu-',

@@ -1,4 +1,5 @@
-import type { Beat, ChordLineEntry, MeasureMetaInfo, Note } from '../../types/song'
+import type { Beat, MeasureMetaInfo, Note } from '../../types/song'
+import { chordsOfBar, NO_CHORD } from '../../utils/chordLine'
 import { isClef, type Clef } from '../../utils/clefs'
 import { cloneData } from '../editor/editCommands'
 
@@ -273,11 +274,9 @@ function placeTimeSignatures(
   })
 }
 
-/** Written where the chord line goes silent: the previous chord would carry on otherwise. */
-export const NO_CHORD = 'N.C.'
-
-function lastChord(chords: readonly ChordLineEntry[] | undefined): string | undefined {
-  return chords?.[chords.length - 1]?.name
+function lastChord(meta: MeasureMetaInfo): string | undefined {
+  const chords = chordsOfBar(meta)
+  return chords[chords.length - 1]?.name
 }
 
 function placeChords(
@@ -286,7 +285,7 @@ function placeChords(
   metas: MeasureMetaInfo[],
 ) {
   if (!metas.some((meta) => meta.chords?.length)) return
-  const atEnd = inEffect<string>(source.length, (bar) => lastChord(source[bar].chords), NO_CHORD)
+  const atEnd = inEffect<string>(source.length, (bar) => lastChord(source[bar]), NO_CHORD)
   let running = NO_CHORD
   items.forEach((item, position) => {
     const meta = metas[position]
@@ -294,7 +293,7 @@ function placeChords(
       const needed = item.from > 0 ? atEnd[item.from - 1] : NO_CHORD
       if (needed !== running) meta.chords = [{ tick: 0, name: needed }, ...(meta.chords ?? [])]
     }
-    running = lastChord(meta.chords) ?? running
+    running = lastChord(meta) ?? running
   })
 }
 
