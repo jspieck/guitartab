@@ -73,7 +73,7 @@
         </div>
         <p id="writingBassSource" class="writing__hint">{{ bassSource }}</p>
         <div class="writing__actions">
-          <button id="writingBass" type="button" class="modal-secondary-button" :disabled="busy || chordSource == null"
+          <button id="writingBass" type="button" class="modal-secondary-button" :disabled="busy || !(chordLine || chordSource != null)"
             @click="runBass">Add bass track</button>
         </div>
       </section>
@@ -97,6 +97,7 @@ import { orderedRange } from '../services/editor/rangeSelection'
 import { keyAt } from '../services/harmonyContext'
 import { keyFromSignature, keyName, type HarmonyInterval, type MusicalKey } from '../utils/musicTheory'
 import { harmonize, harmonyVoice, type HarmonyScope, type HarmonyTarget, type WritingResult } from '../services/writing/harmonize'
+import { hasChordLine } from '../utils/chordLine'
 import { addBassLine, chordTrack } from '../services/writing/bassLine'
 import type { BassStyle } from '../services/writing/bassPattern'
 
@@ -134,6 +135,8 @@ const hasSelection = ref(false)
 const busy = ref(false)
 const error = ref('')
 const chordSource = ref<number | null>(null)
+/** the song has a chord line: the bass follows that */
+const chordLine = ref(false)
 
 const intervalText = computed(() => {
   const where = direction.value === 1 ? 'above' : 'below'
@@ -157,9 +160,11 @@ const barKeyLabel = computed(() => {
 const chosenKey = computed<MusicalKey | null>(() => KEYS.find((one) => one.value === keyChoice.value)?.key ?? null)
 
 const bassSource = computed(() => {
-  if (chordSource.value == null) return 'The song has no chord names yet: add chords to the beats first (Chord in the toolbar).'
+  const about = 'a new 4-string bass track. Slash chords (C/E) play the note after the slash.'
+  if (chordLine.value) return `Follows the song’s chord line; ${about}`
+  if (chordSource.value == null) return 'The song has no chords yet: write them on the chord line or above the beats first.'
   const name = Song.tracks[chordSource.value]?.name || `Track ${chordSource.value + 1}`
-  return `Follows the chord names on ${name}; a new 4-string bass track. Slash chords (C/E) play the note after the slash.`
+  return `Follows the chord names on ${name}; ${about}`
 })
 
 function reset(): void {
@@ -172,6 +177,7 @@ function reset(): void {
   hasSelection.value = range != null && range[0].trackId === trackId.value
   scope.value = hasSelection.value ? 'selection' : 'track'
   chordSource.value = chordTrack()
+  chordLine.value = hasChordLine(Song.measureMeta)
 }
 
 watch(() => isDialogOpen(DIALOGS.WRITING.id), (open) => open && reset(), { immediate: true })

@@ -77,6 +77,8 @@ export interface Track {
    * instrument's clef everywhere (`utils/clefs.ts`).
    */
   clefs?: Record<number, Clef>
+  /** Bars the track is silent in, sorted (a section muted in the sequencer); absent = none (`utils/mutedBars.ts`). */
+  mutedBars?: number[]
   /**
    * Drum tracks: the General MIDI drum of each tab line, bottom line first (one string per
    * drum; a note's fret is its drum). Absent on other tracks (`utils/drumMap.ts`).
@@ -275,6 +277,13 @@ export interface Automation {
   visible: boolean
 }
 
+/** A chord of the song's chord line (Big win 53). */
+export interface ChordLineEntry {
+  /** from the bar start, whole note = 64 */
+  tick: number
+  name: string
+}
+
 export interface MeasureMetaInfo {
   denominator: number
   numerator: number
@@ -305,6 +314,11 @@ export interface MeasureMetaInfo {
   keySignature: number
   /** The key is minor (A minor rather than C for 0); absent for major. */
   keyMinor?: boolean
+  /**
+   * The chord line: the chords that start in this bar, by `tick`. Absent = none, the chord
+   * before carries on. They belong to the song, not to a track (`utils/chordLine.ts`).
+   */
+  chords?: ChordLineEntry[]
   automations: Automation[]
 }
 

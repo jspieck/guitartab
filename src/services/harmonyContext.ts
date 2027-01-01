@@ -1,12 +1,15 @@
 import { toRaw } from 'vue'
 import Song, { type Beat } from '../stores/song'
+import { songState } from '../stores/songState'
 import Duration from '../utils/duration'
+import { chordLineAt } from '../utils/chordLine'
 import { keyFifths } from '../utils/keySignature'
 import { keyFromSignature, parseChordName, type MusicalKey, type ParsedChord } from '../utils/musicTheory'
 
 /**
  * Where the song is harmonically (audit Big win 44): the key of a bar and the chord sounding
- * at a beat, read from the bar key signatures and the chord names (`beat.chord`). Used by the
+ * at a beat, read from the bar key signatures, the song's chord line (Big win 53) and, where it
+ * says nothing, the chord names on the tracks (`beat.chord`). Used by the
  * fretboard overlay, the chord dialog's suggestions and the writing commands. In the lazy
  * `music-theory` chunk.
  */
@@ -34,9 +37,10 @@ export interface FoundChord {
   /** null for a chord name that isn't a chord ("N.C."): no chord sounds there. */
   chord: ParsedChord | null
   name: string
-  trackId: number
   blockId: number
-  beatId: number
+  /** where a track names it; the chord line belongs to no track */
+  trackId?: number
+  beatId?: number
 }
 
 /**
@@ -75,7 +79,7 @@ export function trackOrder(first = Song.currentTrackId): number[] {
   return [first, ...Song.tracks.map((_, trackId) => trackId).filter((trackId) => trackId !== first)]
 }
 
-/** The chord sounding at a beat of the shown track (from any track), or null. */
+/** The chord sounding at a beat of the shown track: the song's chord line, else any track's names; or null. */
 export function chordAtBeat(
   blockId: number,
   voiceId: number,
@@ -84,5 +88,7 @@ export function chordAtBeat(
 ): FoundChord | null {
   const measures = toRaw(Song.measures) as unknown as Measures
   const beats = measures[Song.currentTrackId]?.[blockId]?.[voiceId] ?? []
+  const inLine = chordLineAt(toRaw(songState).measureMeta, blockId, beatStart(beats, beatId), before)
+  if (inLine) return { chord: parseChordName(inLine.name), name: inLine.name, blockId: inLine.bar }
   return findChord(measures, trackOrder(), blockId, beatStart(beats, beatId), before)
 }

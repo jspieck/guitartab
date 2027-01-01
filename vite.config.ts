@@ -41,10 +41,14 @@ function pagePath(name: string): string {
 const MODULE_CHUNKS: Record<string, string[]> = {
   // The shortcut table: the key handler needs it at startup, the Help sheet lists it.
   shortcuts: ['/src/utils/keyboardShortcuts.ts', '/src/stores/shortcutsHelpState.ts'],
+  // What a track keeps per bar: small helpers without imports, outside the full editor-core.
+  'track-bars': ['/src/utils/clefs.ts', '/src/utils/mutedBars.ts'],
   // The desktop toolbar. Still loaded at startup (in parallel); a named chunk so the entry
   // budget tracks the app shell. Splitting the toolbar itself is Big win 11 of the audit.
   toolbar: [
     '/src/components/Menu.vue',
+    // the sequencer's menus use it too
+    '/src/components/toolbar/menuKeyboard.ts',
     // The phone's note pad uses it too: unassigned, Rollup moved it there and every visit loaded the pad.
     '/src/composables/useToolbarState.ts',
   ],
@@ -171,6 +175,18 @@ const MODULE_CHUNKS: Record<string, string[]> = {
     '/src/services/audio/soundFont/sf3.ts',
     '/src/services/audio/soundFont/banks.ts',
   ],
+  // Music theory (Big win 44): chord names and tones, keys, scales, harmony, next chords, the
+  // key and chord at a position, the fretboard overlay's setting. Shared by the jam, the
+  // writing helpers, the fretboard dock, the guitar and chord dialogs; never at startup.
+  'music-theory': [
+    '/src/utils/musicTheory.ts',
+    '/src/utils/chordLine.ts',
+    '/src/services/harmonyContext.ts',
+    // picking chords (the jam and the chord line)
+    '/src/services/jam/chordPalette.ts',
+    '/src/services/jam/chordProgression.ts',
+    '/src/stores/scaleOverlayState.ts',
+  ],
   // Backing tracks from a chord progression (Big win 39): parser, styles, generator, commands.
   // Loaded by the Jam dialog.
   jam: ['/src/services/jam/'],
@@ -193,14 +209,28 @@ const MODULE_CHUNKS: Record<string, string[]> = {
     '/src/utils/easyVersion.ts',
     '/src/utils/songTranspose.ts',
   ],
-  // Music theory (Big win 44): chord names and tones, keys, scales, harmony, next chords, the
-  // key and chord at a position, the fretboard overlay's setting. Shared by the jam, the
-  // writing helpers, the fretboard dock, the guitar and chord dialogs; never at startup.
-  'music-theory': [
-    '/src/utils/musicTheory.ts',
-    '/src/services/harmonyContext.ts',
-    '/src/stores/scaleOverlayState.ts',
+  // Arranging the song (Big win 53). The section blocks come with the sequencer, after startup;
+  // the commands and menus with the first drag or menu.
+  'arranger-view': [
+    '/src/components/arranger/ArrangerLayer.vue',
+    '/src/components/arranger/SequencerZoom.vue',
+    '/src/components/arranger/sequencerZoom.ts',
+    '/src/components/arranger/useSectionDrag.ts',
+    '/src/services/arranger/songSections.ts',
+    '/src/services/arranger/sectionColors.ts',
   ],
+  // The sequencer's effect columns (FX), and the knob they share with the mixer.
+  'track-effects': ['/src/components/audio/TrackEffects.vue', '/src/components/audio/RotaryKnob.vue'],
+  // The chord line: its row in the sequencer (songs that have one), the picker, its dialog.
+  'chord-line': [
+    '/src/services/arranger/chordLineCommands.ts',
+    '/src/utils/chordSubstitutions.ts',
+    '/src/components/arranger/Chord',
+    '/src/components/arranger/chordRowState.ts',
+    '/src/components/arranger/ChipRow.vue',
+    '/src/components/arranger/SeqPopover.vue',
+  ],
+  arranger: ['/src/services/arranger/', '/src/components/arranger/'],
   // Writing helpers (Big win 44): harmonize a selection, a bass line from the chords.
   // Loaded by the Write a part dialog.
   writing: ['/src/services/writing/'],
@@ -378,10 +408,12 @@ function manualChunks(id: string): string | undefined {
   if (
     normalizedId.includes('/src/components/EffectsBar.vue') ||
     normalizedId.includes('/src/components/Sequencer.vue') ||
+    normalizedId.includes('/src/utils/trackColors.ts') ||
     normalizedId.includes('/src/components/Fader.vue') ||
     normalizedId.includes('/src/components/Knob.vue') ||
-    normalizedId.includes('/src/components/audio/RotaryKnob.vue') ||
     normalizedId.includes('/src/components/PracticeControls.vue') ||
+    // used by the sequencer and the lazy section blocks
+    normalizedId.includes('/src/composables/vHint.ts') ||
     normalizedId.includes('/src/components/SaveFormatMenu.vue')
   ) {
     return 'studio-ui'

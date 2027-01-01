@@ -60,6 +60,7 @@ export const DIALOGS = {
   SONG_SHEET: { id: 'songSheetModal', name: 'Song sheet' },
   ARRANGE: { id: 'arrangeModal', name: 'Arrange' },
   WRITING: { id: 'writingModal', name: 'Write' },
+  CHORD_LINE: { id: 'chordLineModal', name: 'Chord line' },
   SHARE: { id: 'shareModal', name: 'Share' },
   REPORT_SHARE: { id: 'reportShareModal', name: 'Report' },
 } as const satisfies Record<string, DialogDefinition>

@@ -60,6 +60,12 @@ export const PHONE_MENU_ENTRIES: Readonly<Record<PhoneMenuSection, readonly Phon
   song: [
     fromAction('compactSongInfo', 'info', 'Title, artist, info', 'info'),
     fromAction('compactSongSheet', 'songSheet', 'Chords and lyrics', 'lyrics'),
+    {
+      id: 'compactChordLine',
+      label: 'Chord line',
+      icon: 'slash-beat',
+      run: () => void openDialog(DIALOGS.CHORD_LINE),
+    },
     fromAction('compactChordLibrary', 'chordManagerButton', 'Chord library', 'chords'),
     fromAction('compactGrooves', 'grooves', 'Drum grooves', 'metronome'),
   ],

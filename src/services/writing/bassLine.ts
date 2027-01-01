@@ -1,5 +1,6 @@
 import { toRaw } from 'vue'
 import Song, { type Beat } from '../../stores/song'
+import { chordsOfBar, hasChordLine } from '../../utils/chordLine'
 import Duration from '../../utils/duration'
 import { planFingering, type FretInstrument } from '../../utils/fingering'
 import { BASS, track } from '../../data/songBuilder'
@@ -13,13 +14,17 @@ import type { WritingResult } from './harmonize'
 
 /**
  * A bass line from the song's chord names (audit Big win 44), written to a new bass track:
- * the chords of the first track that has any (the shown one first), a bass note pattern per
+ * the song's chord line, else the names on the first track that has any (the shown one first), a
+ * bass note pattern per
  * style (`bassPattern.ts`), fingered on a 4-string bass. One undo step.
  */
 
 const BASS_NECK: FretInstrument = { tuning: BASS, capo: 0, maxFret: 17 }
 /** Chord changes snap to sixteenths (a chord on a triplet beat moves to the nearest one). */
 const SNAP = 4
+
+/** Whether the song says its chords: in its chord line or as names on a track. */
+export const songHasChords = (): boolean => hasChordLine(Song.measureMeta) || chordTrack() != null
 
 /** The track whose chord names the bass follows: the shown one if it has any, else the first that does. */
 export function chordTrack(): number | null {
@@ -33,23 +38,30 @@ export function chordTrack(): number | null {
   )
 }
 
-/** The chord changes of every bar, read from `trackId`'s chord names; a chord lasts until the next. */
-export function songChordBars(trackId: number): BarChords[] {
+/**
+ * The chord changes of every bar: the song's chord line, or the chord names of `trackId` for a
+ * song without one. A chord lasts until the next.
+ */
+export function songChordBars(trackId: number | null = chordTrack()): BarChords[] {
   const measures = toRaw(Song.measures)
+  const line = hasChordLine(Song.measureMeta)
+  const named = (blockId: number): { start: number; name?: string }[] => {
+    if (line) return chordsOfBar(Song.measureMeta[blockId]).map(({ tick, name }) => ({ start: tick, name }))
+    const beats = toRaw(measures[trackId ?? -1]?.[blockId]?.[0]) ?? []
+    return beatStarts(beats).map((start, beatId) => ({ start, name: beats[beatId]?.chord?.name?.trim() }))
+  }
   // undefined until the first chord name: the bass rests before it
   let current: ChordChange | undefined
   return Song.measureMeta.map((meta, blockId) => {
     const ticks = Duration.getDurationOfBar(meta)
     const changes: ChordChange[] = current != null ? [{ at: 0, chord: current.chord }] : []
-    const beats = toRaw(measures[trackId]?.[blockId]?.[0]) ?? []
-    beatStarts(beats).forEach((start, beatId) => {
-      const name = beats[beatId]?.chord?.name?.trim()
+    for (const { start, name } of named(blockId)) {
       const at = Math.round(start / SNAP) * SNAP
-      if (!name || at >= ticks) return
+      if (!name || at >= ticks) continue
       const change = { at, chord: parseChordName(name) }
       if (changes[changes.length - 1]?.at === at) changes[changes.length - 1] = change
       else changes.push(change)
-    })
+    }
     current = changes[changes.length - 1] ?? current
     return { ticks, beatTicks: beatTicksOf(meta.numerator, meta.denominator), changes }
   })
@@ -59,16 +71,15 @@ const STYLE_NAMES: Record<BassStyle, string> = { roots: 'roots', rootFifth: 'roo
 
 /** Adds a bass track playing the chords in `style`: one undo step. */
 export function addBassLine(style: BassStyle): WritingResult {
-  const source = chordTrack()
-  if (source == null)
+  if (!songHasChords())
     return {
       notes: 0,
       folded: 0,
       dropped: 0,
       trackId: Song.currentTrackId,
-      error: 'The song has no chord names yet. Add chords to the beats first (Chord in the toolbar).',
+      error: 'The song has no chord names yet. Write them on the chord line or above the beats first.',
     }
-  const events = bassLine(songChordBars(source), style)
+  const events = bassLine(songChordBars(), style)
   const stringCount = BASS.length
   // Long notes become tied note values; each piece is a beat.
   const pieces: { beat: Beat; pitch: number | null; tied: boolean }[][] = events.map((bar) =>
