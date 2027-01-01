@@ -61,6 +61,7 @@ function makeTab(bus: ReturnType<typeof makeBus>, id: string, content: string) {
     reason: null as ReadOnlyReason | null,
     leave: null as (() => void) | null,
     loads: 0,
+    playing: false,
   }
   const mode: ReadOnlyMode = {
     reason: () => state.reason,
@@ -78,6 +79,11 @@ function makeTab(bus: ReturnType<typeof makeBus>, id: string, content: string) {
       state.loads += 1
       state.content = document.split('%%%').slice(0, 6).join('%%%')
       holder.sync?.songLoaded()
+    },
+    stopPlaying: () => {
+      const was = state.playing
+      state.playing = false
+      return was
     },
   }
   const sync = new TabSync(bus.channel(), song, id, mode)
@@ -102,6 +108,18 @@ describe('two tabs on one song (Big win 22)', () => {
     second.sync.songLoaded()
     expect(first.state.reason).toBeNull()
     expect(second.state.reason).toBe('other-tab')
+  })
+
+  it('stops the other tabs when one starts playing, whatever their songs', () => {
+    const bus = makeBus()
+    const first = makeTab(bus, 'a', SONG)
+    const second = makeTab(bus, 'b', EDITED)
+    first.state.playing = true
+    second.state.playing = true
+    second.sync.playing()
+    expect(first.state.playing).toBe(false)
+    expect(second.state.playing).toBe(true)
+    expect(notificationState.text).toContain('another tab started playing')
   })
 
   it('leaves a tab with another song alone', () => {

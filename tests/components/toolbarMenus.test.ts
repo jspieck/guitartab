@@ -89,14 +89,12 @@ describe('PracticeControls', () => {
     wrapper = mount(PracticeControls, { attachTo: document.body })
   })
 
-  it('changes playback speed and toggles metronome and count-in', async () => {
+  it('changes playback speed and toggles the metronome', async () => {
     await wrapper!.get('#playbackSpeed').setValue('0.75')
     expect(practiceState.playbackRate).toBe(0.75)
     await wrapper!.get('#metronomeToggle').trigger('click')
     expect(practiceState.metronome).toBe(true)
     expect(wrapper!.get('#metronomeToggle').attributes('aria-pressed')).toBe('true')
-    await wrapper!.get('#countInToggle').trigger('click')
-    expect(practiceState.countIn).toBe(true)
   })
 
   it('shows the speed trainer settings outside the toolbar and binds them', async () => {

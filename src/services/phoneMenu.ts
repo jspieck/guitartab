@@ -102,6 +102,7 @@ export const PHONE_CONTROLS: Readonly<Record<string, { at: PhoneControlPlace; se
   tunerButton: { at: 'practice', selector: '#compactTuner' },
   zoomIn: { at: 'songSheet', selector: '#compactZoomIn' },
   zoomOut: { at: 'songSheet', selector: '#compactZoomOut' },
+  notationToggle: { at: 'sheetView', selector: '#notationMode-both' },
   tiedParenthesesToggle: { at: 'sheetView', selector: '#viewOption-tiedParenthesesToggle' },
   rhythmStemsToggle: { at: 'sheetView', selector: '#viewOption-rhythmStemsToggle' },
   multiRestToggle: { at: 'sheetView', selector: '#viewOption-multiRestToggle' },

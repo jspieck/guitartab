@@ -1,6 +1,6 @@
 import { expect, test } from './test'
 import { expectNoAxeViolations } from './axe'
-import { waitForEditorShell } from './helpers'
+import { runFromMenu, waitForEditorShell } from './helpers'
 
 // Song from audio (a trial, dev server only): a synthesized recording of plucked strings, through
 // the note recognition in its worker, to a song that plays with the recording.
@@ -64,7 +64,7 @@ function wav(...channels: Float64Array[]): Buffer {
 
 test('turns a recording into a song that plays with it', async ({ page }) => {
   await waitForEditorShell(page)
-  await page.locator('#exampleSongs').click()
+  await runFromMenu(page, 'exampleSongs')
   await page.locator('#exampleSongsTranscribe').click()
   const dialog = page.locator('#transcribeModal')
   await expect(dialog).toBeVisible()
@@ -182,7 +182,7 @@ test('splits a band into a guitar and a bass track', async ({ page }) => {
     route.fulfill({ contentType: 'text/javascript', body: FAKE_SPLITTER }),
   )
   await waitForEditorShell(page)
-  await page.locator('#exampleSongs').click()
+  await runFromMenu(page, 'exampleSongs')
   await page.locator('#exampleSongsTranscribe').click()
   const dialog = page.locator('#transcribeModal')
   await dialog.locator('#transcribeRecording').selectOption('band')

@@ -1,5 +1,6 @@
 <template>
-  <!-- Sheet view: how notes are written and how the score is arranged (ViewSwitcher's popover). -->
+  <!-- The score's tracks, order and spacing (ViewSwitcher's popover); on phones also what the
+       desktop toolbar has as buttons and menus: layout, notation, song sheet, tab display. -->
   <div class="sheet-view">
     <!-- The toolbar's Track | Score switch, for phones, which have no toolbar. -->
     <section v-if="layoutSwitch" class="sheet-view__section" aria-labelledby="sheetViewLayoutHeading">
@@ -21,6 +22,7 @@
       </div>
     </section>
 
+    <template v-if="layoutSwitch">
     <section class="sheet-view__section" aria-labelledby="sheetViewNotationHeading">
       <h3 id="sheetViewNotationHeading" class="sheet-view__heading">Notation</h3>
       <div class="sheet-view__choices" role="radiogroup" aria-labelledby="sheetViewNotationHeading">
@@ -70,6 +72,7 @@
         {{ action.label }}
       </label>
     </section>
+    </template>
 
     <section v-if="songState.tracks.length > 1" class="sheet-view__section" aria-labelledby="sheetViewTracksHeading">
       <div class="sheet-view__row">

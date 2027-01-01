@@ -62,8 +62,18 @@ test.describe('sequencer track column', () => {
   }) => {
     const column = page.locator('#sequencerSideBar')
     await expect(column.getByRole('slider', { name: /pan$/ })).toHaveCount(0)
+    // the button stays under the mouse, and the panel doesn't move
+    const places = () =>
+      page.evaluate(() =>
+        ['sequencerEffects', 'sequencerWrapper'].map((id) => {
+          const { x, y } = document.getElementById(id)!.getBoundingClientRect()
+          return [x, y]
+        }),
+      )
+    const before = await places()
     await page.locator('#sequencerEffects').click()
     await expect(page.locator('#sequencerEffects')).toHaveAttribute('aria-pressed', 'true')
+    expect(await places()).toEqual(before)
     const trackCount = await page.locator('#sequencerMenuBody .seqRow:not(.seqRow--master)').count()
     await expect(column.getByRole('slider', { name: /pan$/ })).toHaveCount(trackCount)
     await expect(column.getByRole('slider', { name: /reverb$/ })).toHaveCount(trackCount)

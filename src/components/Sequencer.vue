@@ -15,7 +15,8 @@
                         <AppIcon :name="sequencerMinimized ? 'chevron-up' : 'chevron-down'" />
                     </button>
                     <span class="seqHeader__title unselectable">Sequencer</span>
-                    <span class="seqHeader__spacer"></span>
+                    <!-- The buttons sit right after the title: at the right edge they moved away from the
+                         mouse whenever FX made the column wider. -->
                     <!-- Adds pan, reverb, chorus and the Amp/EQ/Comp inserts as columns of the same row. -->
                     <button id="sequencerEffects" type="button" class="seqHeaderBtn seqHeaderBtn--text" :aria-pressed="showEffects"
                         aria-label="FX: show pan, reverb, chorus and the inserts in the track rows"
@@ -31,6 +32,7 @@
                         aria-label="Open the mixer" :aria-pressed="mixerOpen" @click="toggleDialog(DIALOGS.MIXER, {})">
                         <AppIcon name="mixer" />
                     </button>
+                    <span class="seqHeader__spacer"></span>
                 </div>
                 <div id="sequencerMenuBody" ref="sequencerMenuBodyRef" :class="{ 'seqGrid--fx': showEffects }"
                     :style="{ '--sequencer-scrollbar-gap': scrollbarGap + 'px' }" @wheel="forwardMenuWheel">

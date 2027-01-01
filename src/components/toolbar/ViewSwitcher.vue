@@ -1,5 +1,5 @@
 <template>
-  <!-- Track or score, always on the top bar; the chevron opens notation and score arrangement. -->
+  <!-- Track or score, always on the top bar; the chevron opens the score's tracks, order and spacing. -->
   <div ref="rootRef" class="view-switcher">
     <div class="toolbar__segmented view-switcher__modes" role="group" aria-label="Sheet layout">
       <button
@@ -24,8 +24,9 @@
       :class="{ 'is-pressed': open }"
       :aria-expanded="open"
       aria-haspopup="dialog"
-      aria-label="Sheet view: notation and score tracks"
-      data-tip="Notation and score tracks"
+      aria-label="Score options: tracks, order, spacing"
+      data-tip="Score: which tracks, their order and spacing"
+      :disabled="songState.tracks.length < 2"
       @click="open = !open"
     >
       <AppIcon name="chevron-down" :size="16" />

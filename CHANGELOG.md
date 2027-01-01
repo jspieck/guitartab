@@ -5,6 +5,23 @@ after an update (File → What's new). Write for players, not developers: one li
 `##` headings, `-` points; `**bold**` and `` `code` `` work inside a line. The heading is what
 "seen" remembers, so give every release a new one.
 
+## January 2027: a clearer toolbar and fifteen new songs
+
+- **A calmer toolbar:** fewer icons, and menus with names: File, Practice, Tools and View.
+- **Notation** has its own button: one click shows standard notation under the tab. The arrow next to Score now holds only the score's own options.
+- **Tools** lists the tuner, guitar fretboard, piano keys, chord library, chords and lyrics, and backing tracks, each with a line on what it does and a new, clearer icon.
+- **The Bar and Text tools** show their names next to the icons.
+- **Ten more band songs** under File → Example songs: a train shuffle with harmonica (Last Train Blues), grunge (Basement Weather), punk rock (Shoelace Riot), surf (Thirteen Breakers), stoner rock (Dune Engine), post-rock (Satellites Over Home), country (Gravel and Gold), reggae (Mango Weather), bossa nova (Paper Umbrella) and a Spanish rumba (Orange Tree Courtyard).
+- **Two more folk songs** under File → Example songs: a fast reel for tenor banjo, fiddle and whistle (The Fox’s Errand) and a quiet fingerpicked song with harmonica and cello (Letters to the Lighthouse).
+- **Three modern metal songs:** metalcore in drop C (Glass Cathedral), progressive metal for a seven-string (Parallax Engine) and industrial metal in drop B (Assembly Line Hymn).
+- **A new pop song:** Velvet Elevator, disco pop with a funk guitar, takes the place of Summer on Repeat.
+- **Blue Hour Corner** has a new melody and new solos.
+- **New melodies** in Parallax Engine, Glass Cathedral, Paper Moons Underwater and Satellites Over Home.
+- **The long songs come first** in the list now.
+- **One tab plays at a time:** pressing Play stops playback in your other SereneTab tabs.
+- **Fixed:** opening FX in the sequencer no longer makes it jump.
+- **Fixed:** single notes, mostly on a picked bass, could start with a loud click.
+
 ## January 2027: six new songs to play along with
 
 - **Six band songs, about two minutes each**, under File → Example songs: classic rock (Highway Lanterns), folk (Willow Ferry), metal in drop D (Iron Meridian), psychedelic rock with a sitar (Paper Moons Underwater), pop (Summer on Repeat) and jazz (Blue Hour Corner). Every one has sections to loop and a track for each instrument: mute yours and play it yourself.

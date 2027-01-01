@@ -1,5 +1,5 @@
 import { expect, test, type Page } from './test'
-import { waitForEditorShell } from './helpers'
+import { waitForEditorShell, waitForSoundFont } from './helpers'
 
 /**
  * Big win 22 on the dev server: song links without an account, two tabs on one song, the
@@ -98,6 +98,28 @@ test('a second tab on the same song is read-only until "Edit here" moves the edi
   await expect(second.locator('#readOnlyBanner')).toHaveCount(0)
   await expect(notesOfFirstRow(second).filter({ hasText: /^5$/ })).toHaveCount(1)
   await expect(page.locator('#readOnlyBanner')).toContainText('being edited in another tab')
+})
+
+test('Play in one tab stops playback in the other', async ({ page }) => {
+  await waitForEditorShell(page)
+  await waitForSoundFont(page)
+  const second = await page.context().newPage()
+  await waitForEditorShell(second)
+  await waitForSoundFont(second)
+  const playing = (tab: Page) =>
+    tab.evaluate(async () => (await import('/src/stores/settingsState.ts')).default.songPlaying)
+
+  await page.locator('#play').click()
+  await expect.poll(() => playing(page)).toBe(true)
+  await second.locator('#play').click()
+  await expect.poll(() => playing(page)).toBe(false)
+  await expect(page.locator('#notificationLabel')).toContainText('another tab started playing')
+  expect(await playing(second)).toBe(true)
+
+  // and back again
+  await page.locator('#play').click()
+  await expect.poll(() => playing(second)).toBe(false)
+  expect(await playing(page)).toBe(true)
 })
 
 test('"Download all" in Recover drafts saves every draft as .gt files in one zip', async ({ page }) => {

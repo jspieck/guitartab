@@ -39,7 +39,7 @@ describe('the toolbar actions on a phone', () => {
     expect(new Set(entries.map((entry) => entry.id)).size).toBe(entries.length)
     const panel = readFileSync('src/components/toolbar/SheetViewPanel.vue', 'utf8')
     for (const [id, control] of Object.entries(PHONE_CONTROLS))
-      if (control.at === 'sheetView') expect(panel, id).toContain(`'${id}'`)
+      if (control.at === 'sheetView' && id !== 'notationToggle') expect(panel, id).toContain(`'${id}'`)
   })
 
   it('the theme is a switch that says whether it is on', () => {

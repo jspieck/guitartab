@@ -79,9 +79,9 @@ test.describe('score view', () => {
       .poll(async () => (await firstSystemBarLines(page)).map((staff) => staff.track))
       .toEqual([0, 1, 2, 3])
     // standard notation is a Track view option
-    await expect(page.locator('#notationMode-both')).toBeDisabled()
+    await expect(page.locator('#notationToggle')).toBeDisabled()
     await page.locator('#viewTrackButton').click()
-    await expect(page.locator('#notationMode-both')).toBeEnabled()
+    await expect(page.locator('#notationToggle')).toBeEnabled()
   })
 
   test('a click in another staff edits that track; Alt+↑/↓ moves between staves', async ({ page }) => {
@@ -120,9 +120,8 @@ test.describe('score view', () => {
     await page.locator('#viewScoreButton').click()
     await expect(page.locator('.score-track-name').first()).toBeVisible()
     await expect(page.locator('.classical-notation-layer')).toHaveCount(0)
-    await page.locator('#sheetViewButton').click()
-    await expect(page.locator('#notationMode-tab')).toHaveAttribute('aria-checked', 'true')
-    await expect(page.locator('#notationMode-both')).toBeDisabled()
+    await expect(page.locator('#notationToggle')).toHaveAttribute('aria-pressed', 'false')
+    await expect(page.locator('#notationToggle')).toBeDisabled()
   })
 
   test('print pages break between systems', async ({ page }) => {

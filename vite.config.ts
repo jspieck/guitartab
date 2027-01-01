@@ -206,7 +206,11 @@ const MODULE_CHUNKS: Record<string, string[]> = {
   // generator share them, so the demo on a first visit doesn't load the jam chunk.
   'song-builder': ['/src/data/songBuilder.ts'],
   // The text notation of the longer example songs (src/data/examples/, a chunk per song).
-  'song-notation': ['/src/data/songNotation.ts'],
+  'song-notation': [
+    '/src/data/songNotation.ts',
+    '/src/data/examples/heavy.ts',
+    '/src/data/examples/parts.ts',
+  ],
   // The example song list and its loader (Big win 23).
   'example-songs': ['/src/data/exampleSongs.ts', '/src/services/exampleSongs.ts'],
   // What the dialogs read and write; services/dialogs/dialogs.ts loads it with the first

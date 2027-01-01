@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test } from './test'
 import { expectNoAxeViolations } from './axe'
-import { waitForEditorShell, waitForSoundFont } from './helpers'
+import { runFromMenu, waitForEditorShell, waitForSoundFont } from './helpers'
 
 // Wide enough for the File buttons on the bar (at 1280 px they fold into the File menu).
 test.use({ viewport: { width: 1400, height: 800 } })
@@ -19,7 +19,7 @@ test.describe('audio export', () => {
       range.extendRange(0, 0, 0, 2)
       range.applyRangeAsLoop()
     })
-    await page.locator('#exportAudio').click()
+    await runFromMenu(page, 'exportAudio')
     const dialog = page.locator('#audioExportModal')
     await expect(dialog).toBeVisible()
     await expectNoAxeViolations(page, '#audioExportModal')
@@ -59,7 +59,7 @@ test.describe('audio export', () => {
     page.on('download', () => {
       downloads += 1
     })
-    await page.locator('#exportAudio').click()
+    await runFromMenu(page, 'exportAudio')
     const dialog = page.locator('#audioExportModal')
     await dialog.getByRole('button', { name: 'Export' }).click()
     await dialog.getByRole('button', { name: 'Cancel' }).click()

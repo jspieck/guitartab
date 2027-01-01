@@ -5,15 +5,9 @@
         <div id="tabBar" ref="topBarRef" class="toolbar__bar toolbar__bar--top" role="toolbar" aria-label="Song and playback"
             data-roving-toolbar @keydown="onToolbarKeydown" @focusin="onToolbarFocusin">
             <div class="toolbar__section" data-fit-section>
-                <ToolbarMenu v-if="topFit.isFolded('file')" button-id="fileMenuButton" name="File" label="File"
-                    icon="open" :entries="fileMenuEntries" />
-                <div v-else class="toolbar__group" data-fold="file">
-                    <ToolbarButton :action="act('newSong')" />
-                    <ToolbarButton :action="act('openFile')" />
-                    <SaveFormatMenu />
-                    <ToolbarButton v-for="id in FILE_BAR_ACTIONS" :key="id"
-                        :action="act(id)" />
-                    <span class="toolbar__sep" />
+                <ToolbarMenu button-id="fileMenuButton" name="File" label="File" fixed :entries="fileMenuEntries" />
+                <div v-if="!topFit.isFolded('save')" class="toolbar__group" data-fold="save">
+                    <SaveFormatMenu :labelled="!topFit.isFolded('saveLabel')" />
                 </div>
                 <div class="toolbar__group">
                     <ToolbarButton v-for="action in historyActions" :key="action.id" :action="action"
@@ -40,23 +34,21 @@
                         :pressed="pressedOf(act('recordButton'))" />
                 </div>
                 <span class="toolbar__sep" />
-                <PracticeControls :folded="topFit.isFolded('practiceExtras')" />
                 <TempoPill />
+                <PracticeControls />
             </div>
 
             <div class="toolbar__section" data-fit-section>
                 <ViewSwitcher />
-                <ToolbarMenu v-if="topFit.isFolded('view')" button-id="viewMenuButton"
-                    name="View: notation, zoom, chords, instruments" icon="more" :entries="viewMenuEntries" />
-                <div v-else class="toolbar__group" data-fold="view">
-                    <ToolbarButton :action="act('zoomOut')" />
-                    <span class="toolbar__zoom" aria-live="polite">{{ zoomPercent }}</span>
-                    <ToolbarButton :action="act('zoomIn')" />
-                    <span class="toolbar__sep" />
-                    <ToolbarButton v-for="id in ['chordManagerButton', 'guitarEyeToggle', 'pianoEyeToggle', 'tunerButton', 'fullscreen']"
-                        :key="id" :action="act(id)" />
-                    <span class="toolbar__sep" />
+                <ToolbarButton :action="act('notationToggle')" :pressed="pressedOf(act('notationToggle'))"
+                    :disabled="disabledOf(act('notationToggle'))" :labelled="!topFit.isFolded('notationLabel')"
+                    name="Notation" label-fold="notationLabel" />
+                <span class="toolbar__sep" />
+                <div v-if="!topFit.isFolded('tools')" class="toolbar__group" data-fold="tools">
+                    <ToolbarMenu button-id="toolsMenuButton" name="Tools" label="Tools" fixed :entries="toolsMenuEntries" />
                 </div>
+                <ToolbarMenu button-id="viewMenuButton" :name="topFit.isFolded('tools') ? 'View and tools' : 'View'"
+                    :label="topFit.isFolded('tools') ? undefined : 'View'" :icon="topFit.isFolded('tools') ? 'more' : undefined" fixed :entries="viewMenuEntries" />
                 <div class="toolbar__group">
                     <ToolbarButton :action="act('shortcutsHelpButton')" />
                     <ToolbarButton :action="act('themeToggle')" :pressed="pressedOf(act('themeToggle'))" />
@@ -90,7 +82,8 @@
                         </div>
                     </template>
                     <ToolbarButton v-for="action in actionsInGroup(group.id)" v-else :key="action.id" :action="action"
-                        :pressed="pressedOf(action)" :disabled="disabledOf(action)" />
+                        :pressed="pressedOf(action)" :disabled="disabledOf(action)"
+                        :labelled="labelsFit" :name="SHORT_NAMES[action.id]" label-fold="labels" />
                     <select v-if="group.id === 'tuplet'" id="tupletDropDown" v-model="noteInputState.tuplet"
                         class="tb-pill toolbar__tuplet" aria-label="Notes in the tuplet" data-tip="Notes in the tuplet">
                         <option v-for="num in availableTuplets" :key="num" :value="num.toString()">{{ num }}</option>
@@ -186,22 +179,25 @@ function disabledOf(action: ToolbarAction): boolean {
 /** Edit-bar buttons that run a command rather than show a state. */
 const COMMANDS = new Set(['addMeasure', 'removeMeasure'])
 
-// Folding: the top bar folds File, then the view group, then count-in/trainer; the edit bar
-// folds the cursor position, then its last groups into "More".
+// Folding: the top bar drops the words "Notation" and "Save", then moves Tools into View and Save into File;
+// the edit bar drops the cursor position, then the labels (Bar, Text), then its last groups into "More".
 const topBarRef = ref<HTMLElement | null>(null)
 const editBarRef = ref<HTMLElement | null>(null)
 const topFit = useToolbarFit(topBarRef, {
-    foldOrder: () => ['file', 'view', 'practiceExtras'],
-    menus: { file: 'file', view: 'view', practiceExtras: 'practice' },
-    // "File ▾", "⋯" and the practice chevron, as rendered.
-    menuWidths: { file: 84, view: 36, practice: 36 },
+    foldOrder: () => ['notationLabel', 'saveLabel', 'tools', 'save'],
 })
 const editFit = useToolbarFit(editBarRef, {
-    foldOrder: () => ['position', ...[...foldableEditGroups.value].reverse()],
+    foldOrder: () => ['position', 'labels', ...[...foldableEditGroups.value].reverse()],
     menus: Object.fromEntries([...EDIT_GROUP_IDS].map((id) => [id, 'more'])),
     menuWidths: { more: 80 },
     remeasureOn: () => toolbarUiState.editTab,
 })
+
+/** Names next to the icons, where the action's label is too long for the bar. */
+const SHORT_NAMES: Record<string, string> = { timeMeter: 'Time', bpmMeter: 'Tempo', keySignature: 'Key', repeatAlternative: 'Ending', addDirection: 'Jumps' }
+
+/** The Bar and Text tabs are short enough to name their buttons. */
+const labelsFit = computed(() => (currentTab.value.id === 'bar' || currentTab.value.id === 'text') && !editFit.isFolded('labels'))
 
 const visibleEditGroups = computed(() => editGroups.value.filter((group) => !editFit.isFolded(group.id)))
 
@@ -226,31 +222,45 @@ const FILE_MORE_ACTIONS = [
     ...(import.meta.env.VITE_BACKEND_URL ? ['library'] : []),
     'printTab', 'createPDF', 'exportAudio', 'info', 'recoverDrafts',
 ]
-const FILE_BAR_ACTIONS = ['exampleSongs', ...FILE_MORE_ACTIONS]
+
+const saveEntries = EXPORT_OPTIONS.map((option): ToolbarMenuEntry => ({
+    kind: 'item',
+    id: `fileMenu-download-${option.format}`,
+    label: option.label,
+    icon: 'save',
+    run: () => exportSongAs(option.format),
+}))
 
 const fileMenuEntries = computed<ToolbarMenuEntry[]>(() => [
-    ...actionEntries([act('newSong'), act('openFile'), act('exampleSongs'), act('jam'), act('songSheet')]),
-    { kind: 'heading', label: 'Save as' },
-    ...EXPORT_OPTIONS.map((option): ToolbarMenuEntry => ({
-        kind: 'item',
-        id: `fileMenu-download-${option.format}`,
-        label: option.label,
-        icon: 'save',
-        run: () => exportSongAs(option.format),
-    })),
-    { kind: 'heading', label: 'More' },
-    // Export video and the song link are in the folded menu and the bar's Save-as menu, not bar buttons (File would fold at 1280 px)
+    ...actionEntries([act('newSong'), act('openFile'), act('exampleSongs')]),
+    ...(topFit.isFolded('save') ? [{ kind: 'heading', label: 'Save as' } as ToolbarMenuEntry, ...saveEntries] : []),
+    { kind: 'heading', label: 'Print, export, info' },
     ...actionEntries(
         [...FILE_MORE_ACTIONS.flatMap((id) => (id === 'exportAudio' ? [id, 'exportVideo', 'copySongLink'] : [id])), 'gettingStarted', 'whatsNew', 'about'].map(act),
     ),
 ])
 
+/** What each tool is for, in one line under its name. */
+const TOOL_HINTS: [id: string, hint: string][] = [
+    ['tunerButton', 'Tune your guitar with the microphone'],
+    ['guitarEyeToggle', 'See the notes on the neck as the song plays'],
+    ['pianoEyeToggle', 'See the notes on the keys, click to play them'],
+    ['chordManagerButton', 'Find, draw and change chord shapes'],
+    ['songSheet', 'The song as a sheet to sing from'],
+    ['jam', 'A band that plays your chord progression'],
+]
+const toolsMenuEntries = computed<ToolbarMenuEntry[]>(() =>
+    TOOL_HINTS.map(([id, description]) => ({ kind: 'action', action: act(id), description })))
+
+/** Zoom and display options keep the menu open: one rarely changes them just once. */
+const staysOpen = (ids: string[]) => actionEntries(ids.map(act)).map((entry) => ({ ...entry, keepOpen: true }) as ToolbarMenuEntry)
+
 const viewMenuEntries = computed<ToolbarMenuEntry[]>(() => [
-    // notation, tab display and score tracks are in the sheet view panel (ViewSwitcher), always on the bar
+    ...(topFit.isFolded('tools') ? [{ kind: 'heading', label: 'Tools' } as ToolbarMenuEntry, ...toolsMenuEntries.value] : []),
     { kind: 'heading', label: `Zoom ${zoomPercent.value}` },
-    ...actionEntries(['zoomOut', 'zoomIn', 'fullscreen'].map(act)),
-    { kind: 'heading', label: 'Tools' },
-    ...actionEntries(['songSheet', 'chordManagerButton', 'guitarEyeToggle', 'pianoEyeToggle', 'tunerButton'].map(act)),
+    ...staysOpen(['zoomIn', 'zoomOut', 'fullscreen']),
+    { kind: 'heading', label: 'Tab display' },
+    ...staysOpen(['tiedParenthesesToggle', 'rhythmStemsToggle', 'multiRestToggle']),
 ])
 
 const zoomPercent = computed(() => `${Math.round(Settings.currentZoom * 100)}%`)

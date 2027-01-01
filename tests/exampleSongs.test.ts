@@ -37,6 +37,12 @@ describe('example songs', () => {
     expect(new Set(EXAMPLE_SONGS.map((song) => song.id)).size).toBe(EXAMPLE_SONGS.length)
   })
 
+  it('lists the long band songs before the two short ones', () => {
+    const band = EXAMPLE_SONGS.filter((song) => song.kind === 'band').map((song) => song.id)
+    expect(band.slice(-2)).toEqual(['open-road', 'back-porch-shuffle'])
+    expect(band[0]).toBe('last-train-blues')
+  })
+
   it('builds the shuffle with every bar full in all five tracks', async () => {
     const [{ buildShuffle }, { default: Duration }] = await Promise.all([
       import('../src/data/exampleShuffle'),
@@ -97,11 +103,26 @@ describe('example songs', () => {
       import('../src/services/playback/playOrder'),
     ])
     const ids = [
+      'last-train-blues',
+      'basement-weather',
+      'shoelace-riot',
+      'thirteen-breakers',
+      'dune-engine',
+      'satellites-over-home',
+      'gravel-and-gold',
+      'mango-weather',
+      'paper-umbrella',
+      'orange-tree-courtyard',
       'highway-lanterns',
       'willow-ferry',
       'iron-meridian',
       'paper-moons-underwater',
-      'summer-on-repeat',
+      'velvet-elevator',
+      'foxs-errand',
+      'letters-to-the-lighthouse',
+      'glass-cathedral',
+      'parallax-engine',
+      'assembly-line-hymn',
       'blue-hour-corner',
     ]
     for (const id of ids) {

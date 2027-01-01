@@ -103,7 +103,7 @@ test.describe('toolbar at narrow widths', () => {
 
   for (const [width, folded] of [
     [1400, []],
-    [1024, ['#fileMenuButton']],
+    [1024, ['#toolsMenuButton', '#downloadGP']],
     [900, ['#fileMenuButton', '#viewMenuButton']],
   ] as const) {
     test(`${width} px: groups fold into menus instead of clipping`, async ({ page }) => {
@@ -115,15 +115,20 @@ test.describe('toolbar at narrow widths', () => {
       }
       for (const menu of folded) await expect(page.locator(menu)).toBeVisible()
       if (folded.length === 0) {
-        await expect(page.locator('#openFile')).toBeVisible()
-        await expect(page.locator('#chordManagerButton')).toBeVisible()
+        await expect(page.locator('#toolsMenuButton')).toBeVisible()
+        await expect(page.locator('#notationToggle')).toHaveText('Notation')
+        await page.locator('#barButton4').click()
+        await expect(page.locator('#repeatAlternative')).toContainText('Ending')
       }
     })
   }
 
-  test('1024 px: the folded File menu opens files and offers Save as', async ({ page }) => {
-    await page.setViewportSize({ width: 1024, height: 800 })
+  test('900 px: the File menu takes in Save as, the View menu the tools', async ({ page }) => {
+    await page.setViewportSize({ width: 900, height: 800 })
     await waitForEditorShell(page)
+    await page.locator('#viewMenuButton').click()
+    await expect(page.locator('#tunerButton-menuitem')).toBeVisible()
+    await page.keyboard.press('Escape')
     await page.locator('#fileMenuButton').click()
     const menu = page.getByRole('menu', { name: 'File' })
     await expect(menu.getByRole('menuitem', { name: 'SereneTab (.gt)' })).toBeVisible()

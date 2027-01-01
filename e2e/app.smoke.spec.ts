@@ -29,13 +29,13 @@ const EXPORTS: [format: string, extension: RegExp][] = [
   ['musicxml', /\.musicxml$/],
   ['midi', /\.mid$/],
 ]
-// Toolbar button → the dialog it opens (each dialog is its own lazy chunk).
+// Action in the File or Tools menu → the dialog it opens (each dialog is its own lazy chunk).
 const DIALOG_BUTTONS: [button: string, dialog: string][] = [
-  ['#exampleSongs', '#exampleSongsModal'],
-  ['#exportAudio', '#audioExportModal'],
-  ['#chordManagerButton', '#chordManagerModal'],
-  ['#guitarEyeToggle', '#guitarModal'],
-  ['#pianoEyeToggle', '#pianoModal'],
+  ['exampleSongs', '#exampleSongsModal'],
+  ['exportAudio', '#audioExportModal'],
+  ['chordManagerButton', '#chordManagerModal'],
+  ['guitarEyeToggle', '#guitarModal'],
+  ['pianoEyeToggle', '#pianoModal'],
 ]
 
 /** Uncaught errors and console errors; a failed chunk load shows up as one of them. */
@@ -116,7 +116,9 @@ test.describe('smoke', () => {
     const errors = collectErrors(page)
     await openEditor(page)
     for (const [button, dialog] of DIALOG_BUTTONS) {
-      await page.locator(button).click()
+      const menu = ['exampleSongs', 'exportAudio'].includes(button) ? '#fileMenuButton' : '#toolsMenuButton'
+      await page.locator(menu).click()
+      await page.locator(`#${button}-menuitem`).click()
       await expect(page.locator(dialog), button).toBeVisible()
       await page.keyboard.press('Escape')
       await expect(page.locator(dialog), button).toBeHidden()

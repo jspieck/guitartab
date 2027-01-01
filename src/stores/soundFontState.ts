@@ -23,9 +23,15 @@ export const soundFontState = reactive({
   loadedPresets: {} as Record<string, true>,
 })
 
-/** "bank:preset" of a SoundFont preset; program 9 (drums) is bank 128, preset 0. */
+/**
+ * Stands for the drum kit where a GM program is expected. Outside 0–127 on purpose: 9 is the
+ * drum *channel*, but as a program it is the glockenspiel.
+ */
+export const DRUM_KIT = 128
+
+/** "bank:preset" of a SoundFont preset; `DRUM_KIT` is bank 128, preset 0. */
 export function presetKey(program: number, bank = 0): string {
-  return program === 9 ? '128:0' : `${bank}:${program}`
+  return program === DRUM_KIT ? '128:0' : `${bank}:${program}`
 }
 
 /** True while a preset's samples are still on their way (a track shows "Loading sound"). */

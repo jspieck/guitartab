@@ -98,7 +98,9 @@ test.describe('practice transport', () => {
   })
 
   test('the count-in plays one bar of clicks before the first note', async ({ page }) => {
-    await page.locator('#countInToggle').click()
+    await page.locator('#speedTrainerToggle').click()
+    await page.locator('#countInEnabled').check()
+    await page.keyboard.press('Escape')
     const { clicks, notes } = await playFor(page, 3500)
 
     const countIn = clicks.filter((click) => click.time < notes[0].time - 0.001)

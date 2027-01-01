@@ -1,6 +1,6 @@
 import { expect, test, type Page } from './test'
 import { expectNoAxeViolations } from './axe'
-import { waitForEditorShell } from './helpers'
+import { runFromMenu, waitForEditorShell } from './helpers'
 
 // Wide enough for the File buttons on the bar (at 1280 px they fold into the File menu).
 test.use({ viewport: { width: 1400, height: 800 } })
@@ -24,10 +24,10 @@ async function songInfo(page: Page) {
 test.describe('example songs', () => {
   test('the File toolbar lists them with credits; Open loads one as a clean song', async ({ page }) => {
     await waitForEditorShell(page)
-    await page.locator('#exampleSongs').click()
+    await runFromMenu(page, 'exampleSongs')
     const dialog = page.locator('#exampleSongsModal')
     await expect(dialog).toBeVisible()
-    await expect(dialog.locator('.example-song')).toHaveCount(20)
+    await expect(dialog.locator('.example-song')).toHaveCount(35)
     await expectNoAxeViolations(page, '#exampleSongsModal')
     const romance = dialog.locator('.example-song', { hasText: 'Spanish Romance' })
     await expect(romance).toContainText('Typeset by Jeff Covey')
@@ -51,7 +51,7 @@ test.describe('example songs', () => {
 
   test('a band song written in code opens with its tracks and its own mix', async ({ page }) => {
     await waitForEditorShell(page)
-    await page.locator('#exampleSongs').click()
+    await runFromMenu(page, 'exampleSongs')
     await page.locator('#exampleSongsModal').getByRole('button', { name: 'Open Iron Meridian' }).click()
     await expect.poll(async () => (await songInfo(page)).title).toBe('Iron Meridian')
     expect(await songInfo(page)).toMatchObject({
@@ -69,7 +69,7 @@ test.describe('example songs', () => {
 
   test('the list scrolls to its last song and the buttons keep to one line', async ({ page }) => {
     await waitForEditorShell(page)
-    await page.locator('#exampleSongs').click()
+    await runFromMenu(page, 'exampleSongs')
     const dialog = page.locator('#exampleSongsModal')
     await expect(dialog).toBeVisible()
     const layout = await dialog.evaluate((element) => {

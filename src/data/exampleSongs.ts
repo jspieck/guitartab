@@ -39,7 +39,29 @@ export const EXAMPLE_KINDS: { kind: ExampleKind; label: string }[] = [
 
 /** The songs written in code. */
 export type ExampleBuild =
-  'open-road' | 'shuffle' | 'classic-rock' | 'folk' | 'metal' | 'psychedelic' | 'pop' | 'jazz'
+  | 'open-road'
+  | 'shuffle'
+  | 'classic-rock'
+  | 'folk'
+  | 'metal'
+  | 'psychedelic'
+  | 'pop'
+  | 'jazz'
+  | 'folk-reel'
+  | 'folk-ballad'
+  | 'metalcore'
+  | 'djent'
+  | 'industrial'
+  | 'train-blues'
+  | 'grunge'
+  | 'punk'
+  | 'surf'
+  | 'stoner'
+  | 'post-rock'
+  | 'country'
+  | 'reggae'
+  | 'bossa'
+  | 'rumba'
 
 export interface ExampleSong {
   id: string
@@ -66,21 +88,88 @@ const PUBLIC_DOMAIN = {
 const GUITAR: ExampleTrack = { name: 'Guitar', program: 24 }
 
 export const EXAMPLE_SONGS: readonly ExampleSong[] = [
+  // The newest first; the two short ones close the section.
   {
-    id: 'open-road',
+    id: 'last-train-blues',
     kind: 'band',
-    title: 'Open Road',
-    composer: 'SereneTab demo',
-    description: 'Guitars, bass and drums; shows bends, slides, harmonics, tapping and more.',
-    build: 'open-road',
+    title: 'Last Train Blues',
+    composer: 'SereneTab',
+    description:
+      'A fast shuffle in E: the train pulls out, the harmonica blows the whistle, guitar and harmonica take turns.',
+    build: 'train-blues',
   },
   {
-    id: 'back-porch-shuffle',
+    id: 'basement-weather',
     kind: 'band',
-    title: 'Back Porch Shuffle',
+    title: 'Basement Weather',
     composer: 'SereneTab',
-    description: 'A 12-bar blues: boogie rhythm guitar, lead licks, organ, walking bass, shuffle drums.',
-    build: 'shuffle',
+    description: 'Grunge in drop D: a clean, uneasy verse, a loud chorus and a riff on the off-beat.',
+    build: 'grunge',
+  },
+  {
+    id: 'shoelace-riot',
+    kind: 'band',
+    title: 'Shoelace Riot',
+    composer: 'SereneTab',
+    description: 'Punk rock in D: fast power chords, a chorus to shout along to, eight bars of half time.',
+    build: 'punk',
+  },
+  {
+    id: 'thirteen-breakers',
+    kind: 'band',
+    title: 'Thirteen Breakers',
+    composer: 'SereneTab',
+    description: 'A surf instrumental in E minor: tremolo picking, lots of reverb, tom-toms and an organ.',
+    build: 'surf',
+  },
+  {
+    id: 'dune-engine',
+    kind: 'band',
+    title: 'Dune Engine',
+    composer: 'SereneTab',
+    description: 'Stoner rock in drop C: one heavy, swinging riff, a wide chorus and a slow part.',
+    build: 'stoner',
+  },
+  {
+    id: 'satellites-over-home',
+    kind: 'band',
+    title: 'Satellites Over Home',
+    composer: 'SereneTab',
+    description:
+      'Instrumental post-rock in D: eight bars that grow from one clean guitar to a wall of sound.',
+    build: 'post-rock',
+  },
+  {
+    id: 'gravel-and-gold',
+    kind: 'band',
+    title: 'Gravel and Gold',
+    composer: 'SereneTab',
+    description: 'Country in G: bass note and strum, a twangy lead guitar with double stops, and a fiddle.',
+    build: 'country',
+  },
+  {
+    id: 'mango-weather',
+    kind: 'band',
+    title: 'Mango Weather',
+    composer: 'SereneTab',
+    description: 'Reggae in D: off-beat guitar, a singing bass line, melodica, horns and a dub break.',
+    build: 'reggae',
+  },
+  {
+    id: 'paper-umbrella',
+    kind: 'band',
+    title: 'Paper Umbrella',
+    composer: 'SereneTab',
+    description: 'Bossa nova in A minor: nylon guitars and flute over rich chords, with a guitar solo.',
+    build: 'bossa',
+  },
+  {
+    id: 'orange-tree-courtyard',
+    kind: 'band',
+    title: 'Orange Tree Courtyard',
+    composer: 'SereneTab',
+    description: 'A Spanish rumba in A minor: three nylon guitars, fast runs, hand claps and a box drum.',
+    build: 'rumba',
   },
   {
     id: 'highway-lanterns',
@@ -99,12 +188,52 @@ export const EXAMPLE_SONGS: readonly ExampleSong[] = [
     build: 'folk',
   },
   {
+    id: 'foxs-errand',
+    kind: 'band',
+    title: 'The Fox’s Errand',
+    composer: 'SereneTab',
+    description: 'A fast reel in E minor: tenor banjo, fiddle and whistle pass the tune around.',
+    build: 'folk-reel',
+  },
+  {
+    id: 'letters-to-the-lighthouse',
+    kind: 'band',
+    title: 'Letters to the Lighthouse',
+    composer: 'SereneTab',
+    description: 'A quiet folk song in C: Travis picking, harmonica, fiddle and cello.',
+    build: 'folk-ballad',
+  },
+  {
     id: 'iron-meridian',
     kind: 'band',
     title: 'Iron Meridian',
     composer: 'SereneTab',
     description: 'Metal in drop D: galloping riffs, twin guitars, a half-time breakdown, a tapped solo.',
     build: 'metal',
+  },
+  {
+    id: 'glass-cathedral',
+    kind: 'band',
+    title: 'Glass Cathedral',
+    composer: 'SereneTab',
+    description: 'Metalcore in drop C: a fast lead theme, a wide chorus, a clean bridge and a breakdown.',
+    build: 'metalcore',
+  },
+  {
+    id: 'parallax-engine',
+    kind: 'band',
+    title: 'Parallax Engine',
+    composer: 'SereneTab',
+    description: 'Progressive metal for a seven-string: riffs in threes, an interlude in 5/4, a legato solo.',
+    build: 'djent',
+  },
+  {
+    id: 'assembly-line-hymn',
+    kind: 'band',
+    title: 'Assembly Line Hymn',
+    composer: 'SereneTab',
+    description: 'Industrial metal in drop B: marching riffs on a dance beat, a sequencer and a choir.',
+    build: 'industrial',
   },
   {
     id: 'paper-moons-underwater',
@@ -115,11 +244,11 @@ export const EXAMPLE_SONGS: readonly ExampleSong[] = [
     build: 'psychedelic',
   },
   {
-    id: 'summer-on-repeat',
+    id: 'velvet-elevator',
     kind: 'band',
-    title: 'Summer on Repeat',
+    title: 'Velvet Elevator',
     composer: 'SereneTab',
-    description: 'Pop in D: muted guitar, a synth hook, and a last chorus one step up.',
+    description: 'Disco pop in A minor: sixteenth-note funk guitar, a busy bass and a singing lead guitar.',
     build: 'pop',
   },
   {
@@ -129,6 +258,22 @@ export const EXAMPLE_SONGS: readonly ExampleSong[] = [
     composer: 'SereneTab',
     description: 'Jazz, medium swing in F: guitar and tenor sax share the tune and the solos.',
     build: 'jazz',
+  },
+  {
+    id: 'open-road',
+    kind: 'band',
+    title: 'Open Road',
+    composer: 'SereneTab demo',
+    description: 'Guitars, bass and drums; shows bends, slides, harmonics, tapping and more.',
+    build: 'open-road',
+  },
+  {
+    id: 'back-porch-shuffle',
+    kind: 'band',
+    title: 'Back Porch Shuffle',
+    composer: 'SereneTab',
+    description: 'A 12-bar blues: boogie rhythm guitar, lead licks, organ, walking bass, shuffle drums.',
+    build: 'shuffle',
   },
   {
     id: 'eine-kleine-nachtmusik',

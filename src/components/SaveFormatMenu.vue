@@ -1,9 +1,10 @@
 <template>
-  <div ref="rootRef" class="save-menu" @keydown.esc="close">
+  <div ref="rootRef" class="save-menu tb-menu" @keydown.esc="close">
     <button
       id="downloadGP"
       type="button"
       class="tb-button"
+      :class="{ 'tb-button--labelled': labelled }"
       data-tip="Save as…"
       aria-label="Save as"
       aria-haspopup="menu"
@@ -11,6 +12,7 @@
       @click="toggle"
     >
       <AppIcon id="downloadIDGP" name="save" />
+      <span v-if="labelled" class="tb-button__label" data-fold="saveLabel">Save</span>
     </button>
     <!-- The toolbar clips its overflow, so the menu is rendered at the end of <body>. -->
     <Teleport to="body">
@@ -54,6 +56,8 @@ import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { EXPORT_OPTIONS as options, exportSongAs, type ExportFormat } from '../utils/exportFormats'
 import AppIcon from './AppIcon.vue'
 import { DIALOGS, openDialog } from '../services/dialogs/dialogs'
+
+defineProps<{ labelled?: boolean }>()
 
 const open = ref(false)
 const rootRef = ref<HTMLElement | null>(null)

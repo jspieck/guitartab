@@ -1,6 +1,6 @@
 import { expect, test, type Page } from './test'
 import { expectNoAxeViolations } from './axe'
-import { waitForEditorShell, waitForSoundFont } from './helpers'
+import { runFromMenu, waitForEditorShell, waitForSoundFont } from './helpers'
 
 // Wide enough for the File buttons on the bar (at 1280 px they fold into the File menu).
 test.use({ viewport: { width: 1400, height: 800 } })
@@ -31,7 +31,7 @@ async function songState(page: Page) {
 
 /** File toolbar → Example songs → Jam (the File bar has no room for another button at 1280 px). */
 async function openJam(page: Page) {
-  await page.locator('#exampleSongs').click()
+  await runFromMenu(page, 'exampleSongs')
   await page.locator('#exampleSongsJam').click()
   await expect(page.locator('#exampleSongsModal')).toBeHidden()
 }
@@ -112,8 +112,7 @@ test.describe('jam', () => {
     await page.setViewportSize({ width: 1024, height: 768 })
     await waitForEditorShell(page)
     // At 1024 px the File group is a menu: File → Jam.
-    await page.locator('#fileMenuButton').click()
-    await page.locator('#jam-menuitem').click()
+    await runFromMenu(page, 'jam')
     const dialog = page.locator('#jamModal')
     await dialog.getByLabel('Key', { exact: true }).selectOption({ label: 'G' })
     await dialog.getByLabel('Major or minor').selectOption('major')

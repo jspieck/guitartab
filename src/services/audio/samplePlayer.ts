@@ -22,7 +22,7 @@ import {
 import { synth, type SynthNote } from './soundFont/synth'
 import { soundingFret } from '../../utils/harmonics'
 import { DEFAULT_VELOCITY, velocityOf } from '../../utils/noteVelocity'
-import { presetKey } from '../../stores/soundFontState'
+import { DRUM_KIT, presetKey } from '../../stores/soundFontState'
 
 // The velocity table lives in utils (MIDI export uses it too); callers still find it here.
 export { velocityOf }
@@ -45,7 +45,6 @@ interface PlayingNote {
   choke: { key: string; previous: GainNode | null } | null
 }
 
-const DRUM_CHANNEL = 9
 /** how fast a note is cut off by the next one on its string (or in its exclusive class) */
 const CHOKE = 0.012
 
@@ -69,14 +68,14 @@ export function volumeOfBeat(startVolume: number, beat: Beat): number {
   return trimmedValue
 }
 
-/** SoundFont program, MIDI key and channel for a fret on a track (program 9 = drums). */
+/** SoundFont program, MIDI key and channel for a fret on a track (`DRUM_KIT` for drums). */
 export function sf2Target(trackId: number, string: number, fret: number) {
   const track = Song.tracks[trackId]
   const program = soundingProgram(trackId)
   // with the amp on, distorted guitars play the clean samples and the amp distorts them
-  const instrumentId = program === DRUM_CHANNEL ? program : sampleProgram(program, trackAmp(trackId))
+  const instrumentId = program === DRUM_KIT ? program : sampleProgram(program, trackAmp(trackId))
   let note = fret + track.capo
-  if (instrumentId !== DRUM_CHANNEL) note += track.strings[string]
+  if (instrumentId !== DRUM_KIT) note += track.strings[string]
   return { instrumentId, note, channelIndex: track.channel?.index || 0 }
 }
 
@@ -231,6 +230,8 @@ function deadClick(
   band.Q.value = 1.2
   const envelope = context.createGain()
   const peak = Math.max(0.0002, volume * DEAD_CLICK_LEVEL)
+  // silent until then, see `scheduleVolumeEnvelope`
+  envelope.gain.value = 0
   envelope.gain.setValueAtTime(0.0001, start)
   envelope.gain.exponentialRampToValueAtTime(peak, start + 0.001)
   envelope.gain.exponentialRampToValueAtTime(0.0001, start + DEAD_CLICK_LENGTH)
@@ -242,12 +243,12 @@ function deadClick(
 
 /** Drums have no fretting hand to mute them: their ghost notes are only softer. */
 function isMutedGhost(noteEffects: Note | null, instrumentId: number): boolean {
-  return noteEffects?.ghost === true && instrumentId !== DRUM_CHANNEL
+  return noteEffects?.ghost === true && instrumentId !== DRUM_KIT
 }
 
 /** Slapped dead notes keep their pitch (a slap on a muted string still rings); drums can't be muted. */
 function isDeadNote(noteEffects: Note | null, instrumentId: number): boolean {
-  return noteEffects?.dead === true && !noteEffects.slap && instrumentId !== DRUM_CHANNEL
+  return noteEffects?.dead === true && !noteEffects.slap && instrumentId !== DRUM_KIT
 }
 
 /** A staccato note is let go halfway. */
@@ -288,7 +289,7 @@ type NoteShape = 'dead' | 'ghost' | 'palmMute' | 'harmonic' | 'swell' | null
 function shapeOf(noteEffects: Note | null, beat: Beat, instrumentId: number): NoteShape {
   if (isDeadNote(noteEffects, instrumentId)) return 'dead'
   if (isMutedGhost(noteEffects, instrumentId)) return 'ghost'
-  if (noteEffects == null || instrumentId === DRUM_CHANNEL) return null
+  if (noteEffects == null || instrumentId === DRUM_KIT) return null
   if (noteEffects.palmMute) return 'palmMute'
   if (noteEffects.fadeIn || beat.effects?.fadeIn) return 'swell'
   return noteEffects.artificialStyle ? 'harmonic' : null
@@ -449,7 +450,7 @@ class SamplePlayer {
       string,
       soundsAtFret(noteEffects, fret, instr),
     )
-    const drums = instrumentId === DRUM_CHANNEL
+    const drums = instrumentId === DRUM_KIT
     const shape = shapeOf(noteEffects, beat, instrumentId)
     const duration = soundingLength(trackId, noteEffects, durationIn, shape, articulation.ring)
     if (drums && isSilentDrum(note)) return null
@@ -506,7 +507,7 @@ class SamplePlayer {
     const track = Song.tracks[trackId]
     const instr = Song.playBackInstrument[trackId].instrument
     const { instrumentId } = sf2Target(trackId, 0, 0)
-    const fret = instrumentId === DRUM_CHANNEL ? pitch - track.capo : pitch - track.strings[0] - track.capo
+    const fret = instrumentId === DRUM_KIT ? pitch - track.capo : pitch - track.strings[0] - track.capo
     return this.playFret(
       trackId,
       voiceId,

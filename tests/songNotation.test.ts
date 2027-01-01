@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { GUITAR } from '../src/data/songBuilder'
 import { drumBar, line } from '../src/data/songNotation'
+import { riffBass, riffOn } from '../src/data/examples/heavy'
 
 /** Each beat as duration, tuplet and `string/fret` (t = tied). */
 const read = (beats: ReturnType<typeof line>[number]) =>
@@ -55,5 +56,23 @@ describe('song notation', () => {
       'q3 4/51',
       'e3 4/51',
     ])
+  })
+
+  it('writes riffs by fret on a dropped low string; the bass plays the roots', () => {
+    const text = 'e:M0! e:N3 q:P5~ h:-'
+    const frets = (bars: ReturnType<typeof line>) =>
+      bars[0].map(({ notes }) => Array.from(notes, (note) => note?.fret ?? null))
+    const guitar = riffOn([36, 43, 48, 53, 57, 62])(text)
+    expect(frets(guitar).slice(0, 3)).toEqual([
+      [0, null, null, null, null, null],
+      [3, null, null, null, null, null],
+      [5, 5, 5, null, null, null],
+    ])
+    expect(guitar[0].slice(0, 2).map(({ notes }) => notes[0]?.palmMute)).toEqual([true, false])
+    expect(
+      frets(riffBass([24, 31, 36, 41])(text))
+        .slice(0, 3)
+        .map(([low]) => low),
+    ).toEqual([0, 3, 5])
   })
 })

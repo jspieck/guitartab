@@ -1,7 +1,9 @@
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 // @ts-expect-error plain .mjs build script without types
 import { buildTestSoundFont } from '../scripts/make-test-soundfont.mjs'
 import { AudioLog, FakeAudioContext, type FakeNode } from './helpers/fakeAudioContext'
+import Song from '../src/stores/song'
+import { DRUM_KIT, presetKey } from '../src/stores/soundFontState'
 
 /**
  * The audio engine (`services/audio/`) on a fake AudioContext that logs every node,
@@ -413,7 +415,7 @@ describe('audio engine notes', () => {
   it('converts a SoundFont sample to floats once per key', () => {
     const [first] = synth.noteOn(25, 64, 100, 0)!
     const [again] = synth.noteOn(25, 64, 100, 0)!
-    const [drum] = synth.noteOn(9, 38, 100, 9)!
+    const [drum] = synth.noteOn(DRUM_KIT, 38, 100, 9)!
     expect(again.buffer).toBe(first.buffer)
     const data = Array.from((first.buffer as AudioBuffer).getChannelData(0))
     expect({ length: data.length, sum: Number(data.reduce((a, b) => a + Math.abs(b), 0).toFixed(6)) })
@@ -458,5 +460,64 @@ describe('audio engine notes', () => {
         null,
       ]
     `)
+  })
+})
+
+describe('GM program 9 is the glockenspiel, not the drum kit', () => {
+  const GLOCKENSPIEL = 9
+  let sampler: typeof import('../src/services/audio/samplePlayer')
+
+  beforeAll(async () => {
+    sampler = await import('../src/services/audio/samplePlayer')
+  })
+
+  afterEach(() => {
+    Object.assign(Song.tracks[0], { program: 25, channel: null })
+    Object.assign(Song.tracks[1], { program: 0 })
+    Song.allChannels.length = 0
+    player.stopAll()
+    audio.log.take()
+  })
+
+  /** What `play` reads its samples from: "bank:preset" of every preset it looks up. */
+  function presetsPlayedBy(play: () => unknown): { played: string[]; sounds: boolean } {
+    const played = vi.spyOn(synth, 'noteOn')
+    const sounds = play() != null
+    const keys = played.mock.calls.map(([program]) => presetKey(program))
+    played.mockRestore()
+    return { played: keys, sounds }
+  }
+
+  it('plays melodic samples at the pitch of its string', () => {
+    Song.tracks[0].program = GLOCKENSPIEL
+    expect(sampler.sf2Target(0, 5, 20)).toMatchObject({ instrumentId: GLOCKENSPIEL, note: 84 })
+    // the key the streamed loading and the audio export wait for
+    expect(sampler.trackPresetKey(0)).toBe('0:9')
+    const drumBank = synth.bankSet[128]
+    delete synth.bankSet[128]
+    try {
+      const fret = () => player.playFret(0, 0, 5, 20, 1, 1, 0.5, beat(), note(), 'glockenspiel', null)
+      expect(presetsPlayedBy(fret)).toEqual({ played: ['0:9'], sounds: true })
+      const live = () => player.playPitch(0, 0, 84, 1, 1, 0.5, beat(), null)
+      expect(presetsPlayedBy(live)).toEqual({ played: ['0:9'], sounds: true })
+    } finally {
+      synth.bankSet[128] = drumBank
+    }
+  })
+
+  it('also when the program is on the channel (Guitar Pro 3–5)', () => {
+    Object.assign(Song.tracks[0], { program: -1, channel: { index: 2, effectChannel: 3 } })
+    Song.allChannels[2] = { cInstrument: GLOCKENSPIEL } as never
+    expect(sampler.trackPresetKey(0)).toBe('0:9')
+  })
+
+  it('a track on the drum channel plays the kit whatever its program', () => {
+    for (const program of [0, GLOCKENSPIEL, 30]) {
+      Song.tracks[1].program = program
+      expect(sampler.sf2Target(1, 0, 38)).toMatchObject({ instrumentId: DRUM_KIT, note: 38 })
+      expect(sampler.trackPresetKey(1)).toBe('128:0')
+    }
+    const snare = () => player.playPitch(1, 0, 38, 1, 1, 0.5, beat(), null)
+    expect(presetsPlayedBy(snare)).toEqual({ played: ['128:0'], sounds: true })
   })
 })

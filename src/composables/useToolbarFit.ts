@@ -32,11 +32,14 @@ export function useToolbarFit(barRef: Ref<HTMLElement | null>, options: ToolbarF
     for (const section of sections) {
       const gap = parseFloat(getComputedStyle(section).columnGap) || 0
       let rest = section.offsetWidth
+      const shown = new Map<string, number>()
       for (const element of Array.from(section.querySelectorAll<HTMLElement>('[data-fold]'))) {
         const width = element.offsetWidth + gap
-        widths.set(element.dataset.fold!, width)
+        // several elements (button labels) can fold as one
+        shown.set(element.dataset.fold!, (shown.get(element.dataset.fold!) ?? 0) + width)
         rest -= width
       }
+      for (const [id, width] of shown) widths.set(id, width)
       for (const element of Array.from(section.querySelectorAll<HTMLElement>('[data-fold-menu]'))) {
         rest -= element.offsetWidth + gap
       }
@@ -65,6 +68,7 @@ export function useToolbarFit(barRef: Ref<HTMLElement | null>, options: ToolbarF
 
   async function remeasure(): Promise<void> {
     folded.value = new Set()
+    widths.clear()
     await nextTick()
     update()
   }

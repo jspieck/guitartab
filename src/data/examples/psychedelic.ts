@@ -48,10 +48,10 @@ const verseGuitar = gtr(`
   ${swirl('G', '64321234')} | ${swirl('D', '43212321')} | ${swirl('A', '54321234')} | ${swirl('B7', '54321234')}`)
 
 const verseSitar = sitar(`
-  <mf> q.:B4/~ e:A4 q:G4 e:F#4 e:E4 | h:A4~ e:- e:G4 e:A4 e:C#5 |
-  q.:B4/~ e:D5 q:B4 e:A4 e:G4 | h.:E4~ q:- |
-  q:D5/ q:B4 e:G4 e:A4 q:B4~ | q.:A4 e:F#4 h:D4~ |
-  e:E4 e:F#4 e:G4 e:A4 q:C#5~ q:A4 | h:B4~ q:D#5/2 q:F#5/1`)
+  <mf> q.:B4/~ e:D5 q:B4 q:A4 | q.:A4 e:G4 h:E4~ |
+  q.:B4/~ e:D5 q:E5 q:D5 | h.:C#5~ e:B4 e:A4 |
+  q.:B4/ e:D5 q:B4 q:G4 | q.:A4 e:F#4 h:D4~ |
+  e:E4 e:F#4 e:A4 e:B4 q:C#5~ q:E5 | h:B4~ q:D#5/2 q:F#5/1`)
 
 const waltz = (chord: string) => `[${chord}] q:Rr! e:3r e:2r e:1r e:2r`
 const refrainGuitar = gtr(`<mf> ${['C', 'G', 'D', 'Em', 'C', 'G', 'A', 'B7'].map(waltz).join('|')}`, 3)

@@ -43,35 +43,40 @@ const sax = (text: string) => line(GUITAR, text, { swing: true })
 const piano = (text: string) => line(GUITAR, text, { swing: true })
 const bass = (text: string) => line(BASS, text, { position: 0, swing: true })
 
-const A_START = `
-  [Gm7] e:- e:D4 e:F4 e:A4 q.:Bb4 e:A4 | [C7] e:G4 e:E4 q:G4 h:Bb4~ |
-  [Fmaj7] e:A4 e:C5 q:A4 e:- e:E4 q:F4 | [Dm7] h.:D4~ q:- |
-  [Gm7] e:- e:D4 e:F4 e:A4 q.:D5 e:C5 | [C7] e:Bb4 e:G4 q:E4 q.:Bb4 e:A4 |`
-const A1 = `${A_START} [Fmaj7] q:A4 e:G4 q:F4 e:E4 e:F4 e:A4 | [Am7] h:C5~ [D7] e:F#4 e:A4 q:C5`
-const A2 = `${A_START} [Fmaj7] q:A4 e:G4 e:A4 h:F4~ | [F7] h:= h:-`
-const A3 = `${A_START} [Fmaj7] q:A4 e:G4 e:A4 h:F4~ | [D7] h:- e:- e:F#4 e:A4 e:C5`
+/**
+ * The tune: one falling figure, answered a step lower, then a climb to the E over C7 and home to F.
+ */
+const TUNE = `
+  [Gm7] q.:D5 e:Bb4 q:G4 e:A4 e:Bb4 | [C7] q.:C5 e:A4 h:E4~ |
+  [Fmaj7] q.:C5 e:A4 q:F4 e:G4 e:A4 | [Dm7] q.:A4 e:F4 h:D4~ |
+  [Gm7] e:D4 e:F4 e:A4 e:C5 q:Bb4 e:A4 e:Bb4 | [C7] @8 q.:E5 e:D5 q:Bb4 q:G4 @5 |`
+const HOME = '[Fmaj7] q:A4 e:G4 e:E4 h:F4~'
+const A1 = `${TUNE} [Fmaj7] h:A4~ e:- e:C5 e:A4 e:G4 | [Am7] q.:G4 e:E4 [D7] q:F#4 q:A4`
+const A2 = `${TUNE} ${HOME} | [F7] h:- e:- e:F4 e:A4 e:C5`
+const A3 = `${TUNE} ${HOME} | [D7] h:- e:- e:F#4 e:A4 e:C5`
 
-const saxA = (ending: string) => `
-  <mf> e:- e:D5 e:F5 e:A5 q.:Bb5 e:A5 | e:G5 e:E5 q:G5 h:Bb5~ |
-  e:A5 e:C6 q:A5 e:- e:E5 q:F5 | h.:D5~ q:- |
-  e:- e:D5 e:F5 e:A5 q.:D6 e:C6 | e:Bb5 e:G5 q:E5 q.:Bb5 e:A5 | ${ending}`
+/** The sax joins the last A in unison. */
+const saxUnison = `<mf> ${`${TUNE} ${HOME}`.replace(/\[\w+\]|@\d/g, '')} | w:-`
+/** One long note that sinks by half steps under the same figure, then climbs back to the tune. */
 const saxBridge = `
-  <mf> q:D5/ e:F5 e:D5 h:A4~ | q:Db5 e:F5 e:Db5 q:G4 q:Bb4 | q.:A4 e:C5 h:E5~ | q:D5 e:C5 e:A4 q:F#4 q:Eb5~ |
-  q.:D5 e:B4 h:F4~ | e:G4 e:A4 e:B4 e:D5 q:F5 q:E5 | h:D5~ e:- e:Bb4 e:D5 e:F5 | q:E5 q:C5 q:Bb4 q:G4`
+  <mf> h.:D5~ e:C5 e:Bb4 | h.:Db5~ e:C5 e:Bb4 | h.:C5~ e:A4 e:C5 | q:Eb5 e:D5 e:C5 h:A4~ |
+  q.:B4 e:D5 q:F5 q:D5 | q.:E5 e:D5 h:B4~ | q:Bb4 e:D5 e:F5 q.:A5 e:G5 | h:G5~ q:E5 q:C5`
+/** Starts from the tune's figure, then a short riff that moves up with the chords to the top. */
 const saxSolo = `
-  <f> {sax solo} e:G4 e:Bb4 e:D5 e:F5 e:A5 e:F5 e:D5 e:Bb4 | e:E5 e:D5 e:C5 e:Bb4 e:A4 e:G4 e:E4 e:Bb4 |
-  q:A4 e:C5 e:E5 h:C5~ | e:- e:F5 e:E5 e:D5 e:C5 e:A4 q:F4 |
-  e3:G4 e3:Bb4 e3:D5 q:F5~ e:Eb5 e:D5 e:C5 e:Bb4 | e:A4 e:G4 e:E4 e:G4 e:Db5 e:Bb4 e:G4 e:E4 |
-  q:F4 e:A4 e:C5 q.:D5~ e:C5 | e:A4 e:C5 e:E5 e:G5 e:F#5 e:D5 e:C5 e:A4 |
-  q:Bb4 q:- e:D5 e:F5 e:A5 e:C6 | e:Bb5 e:A5 e:G5 e:E5 e:C5 e:Db5 e:E5 e:G5 |
-  h:A5~ e:- e:G5 e:F5 e:C5 | e:D5 e:F5 e:A4 e:C5 q:D5~ q:- |
-  e:Bb4 e:D5 e:C5 e:A4 q:Bb4 e:G4 e:A4 | e:Bb4 e:C5 e:D5 e:E5 e:F5 e:G5 e:Ab5 e:Bb5 |
-  q:A5~ e:F5 e:C5 q:D5 e:C5 e:A4 | h:F4~ h:-`
+  <f> {sax solo} q.:D5 e:Bb4 q:G4 q:- | e:- e:E4 e:G4 e:Bb4 q:D5 e:C5 e:Bb4 |
+  q.:C5 e:A4 q:F4 q:- | e:- e:D4 e:F4 e:A4 q:C5 e:A4 e:F4 |
+  e:G4 e:Bb4 e:D5 e:F5 q.:A5 e:G5 | e:F5 e:E5 e:D5 e:C5 e:Bb4 e:A4 e:G4 e:E4 |
+  q:F4 e:A4 e:C5 q.:E5~ e:C5 | e:G5 e:E5 e:C5 e:A4 e:F#4 e:A4 e:C5 e:Eb5 |
+  q:D5! q:D5. e:Bb4 e:D5 q:F5 | q:E5! q:E5. e:C5 e:E5 q:G5 |
+  q:F5! q:F5. e:C5 e:F5 q:A5 | h:A5~ e:F5 e:D5 e:C5 e:A4 |
+  e:Bb4 e:D5 e:F5 e:D5 q:Bb5 e:A5 e:G5 | q.:Bb5 e:G5 e:E5 e:Db5 e:Bb4 e:G4 |
+  q:A4 e:C5 e:A4 h:F4~ | h:= h:-`
+/** One shape bent to each chord, a run over D7, and octaves back to the tune. */
 const guitarSolo = `
-  <f> {guitar solo} [Bbmaj7] e:D4 e:F4 e:A4 e:C5 q:D5 e:C5h e:A4 |
-  @8 [Bbm7] e:Db5 e:Bb4 e:Ab4 e:F4 [Eb7] e:G4 e:Bb4 e:Db5 e:Eb5 |
-  [Fmaj7] q:E5~ e:C5 e:A4 h:G4~ | [D7] e:F#4 e:A4 e:C5 e:Eb5 e:D5 e:C5 e:A4 e:F#4 |
-  [G7] @10 e:G4 e:B4 e:D5 e:F5 q:E5 e:D5 e:B4 | @8 [G7] e3:A4 e3:B4h e3:A4 q:G4 h:F4~ |
+  <f> {guitar solo} [Bbmaj7] e:F4 e:A4 e:D5 e:C5 h:D5~ |
+  [Bbm7] e:F4 e:Ab4 e:Db5 e:C5 [Eb7] q:Db5 e:Bb4 e:G4 |
+  [Fmaj7] e:E4 e:G4 e:C5 e:A4 h:C5~ | @8 [D7] e:F#4 e:A4 e:C5 e:Eb5 e:D5 e:C5 e:A4 e:F#4 |
+  [G7] e:G4 e:B4 e:D5 e:F5 q:E5 e:D5 e:B4 | [G7] q:D5 e:B4 e:G4 h:A4~ |
   @7 {octaves} [Gm7] q:Bb3+Bb4 e:D4+D5 e:F4+F5/1 q:D4+D5 q:Bb3+Bb4 | [C7] q:C4+C5/2 q:Bb3+Bb4 h:G3+G4~`
 
 /** Four to the bar, short: the guitar behind a solo. */
@@ -170,7 +175,7 @@ const TRACKS: Record<Part, PartTrack> = {
     strings: GUITAR,
     program: 66,
     color: COLORS.orange,
-    mix: { volume: 68, balance: 76, reverb: 28 },
+    mix: { volume: 102, balance: 76, reverb: 28 },
   },
   piano: {
     name: 'Piano',
@@ -261,7 +266,7 @@ const SECTIONS: Section<Part>[] = [
     bars: 8,
     parts: {
       guitar: gtr(`<f> ${A3}`),
-      sax: sax(saxA('q:A5 e:G5 e:A5 h:F5~ | w:-')),
+      sax: sax(saxUnison),
       piano: piano(`<mf> ${comp([...A_CHORDS, 'D7'])}`),
       bass: bass(`<f> ${WALK_A3}`),
       drums: eight('mf'),
@@ -271,9 +276,8 @@ const SECTIONS: Section<Part>[] = [
     marker: 'Ending',
     bars: 6,
     parts: {
-      guitar:
-        gtr(`<mf> [Gm7] e:- e:D4 e:F4 e:A4 [C7] q:Bb4 e:A4 e:G4 | [Am7] e:- e:E4 e:G4 e:C5 [D7] q:A4 e:G4 e:F#4 |
-      [Gm7] e:- e:D4 e:F4 e:A4 [C7] q.:D5 e:C5 | <mp> [Fmaj7] e:A4 e:G4 q:E4 h:F4~ | w:- | {let it ring} [Fmaj7] w:Cr`),
+      guitar: gtr(`<mf> [Gm7] q.:D5 e:Bb4 [C7] q:G4 e:A4 e:Bb4 | @8 [Am7] q.:E5 e:C5 [D7] q:A4 e:F#4 e:A4 |
+      @5 [Gm7] q.:D5 e:Bb4 [C7] q:G4 q:E4 | <mp> [Fmaj7] q:A4 e:G4 e:E4 h:F4~ | w:- | {let it ring} [Fmaj7] w:Cr`),
       sax: sax(`<mp> w:- | w:- | w:- | q:- e:C5 e:D5 e:E5 e:G5 q:A5~ | h:E5~ h:- | w:C5~`),
       piano: piano(
         `<mp> ${vamp} | h:F3+Bb3+D4 h:E3+Bb3+D4 | q.:E3+A3+C4 e:E3+A3+C4. h:- | h:- e:- q.:Eb3+Bb3+Db4 | w:E3+A3+D4`,

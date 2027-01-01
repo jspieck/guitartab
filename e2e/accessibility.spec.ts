@@ -12,7 +12,9 @@ async function announcement(page: Page): Promise<string> {
 }
 
 async function openSongInfoWithKeyboard(page: Page): Promise<void> {
-  await page.locator('#info').focus()
+  await page.locator('#fileMenuButton').focus()
+  await page.keyboard.press('Enter')
+  await page.locator('#info-menuitem').focus()
   await page.keyboard.press('Enter')
   await expect(page.locator('#infoModal')).toHaveClass(/active/)
 }
@@ -123,32 +125,32 @@ test.describe('accessibility', () => {
 
     await page.keyboard.press('Escape')
     await expect(page.locator('#infoModal')).not.toHaveClass(/active/)
-    await expect(page.locator('#info')).toBeFocused()
+    await expect(page.locator('#fileMenuButton')).toBeFocused()
   })
 
   test('arrow keys move along the toolbar from a button reached with the keyboard', async ({ page }) => {
     await waitForEditorShell(page)
-    await page.locator('#newSong').focus()
+    await page.locator('#fileMenuButton').focus()
     // Focus from the keyboard (focus() after a key counts as :focus-visible).
     await page.keyboard.press('Shift')
     await page.keyboard.press('ArrowRight')
     const next = await page.evaluate(() => document.activeElement?.id)
-    expect(next).not.toBe('newSong')
+    expect(next).not.toBe('fileMenuButton')
     expect(await page.evaluate(() => document.activeElement?.closest('#tabBar') != null)).toBe(true)
     await page.keyboard.press('ArrowLeft')
-    await expect(page.locator('#newSong')).toBeFocused()
+    await expect(page.locator('#fileMenuButton')).toBeFocused()
     await page.keyboard.press('End')
-    expect(await page.evaluate(() => document.activeElement?.id)).not.toBe('newSong')
+    expect(await page.evaluate(() => document.activeElement?.id)).not.toBe('fileMenuButton')
     await page.keyboard.press('Home')
-    await expect(page.locator('#newSong')).toBeFocused()
+    await expect(page.locator('#fileMenuButton')).toBeFocused()
 
-    // One Tab stop per group: Tab from the file group's first button leaves the group.
-    const fileGroup = await page.evaluate(() =>
-      Array.from(document.querySelectorAll('[data-fold="file"] button')).map((button) =>
+    // One Tab stop per group: the transport has several buttons and one stop.
+    const transport = await page.evaluate(() =>
+      Array.from(document.querySelectorAll('#tabBar .toolbar__group:has(#play) button')).map((button) =>
         button.getAttribute('tabindex'),
       ),
     )
-    expect(fileGroup.filter((value) => value === '0')).toHaveLength(1)
+    expect(transport.filter((value) => value === '0')).toHaveLength(1)
 
     // The cursor did not move while the arrows went along the toolbar.
     const cursor = await page.evaluate(async () => {

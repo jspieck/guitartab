@@ -1,6 +1,10 @@
+import { watch } from 'vue'
+import Settings from '../../stores/settingsState'
 import Song from '../../stores/song'
+import { soundFontState } from '../../stores/soundFontState'
 import { compressGtContent, serializeSongContent, withPracticePart } from '../../utils/gtSerialization'
 import { typedEventBus } from '../../utils/typedEventBus'
+import playback from '../playback'
 import { currentPracticeMemory } from '../practiceMemory'
 import { autosaveHooks, restoreAutosave } from '../songAutosave'
 import { followConnection, registerServiceWorker } from './serviceWorkerClient'
@@ -25,6 +29,15 @@ export function startOfflineServices(): void {
   )
 }
 
+/** Pauses, so Play goes on from the same beat; also cancels a Play that waits for the instruments. */
+function stopPlayingHere(): boolean {
+  const waiting = soundFontState.playWhenReady
+  if (Settings.songPlaying) playback.togglePlayback()
+  else if (waiting) playback.stop()
+  else return false
+  return true
+}
+
 function startTabSync(): void {
   if (typeof BroadcastChannel === 'undefined') return
   const sync = new TabSync(new BroadcastChannel('serenetab-tabs') as unknown as ChannelLike, {
@@ -33,7 +46,12 @@ function startTabSync(): void {
     title: () => Song.songDescription?.title || 'Untitled',
     // the other tab's state, unsaved as it was there
     load: (document) => void restoreAutosave({ bytes: compressGtContent(document) }),
+    stopPlaying: stopPlayingHere,
   })
+  watch(
+    () => Settings.songPlaying,
+    (playing) => playing && sync.playing(),
+  )
   typedEventBus.on('song-loaded', () => sync.songLoaded())
   autosaveHooks.onSnapshot = (content) => sync.snapshot(content)
   window.addEventListener('pagehide', () => sync.closing())

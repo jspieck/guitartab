@@ -79,7 +79,12 @@
         position:relative;
         max-height: var(--sequencer-body-max-height);
         overflow: auto;
+        /* always there: appearing with the FX columns, it pushed the whole sequencer up */
+        overflow-x: scroll;
     }
+}
+.minimized #sequencerMain #sequencerMainBody{
+    overflow-x: auto;
 }
 .minimized #sequencerMain #sequencerMainBody, .minimized #sequencerMenuBody{
     max-height: 30px;
@@ -272,7 +277,6 @@
     align-items: center;
     gap: 2px;
     height: 30px;
-    /* lines the last button up with the rows' menu buttons */
     padding-right: 7px;
     box-sizing: border-box;
     border-bottom: 1px solid var(--seq-row-divider);
@@ -285,6 +289,7 @@
 .seqHeader__title{
     font-weight: 600;
     color: var(--color-text);
+    margin-right: 8px;
 }
 .seqHeader__spacer{
     flex: 1;

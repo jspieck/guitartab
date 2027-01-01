@@ -59,6 +59,14 @@ describe('SoundFont volume envelope', () => {
     ])
   })
 
+  it('is silent before the note starts, for a source that begins a sample early', () => {
+    const { param } = recordingParam()
+    const set = vi.fn()
+    Object.defineProperty(param, 'value', { set })
+    scheduleVolumeEnvelope(param, note(), 1, 10, 1.5)
+    expect(set).toHaveBeenCalledWith(0)
+  })
+
   it('releases mid-attack from where the attack got to', () => {
     const { param, calls } = recordingParam()
     scheduleVolumeEnvelope(param, note({ volAttack: 0.2 }), 1, 0, 0.1)

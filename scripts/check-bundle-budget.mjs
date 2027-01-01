@@ -24,7 +24,7 @@ const BUDGETS_KB = {
   // sheet entry points of Big win 41 (open .cho/.txt, Save as ChordPro, the Song sheet action:
   // 1.5 KB; 248 had 15 bytes left); 254 KB with the playing techniques and the human feel of
   // HANDOVER 3.73 (articulation.ts, humanFeel.ts: 5 KB; every note played needs them).
-  'editor-core-': 258,
+  'editor-core-': 259,
   'notation-': 1100,
   // The shortcut table; the key handler matches every key against it, so it can't be lazy
   // (6.9 KB with the selection, rhythm, voice and transpose keys of audit Big win 8;
@@ -41,13 +41,13 @@ const BUDGETS_KB = {
   'amp-sim-': 4,
   // The MIDI file reader and the example song list (audit Big win 23), both loaded on use
   'midi-import-': 12,
-  'example-songs-': 12, // 20 songs with their credits: 11 KB
+  'example-songs-': 20, // 35 songs with their credits: 18 KB
   // Backing tracks from a chord progression (audit Big win 39): parser, styles, generator and
   // commands, loaded by the Jam dialog (23 KB); the song builder it shares with the demo (2 KB)
   'jam-': 28,
   'song-builder-': 4,
   // The text notation the longer example songs are written in; each song is its own chunk
-  'song-notation-': 9,
+  'song-notation-': 11, // the text notation and the forms songs share: 9 KB
   // Chord sheets and ChordPro (audit Big win 41): parser, writer, song <-> sheet, the vector PDF
   // (25 KB); the Song sheet dialog is its own chunk
   'chord-sheet-': 28,

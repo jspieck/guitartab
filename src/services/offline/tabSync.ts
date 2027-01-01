@@ -25,6 +25,8 @@ export type TabMessage =
   | { type: 'handed'; from: string; to: string; keys: string[]; song: string }
   /** the editing tab closes; its last state */
   | { type: 'closed'; from: string; keys: string[]; song: string }
+  /** playback started in tab `from`, whatever its song: the others stop */
+  | { type: 'playing'; from: string }
 
 export interface ChannelLike {
   postMessage(message: TabMessage): void
@@ -40,6 +42,8 @@ export interface TabSyncSong {
   title(): string
   /** loads a handed-over .gt text as unsaved changes */
   load(document: string): void
+  /** stops this tab's playback; whether it was playing (or about to) */
+  stopPlaying(): boolean
 }
 
 /** The tab's read-only mode (the store; tests give each simulated tab its own). */
@@ -121,6 +125,14 @@ export class TabSync {
     this.channel.postMessage({ type: 'take', from: this.id, keys: [...this.keys] })
   }
 
+  /**
+   * Playback started here: only one tab sounds at a time. Each tab limits only its own sound, so
+   * two together can clip.
+   */
+  playing(): void {
+    this.channel.postMessage({ type: 'playing', from: this.id })
+  }
+
   /** The page is closing: a read-only tab may carry on from this state. */
   closing(): void {
     if (!this.editing || this.keys.length === 0) return
@@ -154,6 +166,21 @@ export class TabSync {
     for (const known of [...keys, key]) this.snapshot(known, true)
   }
 
+  /** Another tab wants to edit this song: it gets the current state, this tab becomes read-only. */
+  private handOver(to: string, keys: readonly string[]): void {
+    if (!this.editing || !this.sharesSong(keys)) return
+    this.snapshot(this.song.content())
+    this.channel.postMessage({
+      type: 'handed',
+      from: this.id,
+      to: to,
+      keys: [...this.keys],
+      song: this.song.document(),
+    })
+    this.becomeReadOnly(this.song.title())
+    showNotification('You went on editing this song in another tab, so this tab is read-only now.')
+  }
+
   private receive(message: TabMessage): void {
     switch (message.type) {
       case 'opened':
@@ -169,17 +196,7 @@ export class TabSync {
         if (message.to === this.id && this.editing) this.becomeReadOnly(message.title)
         return
       case 'take':
-        if (!this.editing || !this.sharesSong(message.keys)) return
-        this.snapshot(this.song.content())
-        this.channel.postMessage({
-          type: 'handed',
-          from: this.id,
-          to: message.from,
-          keys: [...this.keys],
-          song: this.song.document(),
-        })
-        this.becomeReadOnly(this.song.title())
-        showNotification('You went on editing this song in another tab, so this tab is read-only now.')
+        this.handOver(message.from, message.keys)
         return
       case 'handed':
         if (message.to !== this.id) return
@@ -193,6 +210,10 @@ export class TabSync {
           label: 'Edit here',
           run: () => this.takeOver(),
         })
+        return
+      case 'playing':
+        if (this.song.stopPlaying())
+          showNotification('Playback stopped here because another tab started playing.')
         return
       default:
     }

@@ -20,9 +20,9 @@ async function isOnTop(page: Page, selector: string) {
 }
 
 test('toolbar popovers are visible above the page', async ({ page }) => {
-  // wide enough that the File group is on the bar (at 1280 px it folds into the File menu)
   await page.setViewportSize({ width: 1400, height: 800 })
-  await waitForEditorShell(page)
+  // a song with several tracks: the score's options are off without them
+  await waitForEditorShell(page, { demo: 'arrangement' })
 
   await page.locator('#downloadGP').click()
   expect(await isOnTop(page, '.save-menu__popover')).toBe('visible')

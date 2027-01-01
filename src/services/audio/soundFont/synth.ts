@@ -1,6 +1,7 @@
 /*! Based on the JavaScript SoundFont 2 Parser. Copyright 2013-2015
 imaya/GREE Inc and Colin Clark. Licensed under the MIT License. */
 
+import { DRUM_KIT } from '../../../stores/soundFontState'
 import { audioGraph } from '../audioGraph'
 
 /** A low-frequency oscillator of a zone (SoundFont 2.04, 8.1.2): starts after `delay` seconds. */
@@ -87,7 +88,7 @@ export interface SynthNote extends ZoneParams {
   modDecay: number
 }
 
-const DRUM_PROGRAM = 9
+const DRUM_CHANNEL = 9
 const DRUM_BANK = 128
 /** initialFilterFc at or above this (≈ 20 kHz) leaves the sound unfiltered */
 export const FILTER_OPEN = 13500
@@ -166,11 +167,11 @@ export const synth = {
   onMissingPreset: null as ((bank: number, preset: number) => boolean) | null,
 
   /**
-   * The voices for a key of a program (9 = drums: bank 128, preset 0): one per zone that
+   * The voices for a key of a program (`DRUM_KIT`: bank 128, preset 0): one per zone that
    * sounds, or null while the SoundFont isn't loaded or has no such key.
    */
   noteOn(program: number, key: number, velocity: number, channel = 0): SynthNote[] | null {
-    const isDrums = program === DRUM_PROGRAM
+    const isDrums = program === DRUM_KIT
     const bank = isDrums ? DRUM_BANK : this.bank
     const instrumentIndex = isDrums ? 0 : program
     const keys = this.bankSet[bank]?.[instrumentIndex]
@@ -185,7 +186,7 @@ export const synth = {
       return null
     }
     return voicesFor(keys[key], velocity).map((keyInfo) =>
-      voiceOf(keyInfo, velocity, channel === DRUM_PROGRAM),
+      voiceOf(keyInfo, velocity, channel === DRUM_CHANNEL),
     )
   },
 }

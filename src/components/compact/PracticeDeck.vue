@@ -36,7 +36,7 @@ const TILES: { id: string; label: string; icon: IconName; on?: () => boolean; ru
   {
     id: 'compactDockToggle',
     label: 'Fretboard',
-    icon: 'guitar',
+    icon: 'fretboard',
     on: () => practiceDockState.instrument !== 'off',
     run: () => setDockInstrument(practiceDockState.instrument === 'off' ? 'guitar' : 'off'),
   },

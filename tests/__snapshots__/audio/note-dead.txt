@@ -20,6 +20,7 @@ biquad#2.type = "bandpass"
 biquad#2.frequency.value = 391.995436
 biquad#2.Q.value = 1.2
 create gain#5
+gain#5.gain.value = 0
 gain#5.gain.setValueAtTime(0.0001, 1)
 gain#5.gain.exponentialRampToValueAtTime(0.32, 1.001)
 gain#5.gain.exponentialRampToValueAtTime(0.0001, 1.03)
@@ -36,6 +37,7 @@ source#2.loop = true
 source#2.loopStart = 0
 source#2.loopEnd = 0.002267573696
 create gain#6
+gain#6.gain.value = 0
 gain#6.gain.setValueAtTime(0, 1)
 gain#6.gain.linearRampToValueAtTime(0.2, 1.000976563)
 gain#6.gain.setValueAtTime(0.2, 1.07)

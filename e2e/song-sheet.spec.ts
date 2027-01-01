@@ -1,6 +1,6 @@
 import { expect, test, type Page } from './test'
 import { expectNoAxeViolations } from './axe'
-import { waitForEditorShell } from './helpers'
+import { runFromMenu, waitForEditorShell } from './helpers'
 
 // Chord sheets and ChordPro (audit Big win 41): pasting, the song sheet, its downloads.
 
@@ -38,9 +38,9 @@ test.describe('song sheet', () => {
   }) => {
     await waitForEditorShell(page)
     page.on('dialog', (dialog) => void dialog.accept())
-    // From the sheet view panel next to Track | Score.
-    await page.locator('#sheetViewButton').click()
-    await page.locator('#sheetViewPasteSheet').click()
+    // Tools → Chords and lyrics, then its tab for pasting.
+    await runFromMenu(page, 'songSheet')
+    await page.locator('#songSheetTabPaste').click()
     const dialog = page.locator('#songSheetModal')
     await expect(dialog).toBeVisible()
     await expectNoAxeViolations(page, '#songSheetModal')

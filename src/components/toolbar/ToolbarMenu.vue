@@ -1,5 +1,5 @@
 <template>
-  <div ref="rootRef" class="tb-menu" data-fold-menu>
+  <div ref="rootRef" class="tb-menu" :data-fold-menu="fixed ? undefined : ''">
     <button
       :id="buttonId"
       ref="buttonRef"
@@ -37,13 +37,16 @@
             :class="{ 'is-pressed': entry.pressed === true }"
             :aria-checked="entry.pressed"
             :disabled="entry.disabled"
-            @click="choose(entry.action.run)"
+            @click="choose(entry.action.run, entry.keepOpen)"
           >
             <span class="tb-popover__icon" :class="{ 'tb-popover__icon--music-font': entry.action.musicFont }">
               <AppIcon v-if="iconOf(entry.action)" :name="iconOf(entry.action)!" :size="18" />
               <template v-else>{{ entry.action.text }}</template>
             </span>
-            <span class="tb-popover__label">{{ entry.action.label }}{{ entry.action.opensDialog ? '…' : '' }}</span>
+            <span class="tb-popover__label">
+              {{ entry.action.label }}{{ entry.action.opensDialog && !entry.description ? '…' : '' }}
+              <span v-if="entry.description" class="tb-popover__description">{{ entry.description }}</span>
+            </span>
             <span v-if="shortcutOf(entry.action)" class="tb-popover__hint">{{ shortcutOf(entry.action) }}</span>
           </button>
           <button
@@ -75,7 +78,15 @@ import { focusMenuItem } from './menuKeyboard'
 
 export type ToolbarMenuEntry =
   | { kind: 'heading'; label: string }
-  | { kind: 'action'; action: ToolbarAction; pressed?: boolean; disabled?: boolean }
+  | {
+      kind: 'action'
+      action: ToolbarAction
+      pressed?: boolean
+      disabled?: boolean
+      /** One line under the name. */
+      description?: string
+      keepOpen?: boolean
+    }
   | { kind: 'item'; id: string; label: string; icon?: IconName; hint?: string; pressed?: boolean; run: () => void }
 
 defineProps<{
@@ -86,6 +97,8 @@ defineProps<{
   /** Shown on the button ("File ▾"); without it the button is just the icon. */
   label?: string
   icon?: IconName
+  /** Always on the bar, not the stand-in for folded groups. */
+  fixed?: boolean
 }>()
 
 const open = ref(false)
@@ -94,7 +107,7 @@ const buttonRef = ref<HTMLButtonElement | null>(null)
 const popoverRef = ref<HTMLElement | null>(null)
 const anchor = ref<DOMRect | null>(null)
 
-const POPOVER_WIDTH = 260
+const POPOVER_WIDTH = 280
 
 const popoverStyle = computed(() => {
   const rect = anchor.value
@@ -129,8 +142,8 @@ function close({ focusButton = false } = {}): void {
   if (focusButton) buttonRef.value?.focus()
 }
 
-function choose(run: () => void): void {
-  close({ focusButton: true })
+function choose(run: () => void, keepOpen = false): void {
+  if (!keepOpen) close({ focusButton: true })
   run()
 }
 

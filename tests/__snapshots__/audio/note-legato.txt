@@ -9,6 +9,7 @@ source#1.loop = true
 source#1.loopStart = 0
 source#1.loopEnd = 0.002267573696
 create gain#4
+gain#4.gain.value = 0
 gain#4.gain.setValueAtTime(0, 1)
 gain#4.gain.linearRampToValueAtTime(0.16, 1.012)
 gain#4.gain.setValueAtTime(0.16, 1.5)

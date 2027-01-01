@@ -1,5 +1,5 @@
 import { expect, test, type Page } from './test'
-import { waitForEditorShell } from './helpers'
+import { runFromMenu, waitForEditorShell } from './helpers'
 
 // Wide enough for the File buttons on the bar (at 1280 px they fold into the File menu).
 test.use({ viewport: { width: 1400, height: 800 } })
@@ -136,14 +136,14 @@ test.describe('autosave and recovery', () => {
     await enterNote(page, '8')
     await page.waitForTimeout(AUTOSAVE_DEBOUNCE_MS + 500)
 
-    await page.locator('#recoverDrafts').click()
+    await runFromMenu(page, 'recoverDrafts')
     const items = page.locator('.autosave-drafts .autosave-drafts__item')
     await expect(items).toHaveCount(1)
 
     // Change the note, then restore the earlier draft from the panel.
-    await page.locator('#recoverDrafts').click()
+    await runFromMenu(page, 'recoverDrafts')
     await enterNote(page, '6')
-    await page.locator('#recoverDrafts').click()
+    await runFromMenu(page, 'recoverDrafts')
     // Opening the panel captured the current edit as the newest draft.
     await expect(items).toHaveCount(2)
     await items.nth(1).getByRole('button', { name: 'Restore' }).click()

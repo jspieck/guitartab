@@ -23,6 +23,8 @@ import { measureSelect, notationSelect } from './notationCommands'
 import { addBlock, removeBlock } from './measureStructureCommands'
 import { switchTrack } from './trackLoading'
 import { zoomTab } from './zoom'
+import { scoreViewShown } from './scoreViewCommands'
+import { classicalNotation } from '../notation/classicalNotationAdapter'
 import { redrawTrack } from './layoutInvalidation'
 import { copyRange, cutRange, pasteAsNewBars, pasteRange } from './clipboard'
 import { deleteSelectedNotes, makeRestAtCursor } from './noteEntry'
@@ -142,13 +144,14 @@ const dynamic = (id: string, label: string, glyph: string): ToolbarAction => ({
   run: () => dynamicSelect(id),
 })
 
-const notation = (
-  id: string,
-  label: string,
-  group: ToolbarGroupId,
-  icon: IconName,
-  opensDialog = true,
-): ToolbarAction => ({ id, label, group, icon, opensDialog, run: () => notationSelect(id) })
+const notation = (id: string, label: string, group: ToolbarGroupId, icon: IconName): ToolbarAction => ({
+  id,
+  label,
+  group,
+  icon,
+  opensDialog: true,
+  run: () => notationSelect(id),
+})
 
 /** Transposing is in the lazy `editing-tools` chunk. */
 const transpose = (semitones: number) =>
@@ -202,16 +205,16 @@ export const TOOLBAR_ACTIONS: readonly ToolbarAction[] = [
   // Backing tracks from a chord progression (`JamModal.vue`, lazy `jam` chunk).
   {
     id: 'jam',
-    label: 'Jam: backing tracks',
+    label: 'Backing tracks',
     group: 'file',
-    icon: 'chords',
+    icon: 'songs',
     opensDialog: true,
     run: () => openDialog(DIALOGS.JAM),
   },
   // Chords and lyrics as a song sheet; its Paste tab opens chord sheets (Big win 41, lazy).
   {
     id: 'songSheet',
-    label: 'Song sheet: chords and lyrics',
+    label: 'Chords and lyrics',
     group: 'file',
     icon: 'lyrics',
     opensDialog: true,
@@ -358,7 +361,17 @@ export const TOOLBAR_ACTIONS: readonly ToolbarAction[] = [
   },
 
   // Top bar: view
-  // Track/Score and the notation are the sheet view switcher (components/toolbar/ViewSwitcher.vue)
+  // Track/Score is the view switcher (components/toolbar/ViewSwitcher.vue)
+  {
+    id: 'notationToggle',
+    label: 'Standard notation under the tab',
+    group: 'view',
+    icon: 'staff',
+    pressed: () => Settings.vexFlowIsActive,
+    // drawn for one track at a time
+    disabled: () => scoreViewShown(),
+    run: () => void classicalNotation.toggleClassicalVisibility(),
+  },
   {
     id: 'tiedParenthesesToggle',
     label: 'Tied notes in parentheses',
@@ -403,9 +416,9 @@ export const TOOLBAR_ACTIONS: readonly ToolbarAction[] = [
   },
   {
     id: 'guitarEyeToggle',
-    label: 'Virtual guitar',
+    label: 'Guitar fretboard',
     group: 'view',
-    icon: 'guitar',
+    icon: 'fretboard',
     run: () => toggleDialog(DIALOGS.GUITAR),
   },
   {
@@ -418,7 +431,7 @@ export const TOOLBAR_ACTIONS: readonly ToolbarAction[] = [
   },
   {
     id: 'pianoEyeToggle',
-    label: 'Virtual piano',
+    label: 'Piano keys',
     group: 'view',
     icon: 'piano',
     run: () => toggleDialog(DIALOGS.PIANO),

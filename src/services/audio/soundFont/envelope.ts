@@ -49,6 +49,9 @@ export function scheduleVolumeEnvelope(
   const decayStart = attackEnd + note.volHold
   const noteOff = start + length
   const offLevel = peak * volumeEnvelopeAt(note, length)
+  // A source may begin a sample before `start` (rounding). Gains default to 1, so that one sample
+  // came out at full level: a click for waves that don't begin near zero.
+  param.value = 0
   param.setValueAtTime(0, start)
   if (noteOff <= attackEnd) {
     param.linearRampToValueAtTime(offLevel, noteOff)

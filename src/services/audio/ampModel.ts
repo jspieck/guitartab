@@ -1,4 +1,5 @@
 import Song from '../../stores/song'
+import { DRUM_KIT } from '../../stores/soundFontState'
 import type { Track, TrackAmp } from '../../types/song'
 
 /**
@@ -29,18 +30,21 @@ export function ampOf(track: Pick<Track, 'amp'>, program: number): TrackAmp {
 
 const DRUM_CHANNEL = 9
 
-/** A track's GM program (9 = drums): GP3–5 tracks keep it on their channel, the rest on the track. */
+/**
+ * A track's GM program, or `DRUM_KIT` on the drum channel (whatever its program): GP3–5 tracks
+ * keep the program on their channel, the rest on the track.
+ */
 export function soundingProgram(trackId: number): number {
   const track = Song.tracks[trackId]
-  if (track.channel == null) return track.primaryChannel === DRUM_CHANNEL ? DRUM_CHANNEL : track.program
-  if (track.channel.index === DRUM_CHANNEL) return DRUM_CHANNEL
+  if (track.channel == null) return track.primaryChannel === DRUM_CHANNEL ? DRUM_KIT : track.program
+  if (track.channel.index === DRUM_CHANNEL) return DRUM_KIT
   return Song.allChannels[track.channel.index]?.cInstrument ?? track.program
 }
 
 /** The amp a track plays through; drums never get one. */
 export function trackAmp(trackId: number): TrackAmp {
   const program = soundingProgram(trackId)
-  return program === DRUM_CHANNEL ? { ...OFF } : ampOf(Song.tracks[trackId], program)
+  return program === DRUM_KIT ? { ...OFF } : ampOf(Song.tracks[trackId], program)
 }
 
 /** The program whose samples a note plays: the amp makes the distortion itself. */

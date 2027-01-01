@@ -3,7 +3,7 @@
     :id="action.id"
     type="button"
     class="tb-button"
-    :class="{ 'is-pressed': pressed === true, 'tb-button--text': icon == null, 'tb-button--music-font': action.musicFont }"
+    :class="{ 'is-pressed': pressed === true, 'tb-button--labelled': labelled, 'tb-button--text': icon == null, 'tb-button--music-font': action.musicFont }"
     :aria-label="action.label"
     :aria-pressed="pressed"
     :data-tip="actionTooltip(action)"
@@ -12,6 +12,7 @@
   >
     <AppIcon v-if="icon != null" :name="icon" :size="iconSize" />
     <span v-else aria-hidden="true">{{ action.text }}</span>
+    <span v-if="labelled" class="tb-button__label" aria-hidden="true" :data-fold="labelFold">{{ name ?? action.label }}</span>
   </button>
 </template>
 
@@ -27,8 +28,13 @@ const props = withDefaults(
     pressed?: boolean
     disabled?: boolean
     iconSize?: number
+    /** The action's name next to the icon; `labelFold` is its group for `useToolbarFit`. */
+    labelled?: boolean
+    /** Shorter than the action's label. */
+    name?: string
+    labelFold?: string
   }>(),
-  { pressed: undefined, disabled: false, iconSize: 20 },
+  { pressed: undefined, disabled: false, iconSize: 20, labelled: false, name: undefined, labelFold: undefined },
 )
 
 const icon = computed(() => props.action.currentIcon?.() ?? props.action.icon)
